@@ -264,22 +264,41 @@ window.toggleAuthMode = function(mode) {
   window.dispatchEvent(new CustomEvent('roundone:auth-mode', { detail: { mode } }));
 };
 
+window.roundOneSignOut = async function(skipConfirm = false) {
+  if (!authToken) return;
+  if (!skipConfirm && !confirm('Do you want to sign out of your recruiter account?')) return;
+  authToken = null;
+  currentUser = null;
+  currentOrg = null;
+  allLoadedJobs = [];
+  if (typeof currentRosterCandidates !== 'undefined') currentRosterCandidates = [];
+  localStorage.removeItem('roundone_token');
+  localStorage.removeItem('ai_interviewer_token');
+  if (supabaseClient?.auth) {
+    try { await supabaseClient.auth.signOut(); } catch (_) {}
+  }
+  updateUserBadge();
+  updateVisitorUiState(false);
+  openAuthModal('login');
+};
+
+window.getRoundOneWorkspaceSnapshot = function() {
+  return {
+    isAuthenticated: Boolean(authToken && document.body.classList.contains('is-authenticated')),
+    token: authToken || localStorage.getItem('roundone_token') || null,
+    user: currentUser || null,
+    org: currentOrg || null,
+    jobs: Array.isArray(allLoadedJobs) ? allLoadedJobs : [],
+    interviews: typeof currentRosterCandidates !== 'undefined' && Array.isArray(currentRosterCandidates)
+      ? currentRosterCandidates
+      : []
+  };
+};
+
 // Handle Sign In / Out button click in navbar
 document.getElementById('btn-auth-switch').addEventListener('click', async () => {
   if (authToken) {
-    if (confirm('Do you want to sign out of your recruiter account?')) {
-      authToken = null;
-      currentUser = null;
-      currentOrg = null;
-      localStorage.removeItem('roundone_token');
-      localStorage.removeItem('ai_interviewer_token');
-      if (supabaseClient?.auth) {
-        try { await supabaseClient.auth.signOut(); } catch (_) {}
-      }
-      updateUserBadge();
-      updateVisitorUiState(false);
-      openAuthModal('login');
-    }
+    await window.roundOneSignOut(false);
   } else {
     openAuthModal('login');
   }
@@ -323,6 +342,7 @@ window.updateVisitorUiState = function(isLoggedIn) {
   } else {
     document.body.classList.remove('is-authenticated');
     document.body.classList.remove('is-wizard-open');
+    document.body.classList.remove('is-showcase-preview');
     if (publicNav) publicNav.style.display = 'flex';
     if (mainNav) mainNav.style.display = 'none';
     if (responsesBtn) responsesBtn.style.display = 'none';
@@ -332,12 +352,16 @@ window.updateVisitorUiState = function(isLoggedIn) {
     if (dashViewEl) dashViewEl.style.display = 'none';
     if (authBtn) authBtn.innerHTML = '<i class="bi bi-person"></i> Sign In';
   }
+  window.dispatchEvent(new CustomEvent('roundone:auth-state', {
+    detail: { isAuthenticated: Boolean(isLoggedIn), user: currentUser || null, org: currentOrg || null }
+  }));
 };
 
 window.togglePublicShowcase = function(tabName) {
   const showcaseEl = document.getElementById('bolt-hero-showcase');
   if (!showcaseEl) return;
   if (typeof tabName === 'string' && ['home', 'pricing', 'blog', 'about'].includes(tabName)) {
+    document.body.classList.add('is-showcase-preview');
     showcaseEl.style.display = 'block';
     if (typeof window.switchFrontTab === 'function') {
       window.switchFrontTab(tabName);
@@ -345,6 +369,7 @@ window.togglePublicShowcase = function(tabName) {
     return;
   }
   const isHidden = showcaseEl.style.display === 'none';
+  document.body.classList.toggle('is-showcase-preview', isHidden);
   showcaseEl.style.display = isHidden ? 'block' : 'none';
   if (isHidden) {
     showcaseEl.scrollIntoView({ behavior: 'smooth' });
@@ -1248,6 +1273,7 @@ if (settingsCoForm) {
 // --- Tab Switching ---
 window.switchTab = function(tabName) {
   document.body.classList.remove('is-wizard-open');
+  document.body.classList.remove('is-showcase-preview');
   const wizardEl = document.getElementById('view-interview-wizard');
   if (wizardEl) wizardEl.style.display = 'none';
   document.querySelectorAll('.tab-pane').forEach(el => el.style.display = 'none');
@@ -1279,6 +1305,7 @@ window.switchTab = function(tabName) {
   }
   if (tabName === 'keys') loadKeyStatus();
   if (tabName === 'metrics') loadMetrics();
+  window.dispatchEvent(new CustomEvent('roundone:dashboard-tab', { detail: { tab: tabName } }));
 };
 
 // --- LeetCode Problem Catalog ---
@@ -2765,17 +2792,13 @@ window.addCompanyQuestionsToInterview = function(companyName, fieldId) {
     q.company.toLowerCase() === companyName.toLowerCase() &&
     (fieldId === 'all' || q.field === fieldId)
   );
-  const allAdded = matching.length > 0 && matching.every(q => activeInterviewQuestions.includes(q.question));
-  if (allAdded) {
-    const toRemove = new Set(matching.map(q => q.question));
-    activeInterviewQuestions = activeInterviewQuestions.filter(q => !toRemove.has(q));
-  } else {
-    matching.forEach(q => {
-      if (!activeInterviewQuestions.includes(q.question)) {
-        activeInterviewQuestions.push(q.question);
-      }
-    });
-  }
+  let addedCount = 0;
+  matching.forEach(q => {
+    if (!activeInterviewQuestions.includes(q.question)) {
+      activeInterviewQuestions.push(q.question);
+      addedCount++;
+    }
+  });
   syncActiveQuestionsToTextarea();
   filterQBankQuestions();
 };
@@ -2796,28 +2819,11 @@ window.clearAllSelectedQuestions = function() {
   renderCustomQuestionsList();
 };
 
-function getCustomQDraftKey() {
-  const orgKey = (typeof currentOrg !== 'undefined' && currentOrg?.id) ? currentOrg.id : 'default';
-  return `roundone_custom_q_draft_${orgKey}`;
-}
-
-function saveCustomQDraft() {
-  try {
-    const val = document.getElementById('wiz-custom-questions-text')?.value || '';
-    if (val.trim()) {
-      localStorage.setItem(getCustomQDraftKey(), val);
-    } else {
-      localStorage.removeItem(getCustomQDraftKey());
-    }
-  } catch {}
-}
-
 window.syncTextareaToActiveQuestions = function() {
   const text = document.getElementById('wiz-custom-questions-text')?.value || '';
   activeInterviewQuestions = text.split('\n')
     .map(line => line.replace(/^\d+[\.\)]\s*/, '').trim())
     .filter(Boolean);
-  saveCustomQDraft();
   renderActiveQuestionsTray();
 };
 
@@ -2826,7 +2832,6 @@ window.syncActiveQuestionsToTextarea = function() {
   if (ta) {
     ta.value = activeInterviewQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n');
   }
-  saveCustomQDraft();
   renderActiveQuestionsTray();
 };
 
@@ -3518,7 +3523,9 @@ window.toggleLeetCodeSelection = function(problemId) {
   const idStr = String(problemId);
   const idx = (window.lcSelectedProblems || []).findIndex(p => String(p.id) === idStr);
   if (idx >= 0) {
-    window.lcSelectedProblems.splice(idx, 1);
+    if (window.lcSelectedProblems.length > 1) {
+      window.lcSelectedProblems.splice(idx, 1);
+    }
   } else {
     const prob = lcCatalogItemsCache[idStr] || { id: idStr, frontend_id: Number(idStr) || 0, title: `Problem #${idStr}`, difficulty: 'Medium', topics: [] };
     const maxWanted = Math.max(1, parseInt(document.getElementById('wiz-dsa-count')?.value || '1', 10));
@@ -3539,6 +3546,9 @@ window.toggleLeetCodeSelection = function(problemId) {
 
 window.removeSelectedLeetCodeProblem = function(problemId) {
   window.lcSelectedProblems = (window.lcSelectedProblems || []).filter(p => String(p.id) !== String(problemId));
+  if (window.lcSelectedProblems.length === 0) {
+    window.lcSelectedProblems = [{ id: '1', frontend_id: 1, title: 'Two Sum', difficulty: 'Easy', topics: ['Array', 'Hash Table'] }];
+  }
   renderSelectedLeetCodeChips();
   updateLeetCodePreview();
   loadLeetCodeCatalog(lcCatalogPage);
@@ -3548,14 +3558,12 @@ window.renderSelectedLeetCodeChips = function() {
   const container = document.getElementById('lc-selected-chips');
   const countBadge = document.getElementById('lc-selected-count');
   const targetCount = parseInt(document.getElementById('wiz-dsa-count')?.value || '1', 10) || 1;
-  const list = window.lcSelectedProblems || [];
-  if (countBadge) countBadge.textContent = `${list.length} / ${targetCount}`;
-  if (!container) return;
-  if (list.length === 0) {
-    container.innerHTML = `<span style="font-size:0.72rem; color:var(--text-muted); font-style:italic;">No problems selected — click <strong>+ Add</strong> below or leave empty.</span>`;
-    return;
+  if (!window.lcSelectedProblems || window.lcSelectedProblems.length === 0) {
+    window.lcSelectedProblems = [{ id: '1', frontend_id: 1, title: 'Two Sum', difficulty: 'Easy', topics: ['Array', 'Hash Table'] }];
   }
-  container.innerHTML = list.map(p => `
+  if (countBadge) countBadge.textContent = `${window.lcSelectedProblems.length} / ${targetCount}`;
+  if (!container) return;
+  container.innerHTML = window.lcSelectedProblems.map(p => `
     <span class="badge badge-dark" style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.7rem; padding:0.25rem 0.55rem;">
       ${p.frontend_id ? `#${p.frontend_id} ` : ''}${escapeHtml(p.title)} (${p.difficulty || 'Med'})
       <button type="button" onclick="removeSelectedLeetCodeProblem('${String(p.id).replace(/'/g, "\\'")}')" style="background:none; border:none; color:#fff; cursor:pointer; font-size:0.75rem; padding:0; line-height:1;">&times;</button>
@@ -3751,24 +3759,12 @@ function updateWizardSummaryReview() {
 window.handleWizardFinalSubmit = async function(e) {
   e.preventDefault();
 
-  // Prevent accidental premature submission (e.g. pressing Enter on steps 1-6)
-  if (typeof wizardCurrentStep === 'number' && wizardCurrentStep < 7) {
-    goToWizardStep(wizardCurrentStep + 1);
-    return;
-  }
-
   const purpose = document.getElementById('wiz-purpose-input').value;
   const qualifications = document.getElementById('wiz-qualifications-custom').value.trim();
   const experience_required = document.getElementById('wiz-experience-input').value;
   const title = document.getElementById('wiz-job-title').value.trim();
   const skills = document.getElementById('wiz-job-skills').value.trim();
   const jd_text = document.getElementById('wiz-job-jd').value.trim();
-
-  if (!title) {
-    alert('Please enter a Role / Position Title in Step 3.');
-    goToWizardStep(3);
-    return;
-  }
 
   // Rules
   const rules = [];
@@ -3784,21 +3780,15 @@ window.handleWizardFinalSubmit = async function(e) {
   // Tools & Compiler
   const terminal_required = document.getElementById('wiz-tool-terminal').checked ? 1 : 0;
   const word_editor_required = document.getElementById('wiz-tool-word').checked ? 1 : 0;
-  const resume_required = 1; // Resume is strictly mandatory for all interviews
+  const resume_required = document.getElementById('wiz-tool-resume').checked ? 1 : 0;
 
   const compiler_langs = Array.from(document.querySelectorAll('.compiler-lang-check:checked'))
     .map(c => c.value).join(',');
 
   // Questions & DSA
-  if (typeof activeInterviewQuestions !== 'undefined' && Array.isArray(activeInterviewQuestions) && activeInterviewQuestions.length > 0) {
-    const taVal = document.getElementById('wiz-custom-questions-text')?.value.trim() || '';
-    if (!taVal && typeof syncActiveQuestionsToTextarea === 'function') {
-      syncActiveQuestionsToTextarea();
-    }
-  }
   const rawQMode = document.getElementById('wiz-question-mode-input')?.value || 'ai_adaptive';
   const custom_questions = document.getElementById('wiz-custom-questions-text')?.value.trim() || '';
-  const question_mode = custom_questions ? 'custom_questions' : (rawQMode === 'company_bank' ? 'custom_questions' : 'ai_adaptive');
+  const question_mode = ((rawQMode === 'company_bank' || rawQMode === 'custom_questions') && custom_questions) ? 'custom_questions' : 'ai_adaptive';
 
   let leetcode_problem = '';
   let dsa_time_limit_ms = 2000;
@@ -3919,6 +3909,7 @@ async function loadJobs() {
         // Keep activeJobId unset so the default view is Combined Pipeline
       }
     }
+    window.dispatchEvent(new CustomEvent('roundone:jobs-loaded', { detail: { jobs: allLoadedJobs } }));
   } catch (err) {
     console.error('Load jobs error:', err);
   }
@@ -5153,6 +5144,7 @@ async function loadInterviews() {
     if (typeof applyCandidateFilters === 'function') {
       applyCandidateFilters();
     }
+    window.dispatchEvent(new CustomEvent('roundone:interviews-loaded', { detail: { interviews: currentRosterCandidates } }));
   } catch (err) {
     console.error('Load interviews error:', err);
   }
@@ -6492,7 +6484,6 @@ window.copyTrackingUrl = async function(source) {
         max_questions: currentShareJobData.max_questions,
         interview_type: currentShareJobData.interview_type,
         question_mode: currentShareJobData.question_mode,
-        custom_questions: currentShareJobData.custom_questions || '',
         leetcode_problem: currentShareJobData.leetcode_problem,
         org_id: currentShareJobData.org_id || (typeof currentOrg !== 'undefined' && currentOrg ? currentOrg.id : 'org_default'),
         company_name: (typeof currentOrg !== 'undefined' && currentOrg?.name) ? currentOrg.name : 'Technical Hiring Team'
@@ -8335,7 +8326,7 @@ window.switchFrontMode = function(mode) {
 
 // --- Front Page Tab Switching (Home, Pricing, Blog, About Us, Auth) ---
 window.switchFrontTab = function(tabName) {
-  const tabs = ['home', 'pricing', 'blog', 'about', 'auth'];
+  const tabs = ['home', 'pricing', 'blog', 'about', 'lab', 'auth'];
   if (!tabs.includes(tabName)) tabName = 'home';
 
   // Toggle active button in front-nav-tabs & switch views cleanly
@@ -8350,6 +8341,8 @@ window.switchFrontTab = function(tabName) {
       view.style.display = (t === tabName) ? 'block' : 'none';
     }
   });
+
+  window.dispatchEvent(new CustomEvent('roundone:front-tab', { detail: { tab: tabName } }));
 
   // Update hash
   if (history.replaceState) {
@@ -8457,7 +8450,7 @@ window.openFrontArticle = function(slug) {
 // On page load, check URL hash for initial tab and initialize ambient scroll light
 window.addEventListener('DOMContentLoaded', () => {
   const hash = window.location.hash.replace('#', '');
-  if (['home', 'pricing', 'blog', 'about', 'auth'].includes(hash)) {
+  if (['home', 'pricing', 'blog', 'about', 'lab', 'auth'].includes(hash)) {
     if (hash === 'auth') {
       if (!authToken) window.openAuthModal?.('login');
     } else {

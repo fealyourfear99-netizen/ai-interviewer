@@ -8,10 +8,10 @@ import { Code2, Mic, FileCheck2, Sparkles } from 'lucide-react';
 
 const specularCardClass = [
   'group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 lg:p-6 duration-300 antialiased',
-  'bg-[#fffdf9] border border-[#3a1306]/10',
-  'shadow-[inset_0_0_2px_2px_rgba(255,255,255,1),inset_0_0_0_1px_rgba(58,19,6,0.06),0px_1px_2px_-1px_rgba(36,16,8,0.06),0px_4px_12px_-4px_rgba(36,16,8,0.06)]',
-  'dark:bg-[#1e0e08] dark:border-[#ffe8d6]/10',
-  'dark:shadow-[inset_0_0_2px_2px_rgba(255,248,241,0.03),inset_0_0_0_1px_rgba(255,232,214,0.06),0px_1px_2px_-1px_rgba(0,0,0,0.5),0px_8px_20px_-6px_rgba(0,0,0,0.45)]',
+  'bg-white border border-zinc-200/90',
+  'shadow-[0_1px_2px_rgba(9,9,11,0.04),0_8px_24px_-8px_rgba(9,9,11,0.06)]',
+  'dark:bg-zinc-900/90 dark:border-zinc-800',
+  'dark:shadow-[0_1px_2px_rgba(0,0,0,0.4),0_12px_28px_-10px_rgba(0,0,0,0.6)]',
 ].join(' ');
 
 const waveBars = [10, 22, 16, 28, 14, 24, 18, 26, 12, 20, 15, 25];
@@ -31,22 +31,22 @@ export const WatermelonBentoGrid: React.FC = () => {
       >
         <div className="flex items-start justify-between gap-4">
           <div className="max-w-md">
-            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#ffefe5] px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#c94410] dark:bg-[#ff6a2b]/15 dark:text-[#ffb088] uppercase">
+            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#c94410] dark:bg-[#ff6a2b]/15 dark:text-[#ffb088] uppercase">
               <Mic size={11} /> Live Voice AI &middot; 380ms
             </div>
-            <h3 className="m-0 text-lg font-bold tracking-tight text-[#241008] dark:text-[#fff8f1]">
+            <h3 className="m-0 text-lg font-bold tracking-tight text-zinc-950 dark:text-white">
               Natural follow-ups tuned to every line written
             </h3>
-            <p className="mt-1.5 mb-0 text-xs sm:text-sm leading-relaxed text-[#5b3829] dark:text-[#c9aba0]">
+            <p className="mt-1.5 mb-0 text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
               Alex hears explanations aloud, reads live AST diffs in real time, and asks adaptive complexity &amp; sharding probes instead of static scripted questions.
             </p>
           </div>
-          <span className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-[#3a1306]/10 bg-[#fdf4eb] px-2.5 py-1 font-mono text-[11px] font-bold text-[#241008] dark:border-[#ffe8d6]/12 dark:bg-[#140905] dark:text-[#fff8f1]">
+          <span className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-mono text-[11px] font-bold text-zinc-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100">
             <Sparkles size={12} className="text-[#e8551a] dark:text-[#ff6a2b]" /> Gemini 3
           </span>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3a1306]/10 bg-[#fdf4eb]/85 px-4 py-3 dark:border-[#ffe8d6]/10 dark:bg-[#140905]/90">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50/90 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950/90">
           <div className="flex items-center gap-1.5" aria-hidden="true">
             {waveBars.map((h, i) => (
               <motion.span
@@ -65,7 +65,7 @@ export const WatermelonBentoGrid: React.FC = () => {
               />
             ))}
           </div>
-          <span className="font-mono text-[11px] font-medium text-[#4e2b1e] dark:text-[#dec5b8]">
+          <span className="font-mono text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
             &ldquo;How would you shard hot keys under 50k RPS?&rdquo;
           </span>
         </div>
@@ -80,23 +80,23 @@ export const WatermelonBentoGrid: React.FC = () => {
         className={specularCardClass}
       >
         <div>
-          <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#ffefe5] px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#c94410] dark:bg-[#ff6a2b]/15 dark:text-[#ffb088] uppercase">
+          <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#c94410] dark:bg-[#ff6a2b]/15 dark:text-[#ffb088] uppercase">
             Vision Lock &middot; 99.8%
           </div>
-          <h3 className="m-0 text-lg font-bold tracking-tight text-[#241008] dark:text-[#fff8f1]">
+          <h3 className="m-0 text-lg font-bold tracking-tight text-zinc-950 dark:text-white">
             Zero-Paste Proctoring
           </h3>
-          <p className="mt-1.5 mb-0 text-xs sm:text-sm leading-relaxed text-[#5b3829] dark:text-[#c9aba0]">
+          <p className="mt-1.5 mb-0 text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
             Continuous gaze lock, multi-face detection, tab tracking, and clipboard guard protect round integrity.
           </p>
         </div>
 
-        <div className="mt-5 flex items-center justify-between rounded-xl border border-[#3a1306]/10 bg-[#fdf4eb]/85 px-4 py-3 dark:border-[#ffe8d6]/10 dark:bg-[#140905]/90">
+        <div className="mt-5 flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50/90 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950/90">
           <div className="flex items-center gap-2.5 text-[#e8551a] dark:text-[#ff6a2b]">
             <HugeiconsIcon icon={Shield01Icon} size={22} strokeWidth={1.8} />
             <HugeiconsIcon icon={LockKeyIcon} size={20} strokeWidth={1.8} />
           </div>
-          <span className="font-mono text-xs font-bold text-[#241008] dark:text-[#fff8f1]">
+          <span className="font-mono text-xs font-bold text-zinc-950 dark:text-white">
             0 Pastes &middot; Clean
           </span>
         </div>
@@ -111,13 +111,13 @@ export const WatermelonBentoGrid: React.FC = () => {
         className={specularCardClass}
       >
         <div>
-          <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#ffefe5] px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#c94410] dark:bg-[#ff6a2b]/15 dark:text-[#ffb088] uppercase">
+          <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#c94410] dark:bg-[#ff6a2b]/15 dark:text-[#ffb088] uppercase">
             <Code2 size={11} /> Blind Judge
           </div>
-          <h3 className="m-0 text-lg font-bold tracking-tight text-[#241008] dark:text-[#fff8f1]">
+          <h3 className="m-0 text-lg font-bold tracking-tight text-zinc-950 dark:text-white">
             Real Multi-Lang Execution
           </h3>
-          <p className="mt-1.5 mb-0 text-xs sm:text-sm leading-relaxed text-[#5b3829] dark:text-[#c9aba0]">
+          <p className="mt-1.5 mb-0 text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
             Compile &amp; score solutions across public + hidden edge suites across 4,111+ LeetCode problems.
           </p>
         </div>
@@ -126,7 +126,7 @@ export const WatermelonBentoGrid: React.FC = () => {
           {['Node.js', 'Python 3', 'C++20', 'Java', 'SQL'].map((lang) => (
             <span
               key={lang}
-              className="rounded-lg border border-[#3a1306]/10 bg-[#fdf4eb] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#4e2b1e] dark:border-[#ffe8d6]/12 dark:bg-[#140905] dark:text-[#dec5b8]"
+              className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-mono text-[11px] font-semibold text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
             >
               {lang}
             </span>
@@ -144,33 +144,33 @@ export const WatermelonBentoGrid: React.FC = () => {
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-md">
-            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#ffefe5] px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#c94410] dark:bg-[#ff6a2b]/15 dark:text-[#ffb088] uppercase">
+            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#c94410] dark:bg-[#ff6a2b]/15 dark:text-[#ffb088] uppercase">
               <FileCheck2 size={11} /> 30-Sec Scorecard
             </div>
-            <h3 className="m-0 text-lg font-bold tracking-tight text-[#241008] dark:text-[#fff8f1]">
+            <h3 className="m-0 text-lg font-bold tracking-tight text-zinc-950 dark:text-white">
               Quote-backed hiring dossiers with zero hallucination
             </h3>
-            <p className="mt-1.5 mb-0 text-xs sm:text-sm leading-relaxed text-[#5b3829] dark:text-[#c9aba0]">
+            <p className="mt-1.5 mb-0 text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
               Every rubric point cites verbatim audio quotes &amp; actual execution traces, exported as clean PDF or signed HMAC webhooks.
             </p>
           </div>
-          <div className="flex items-center gap-2 rounded-xl border border-[#e8551a]/25 bg-[#ffefe5] px-3 py-1.5 font-mono text-xs font-bold text-[#8a2a06] dark:border-[#ff6a2b]/30 dark:bg-[#ff6a2b]/15 dark:text-[#ffb088]">
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-50 px-3 py-1.5 font-mono text-xs font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
             94 / 100 &middot; Strong Hire
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-3 gap-2.5 rounded-xl border border-[#3a1306]/10 bg-[#fdf4eb]/85 p-3 dark:border-[#ffe8d6]/10 dark:bg-[#140905]/90">
+        <div className="mt-5 grid grid-cols-3 gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50/90 p-3 dark:border-zinc-800 dark:bg-zinc-950/90">
           <div>
-            <div className="font-mono text-[10px] text-[#7c5343] dark:text-[#a68476]">HIDDEN SUITES</div>
+            <div className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">HIDDEN SUITES</div>
             <div className="font-mono text-sm font-extrabold text-[#e8551a] dark:text-[#ff6a2b]">12 / 12</div>
           </div>
           <div>
-            <div className="font-mono text-[10px] text-[#7c5343] dark:text-[#a68476]">AUDIO QUOTES</div>
-            <div className="font-mono text-sm font-extrabold text-[#241008] dark:text-[#fff8f1]">100% Verified</div>
+            <div className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">AUDIO QUOTES</div>
+            <div className="font-mono text-sm font-extrabold text-zinc-950 dark:text-white">100% Verified</div>
           </div>
           <div>
-            <div className="font-mono text-[10px] text-[#7c5343] dark:text-[#a68476]">TURNAROUND</div>
-            <div className="font-mono text-sm font-extrabold text-[#241008] dark:text-[#fff8f1]">28 Seconds</div>
+            <div className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">TURNAROUND</div>
+            <div className="font-mono text-sm font-extrabold text-zinc-950 dark:text-white">28 Seconds</div>
           </div>
         </div>
       </motion.div>

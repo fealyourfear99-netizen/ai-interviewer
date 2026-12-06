@@ -81,7 +81,6 @@ const seatsTextEl = document.getElementById('seats-text');
 
 window.addEventListener('DOMContentLoaded', async () => {
   initTheme();
-  await initAdminSupabaseAuth();
   await checkSeatsStatus();
 
   if (adminToken) {
@@ -95,15 +94,25 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 function initTheme() {
-  const savedTheme = localStorage.getItem('admin_theme') || 'dark';
-  document.documentElement.setAttribute('data-theme', savedTheme);
+  const savedTheme = localStorage.getItem('ai_interviewer_theme') || localStorage.getItem('roundone_theme') || localStorage.getItem('admin_theme') || 'dark';
+  if (typeof window.setTheme === 'function') {
+    window.setTheme(savedTheme);
+  } else {
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+  }
   const btnTheme = document.getElementById('btn-theme-toggle');
   if (btnTheme) {
     btnTheme.innerHTML = savedTheme === 'dark' ? '<i class="bi bi-sun-fill"></i>' : '<i class="bi bi-moon-stars"></i>';
-    btnTheme.addEventListener('click', () => {
+    btnTheme.addEventListener('click', (e) => {
       const current = document.documentElement.getAttribute('data-theme');
       const next = current === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
+      if (typeof window.setTheme === 'function') {
+        window.setTheme(next, e);
+      } else {
+        document.documentElement.setAttribute('data-theme', next);
+        document.documentElement.classList.toggle('dark', next === 'dark');
+      }
       localStorage.setItem('admin_theme', next);
       btnTheme.innerHTML = next === 'dark' ? '<i class="bi bi-sun-fill"></i>' : '<i class="bi bi-moon-stars"></i>';
     });
@@ -120,7 +129,7 @@ async function checkSeatsStatus() {
       }
 
       // If database has zero admins yet and visitor is unauthenticated, open Sign Up automatically
-      if (!adminToken && data.registeredAdmins === 0 && !adminSupabaseClient) {
+      if (!adminToken && data.registeredAdmins === 0) {
         window.switchAuthMode('register');
       }
     }
@@ -211,171 +220,23 @@ function setupPolling() {
 // AUTHENTICATION LOGIC (HASH CODE SIGNUP & 2FA LOGIN)
 // ─────────────────────────────────────────────────────────────────────────────
 
-let adminSupabaseClient = null;
-let adminSupabaseConfig = null;
-
-function setAdminSbStatus(msg, isError = false) {
-  const el = document.getElementById('sb-admin-status');
-  if (!el) return;
-  if (!msg) {
-    el.style.display = 'none';
-    return;
-  }
-  el.style.display = 'block';
-  el.style.background = isError ? 'rgba(239, 68, 68, 0.12)' : 'rgba(16, 185, 129, 0.12)';
-  el.style.color = isError ? '#ef4444' : '#10b981';
-  el.style.border = `1px solid ${isError ? 'rgba(239, 68, 68, 0.35)' : 'rgba(16, 185, 129, 0.35)'}`;
-  el.textContent = msg;
-}
-
-async function exchangeAdminSupabaseToken(accessToken) {
-  if (!accessToken) return false;
-  try {
-    const res = await fetch(`${API_BASE}/auth/supabase-exchange`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ accessToken })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.success || !data.token) {
-      throw new Error(data.error || 'Supabase admin sign-in failed.');
-    }
-    adminToken = data.token;
-    currentAdmin = data.user;
-    localStorage.setItem('platform_admin_token', adminToken);
-    localStorage.setItem('platform_admin_user', JSON.stringify(currentAdmin));
-    showToast(`Welcome, ${currentAdmin.full_name || currentAdmin.email}!`, 'success');
-    showDashboardView();
-    return true;
-  } catch (err) {
-    setAdminSbStatus(err.message, true);
-    showToast(err.message, 'error');
-    return false;
-  }
-}
-
-async function initAdminSupabaseAuth() {
-  try {
-    const res = await fetch('/api/auth/supabase/config');
-    const cfg = await res.json().catch(() => ({}));
-    if (!res.ok || !cfg.enabled || !cfg.url || !cfg.anonKey || !window.supabase?.createClient) {
-      return;
-    }
-    adminSupabaseConfig = cfg;
-    adminSupabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey, {
-      auth: { detectSessionInUrl: true, persistSession: true }
-    });
-
-    // Show configured OAuth providers (Google / GitHub)
-    const providers = cfg.oauthProviders || {};
-    const wrap = document.getElementById('sb-admin-oauth-wrap');
-    const gBtn = document.getElementById('btn-sb-admin-google');
-    const ghBtn = document.getElementById('btn-sb-admin-github');
-    let anyOAuth = false;
-    if (providers.google && gBtn) {
-      gBtn.style.display = 'inline-flex';
-      anyOAuth = true;
-    }
-    if (providers.github && ghBtn) {
-      ghBtn.style.display = 'inline-flex';
-      anyOAuth = true;
-    }
-    if (wrap && anyOAuth) wrap.style.display = 'flex';
-
-    // Handle OAuth / Magic Link redirect callback when returning to /admin
-    const hasAuthCallback = window.location.hash.includes('access_token=') || window.location.search.includes('code=');
-    if (!adminToken && hasAuthCallback) {
-      const { data: sessionData } = await adminSupabaseClient.auth.getSession();
-      const accessToken = sessionData?.session?.access_token;
-      if (accessToken) {
-        await exchangeAdminSupabaseToken(accessToken);
-        try {
-          window.history.replaceState({}, document.title, window.location.pathname);
-        } catch {}
-      }
-    }
-  } catch (err) {
-    console.warn('Supabase Admin Auth init warning:', err.message);
-  }
-}
-
-window.handleAdminSupabaseOAuth = async function(provider) {
-  if (!adminSupabaseClient) {
-    return setAdminSbStatus('Supabase is not configured on this server.', true);
-  }
-  setAdminSbStatus(`Redirecting to ${provider}...`, false);
-  const { error } = await adminSupabaseClient.auth.signInWithOAuth({
-    provider,
-    options: { redirectTo: `${window.location.origin}/admin` }
-  });
-  if (error) setAdminSbStatus(error.message, true);
-};
-
-window.handleAdminSupabasePasswordLogin = async function(e) {
-  if (e) e.preventDefault();
-  if (!adminSupabaseClient) {
-    return setAdminSbStatus('Supabase is not configured on this server.', true);
-  }
-  const email = (document.getElementById('sb-admin-email')?.value || '').trim();
-  const password = document.getElementById('sb-admin-password')?.value || '';
-  if (!email) return setAdminSbStatus('Please enter your admin email.', true);
-  if (!password) return window.handleAdminSupabaseMagicLink();
-
-  const btn = document.getElementById('btn-sb-admin-login');
-  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Signing in...'; }
-  setAdminSbStatus('');
-
-  try {
-    const { data, error } = await adminSupabaseClient.auth.signInWithPassword({ email, password });
-    if (error) throw new Error(error.message);
-    const accessToken = data?.session?.access_token;
-    if (!accessToken) throw new Error('No Supabase session token returned.');
-    await exchangeAdminSupabaseToken(accessToken);
-  } catch (err) {
-    setAdminSbStatus(err.message, true);
-  } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> Sign In with Supabase'; }
-  }
-};
-
-window.handleAdminSupabaseMagicLink = async function() {
-  if (!adminSupabaseClient) {
-    return setAdminSbStatus('Supabase is not configured on this server.', true);
-  }
-  const email = (document.getElementById('sb-admin-email')?.value || '').trim();
-  if (!email) return setAdminSbStatus('Enter your admin email first.', true);
-
-  const btn = document.getElementById('btn-sb-admin-magic');
-  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Sending link...'; }
-  try {
-    const { error } = await adminSupabaseClient.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: `${window.location.origin}/admin` }
-    });
-    if (error) throw new Error(error.message);
-    setAdminSbStatus(`Magic login link sent to ${email}! Check your inbox and click the link.`, false);
-  } catch (err) {
-    setAdminSbStatus(err.message, true);
-  } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-envelope-paper"></i> Send Magic Login Link'; }
-  }
-};
-
 window.switchAuthMode = function(mode) {
-  const tabSupabase = document.getElementById('tab-auth-supabase');
   const tabLogin = document.getElementById('tab-auth-login');
   const tabRegister = document.getElementById('tab-auth-register');
-  const flowSupabase = document.getElementById('flow-supabase');
   const flowLogin = document.getElementById('flow-login');
   const flowRegister = document.getElementById('flow-register');
 
-  if (tabSupabase) tabSupabase.classList.toggle('active', mode === 'supabase');
-  if (tabLogin) tabLogin.classList.toggle('active', mode === 'login');
-  if (tabRegister) tabRegister.classList.toggle('active', mode === 'register');
-
-  if (flowSupabase) flowSupabase.style.display = mode === 'supabase' ? 'block' : 'none';
-  if (flowLogin) flowLogin.style.display = mode === 'login' ? 'block' : 'none';
-  if (flowRegister) flowRegister.style.display = mode === 'register' ? 'block' : 'none';
+  if (mode === 'login') {
+    tabLogin.classList.add('active');
+    tabRegister.classList.remove('active');
+    flowLogin.style.display = 'block';
+    flowRegister.style.display = 'none';
+  } else {
+    tabLogin.classList.remove('active');
+    tabRegister.classList.add('active');
+    flowLogin.style.display = 'none';
+    flowRegister.style.display = 'block';
+  }
 };
 
 window.handleLoginRequest = async function() {
@@ -745,9 +606,6 @@ function logoutAdmin(isSilent = false) {
   currentAdmin = null;
   localStorage.removeItem('platform_admin_token');
   localStorage.removeItem('platform_admin_user');
-  if (adminSupabaseClient?.auth) {
-    adminSupabaseClient.auth.signOut().catch(() => {});
-  }
   showAuthView();
   if (!isSilent) {
     showToast('Signed out of admin portal.', 'info');

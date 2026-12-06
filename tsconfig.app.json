@@ -1,0 +1,36 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./frontend/src/*"]
+    }
+  },
+  "include": [
+    "frontend/src/main.tsx",
+    "frontend/src/App.tsx",
+    "frontend/src/hooks/useTheme.ts",
+    "frontend/src/lib/seo.ts",
+    "frontend/src/lib/supabase.ts",
+    "frontend/src/lib/api.ts",
+    "frontend/src/contexts/**/*",
+    "frontend/src/components/auth/**/*",
+    "frontend/src/components/layout/**/*",
+    "frontend/src/components/home/**/*",
+    "frontend/src/components/app/**/*",
+    "frontend/src/components/reactbits/**/*",
+    "frontend/src/pages/**/*"
+  ]
+}

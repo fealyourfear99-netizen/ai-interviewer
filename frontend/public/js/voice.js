@@ -92,11 +92,8 @@ export class VoiceManager {
         }
         if (finalTranscript) {
           this._hasInterimSpeech = false;
-          const cleanChunk = finalTranscript.trim();
-          this.lastRecognizedText = this.lastRecognizedText
-            ? `${this.lastRecognizedText} ${cleanChunk}`
-            : cleanChunk;
-          this.onFinalResult(cleanChunk);
+          this.lastRecognizedText = finalTranscript.trim();
+          this.onFinalResult(finalTranscript.trim());
         }
       };
 
@@ -190,16 +187,14 @@ export class VoiceManager {
   /**
    * Starts Listening & Recording across any browser
    */
-  async startListening({ autoVadStop = false } = {}) {
+  async startListening() {
     this.stopSpeaking();
     this._shouldListen = true;
-    this._autoVadStop = Boolean(autoVadStop);
     this._vadTriggeredStop = false;
     this._hasInterimSpeech = false;
     this.hasSpokenInTurn = false;
     this.silenceStartTime = null;
     this.lastRecognizedText = '';
-    this._pendingStopPromise = null;
 
     // 1. Start Chrome Recognition if supported
     if (this.recognition) {
@@ -251,9 +246,7 @@ export class VoiceManager {
       };
 
       this.mediaRecorder.onstop = async () => {
-        const p = this._handleRecordedAudioStop(mimeType);
-        this._pendingStopPromise = p;
-        await p;
+        await this._handleRecordedAudioStop(mimeType);
       };
 
       this.mediaRecorder.start(250); // collect in 250ms chunks
@@ -292,8 +285,8 @@ export class VoiceManager {
         if (!this._hasInterimSpeech) {
           this.onInterimResult('🎤 Listening to speech...');
         }
-      } else if (this.hasSpokenInTurn && this._autoVadStop) {
-        // User was speaking, now paused/silent (only auto-stop when autoVadStop is enabled)
+      } else if (this.hasSpokenInTurn) {
+        // User was speaking, now paused/silent
         if (!this.silenceStartTime) {
           this.silenceStartTime = Date.now();
         } else if (Date.now() - this.silenceStartTime >= 2500) {
@@ -329,31 +322,6 @@ export class VoiceManager {
     }
   }
 
-  /**
-   * Stops listening and awaits server-side audio transcription fallback if needed.
-   */
-  async stopAndFinalize() {
-    let stopPromise = null;
-    if (this.mediaRecorder && this.isRecordingAudio && this.mediaRecorder.state !== 'inactive') {
-      stopPromise = new Promise((resolve) => {
-        const origOnStop = this.mediaRecorder.onstop;
-        this.mediaRecorder.onstop = async (ev) => {
-          try {
-            if (typeof origOnStop === 'function') await origOnStop(ev);
-          } finally {
-            resolve();
-          }
-        };
-      });
-    }
-    this.stopListening();
-    if (stopPromise) {
-      await stopPromise;
-    } else if (this._pendingStopPromise) {
-      await this._pendingStopPromise;
-    }
-  }
-
   async _handleRecordedAudioStop(mimeType) {
     const wasVadStop = this._vadTriggeredStop;
     this._vadTriggeredStop = false;
@@ -373,10 +341,10 @@ export class VoiceManager {
       return;
     }
 
-    // If audio blob is too small (< 800 bytes), likely empty — resume listening if VAD stopped it
-    if (audioBlob.size < 800) {
+    // If audio blob is too small (< 2KB), likely background noise or empty — resume listening if VAD stopped it
+    if (audioBlob.size < 2500) {
       if (wasVadStop) {
-        setTimeout(() => this.startListening({ autoVadStop: this._autoVadStop }), 150);
+        setTimeout(() => this.startListening(), 150);
       }
       return;
     }

@@ -714,3 +714,21 @@
     display: none;
   }
 }
+
+/* ==========================================================================
+   Magic UI AnimatedThemeToggler View Transitions Circular Reveal
+   ========================================================================== */
+[data-magicui-theme-vt="active"]::view-transition-old(root),
+[data-magicui-theme-vt="active"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+[data-magicui-theme-vt="active"]::view-transition-old(root) {
+  z-index: 1;
+}
+
+[data-magicui-theme-vt="active"]::view-transition-new(root) {
+  z-index: 9999;
+  clip-path: var(--magicui-theme-toggle-vt-clip-from, circle(0% at 50% 50%));
+}

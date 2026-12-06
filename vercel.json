@@ -1,16 +1,10 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
-  "framework": null,
-  "buildCommand": "node scripts/build-vercel.mjs",
+  "buildCommand": "npm run vercel-build",
   "outputDirectory": "public",
-  "functions": {
-    "api/index.js": {
-      "includeFiles": "frontend/public/*.html"
-    }
-  },
   "rewrites": [
     { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/auth/callback", "destination": "/index.html" },
     { "source": "/health", "destination": "/api/index.js" },
     { "source": "/usage", "destination": "/api/index.js" },
     { "source": "/auth/:path*", "destination": "/api/index.js" },
@@ -27,6 +21,21 @@
     { "source": "/api/:path*", "destination": "/api/index.js" },
     { "source": "/blog/:slug", "destination": "/api/index.js" },
     { "source": "/careers/:orgId", "destination": "/api/index.js" },
-    { "source": "/p/:slug", "destination": "/api/index.js" }
+    { "source": "/p/:slug", "destination": "/api/index.js" },
+    { "source": "/app/:path*", "destination": "/index.html" },
+    { "source": "/app", "destination": "/index.html" },
+    { "source": "/interview/:path*", "destination": "/index.html" },
+    { "source": "/interview", "destination": "/index.html" },
+    { "source": "/portal/:path*", "destination": "/index.html" },
+    { "source": "/share/:path*", "destination": "/index.html" },
+    { "source": "/share", "destination": "/index.html" },
+    { "source": "/signin", "destination": "/index.html" },
+    { "source": "/signup", "destination": "/index.html" },
+    { "source": "/pricing", "destination": "/index.html" },
+    { "source": "/blog", "destination": "/index.html" },
+    { "source": "/about", "destination": "/index.html" },
+    { "source": "/careers", "destination": "/index.html" },
+    { "source": "/privacy", "destination": "/index.html" },
+    { "source": "/terms", "destination": "/index.html" }
   ]
 }

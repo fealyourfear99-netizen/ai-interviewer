@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RoundOne AI — Simple AI Interviews & Clear Candidate Scorecards</title>
+    <meta
+      name="description"
+      content="Skip repetitive screening calls. Send one RoundOne link and receive clear, quote-backed hiring recommendations in minutes."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="RoundOne AI — Simple AI Screening & Clear Scorecards" />
+    <meta
+      property="og:description"
+      content="Stop juggling calendars and rough interview notes. Share one link and review ranked applicant summaries effortlessly."
+    />
+    <meta property="og:image" content="/img/roundone-logo-full.png" />
+    <link rel="icon" type="image/svg+xml" href="/img/roundone-logo.svg" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('roundone_theme') || localStorage.getItem('ai_interviewer_theme');
+          var theme = saved === 'dark' || saved === 'light'
+            ? saved
+            : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          var root = document.documentElement;
+          root.setAttribute('data-theme', theme);
+          root.classList.toggle('dark', theme === 'dark');
+          root.style.colorScheme = theme;
+        } catch (_) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/frontend/src/main.tsx"></script>
+  </body>
+</html>

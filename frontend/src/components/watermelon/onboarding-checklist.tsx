@@ -43,7 +43,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({
       <motion.div
         layout
         transition={springConfig}
-        className="w-full overflow-hidden rounded-2xl border border-[#3a1306]/12 bg-[#fdf4eb] shadow-[inset_0_0_2px_2px_rgba(255,255,255,0.9),0_2px_10px_-4px_rgba(36,16,8,0.08)] dark:border-[#ffe8d6]/12 dark:bg-[#1a0d07] dark:shadow-[inset_0_0_2px_2px_rgba(255,248,241,0.03),0_10px_28px_-10px_rgba(0,0,0,0.5)]"
+        className="w-full overflow-hidden rounded-2xl border border-zinc-200/90 bg-zinc-50 shadow-xs dark:border-zinc-800 dark:bg-zinc-900/90"
       >
         <div
           onClick={() => setIsExpanded(!isExpanded)}
@@ -66,7 +66,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({
             >
               <ChevronUp size={18} />
             </motion.div>
-            <span className="truncate pr-1 text-sm font-bold text-[#241008] dark:text-[#fff8f1]">
+            <span className="truncate pr-1 text-sm font-bold text-zinc-950 dark:text-white">
               {title}
             </span>
           </div>
@@ -79,12 +79,12 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({
                   className={`h-3.5 w-[3px] rounded-full transition-colors duration-300 ${
                     i < Math.round((completedCount / totalSteps) * 12)
                       ? 'bg-[#e8551a] dark:bg-[#ff6a2b]'
-                      : 'bg-[#e4cabd] dark:bg-[#3a1d12]'
+                      : 'bg-zinc-300 dark:bg-zinc-700'
                   }`}
                 />
               ))}
             </div>
-            <span className="min-w-[28px] text-right font-mono text-xs font-bold text-[#6c4637] dark:text-[#dec5b8]">
+            <span className="min-w-[28px] text-right font-mono text-xs font-bold text-zinc-600 dark:text-zinc-300">
               {completedCount}/{totalSteps}
             </span>
           </div>
@@ -97,7 +97,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={springConfig}
-              className="overflow-hidden rounded-t-[20px] border-t border-[#3a1306]/10 bg-white dark:border-[#ffe8d6]/10 dark:bg-[#211009]"
+              className="overflow-hidden rounded-t-2xl border-t border-zinc-200/80 bg-white dark:border-zinc-800 dark:bg-zinc-950"
             >
               <div className="space-y-1 p-2">
                 {steps.map((step) => (
@@ -105,15 +105,15 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({
                     key={step.id}
                     type="button"
                     onClick={() => toggleStep(step.id)}
-                    className="group flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 text-left transition-all hover:bg-[#fdf4eb] active:scale-[0.99] dark:hover:bg-[#2a150d]"
+                    className="group flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 text-left transition-all hover:bg-zinc-50 active:scale-[0.99] dark:hover:bg-zinc-900"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       {step.isCompleted ? (
                         <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#e8551a] shadow-xs dark:bg-[#ff6a2b]">
-                          <Check size={11} strokeWidth={3.5} className="text-[#fff8f1] dark:text-[#1a0a04]" />
+                          <Check size={11} strokeWidth={3.5} className="text-white" />
                         </div>
                       ) : (
-                        <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-[#3a1306]/25 font-mono text-[10px] font-bold text-[#6c4637] dark:border-[#ff6a2b]/50 dark:text-[#ff834f]">
+                        <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-zinc-300 font-mono text-[10px] font-bold text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
                           {step.id}
                         </div>
                       )}
@@ -121,8 +121,8 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({
                         <div
                           className={`truncate text-xs sm:text-[13px] font-semibold transition-colors ${
                             step.isCompleted
-                              ? 'text-[#6c4637] dark:text-[#b99687]'
-                              : 'text-[#241008] dark:text-[#fff8f1]'
+                              ? 'text-zinc-500 dark:text-zinc-400'
+                              : 'text-zinc-950 dark:text-zinc-100'
                           }`}
                         >
                           {step.title}
@@ -131,11 +131,11 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({
                     </div>
 
                     <div className="ml-2 flex shrink-0 items-center gap-1.5">
-                      <span className="hidden sm:inline-block font-mono text-[10px] text-[#8c6352] dark:text-[#9c796b]">
+                      <span className="hidden sm:inline-block font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
                         {step.detail}
                       </span>
                       {!step.isCompleted && (
-                        <ChevronRight size={14} className="text-[#8c6352] dark:text-[#a68476]" />
+                        <ChevronRight size={14} className="text-zinc-400 dark:text-zinc-500" />
                       )}
                     </div>
                   </button>

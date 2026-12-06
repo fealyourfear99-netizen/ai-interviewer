@@ -1,0 +1,81 @@
+/* RoundOne AI Design Tokens — Precision Technical Dossier */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Core Surfaces & Ink (Archival Paper + Ledger Ink) */
+  --bg: #F4F1EA;
+  --surface: #FFFDF9;
+  --surface-subtle: #EAE5DA;
+  --border: rgba(20, 24, 31, 0.14);
+  --border-strong: rgba(20, 24, 31, 0.28);
+  --text: #14181F;
+  --muted: #525B69;
+
+  /* Brand Signature Accent (Signal Vermilion — AA 5.6:1 w/ white ink) */
+  --accent: #B93815;
+  --accent-hover: #9D2F11;
+  --accent-ink: #FFFDF9;
+  --accent-tint: rgba(185, 56, 21, 0.09);
+  --hero-tint: rgba(185, 56, 21, 0.055);
+
+  /* Highlighter & Semantic Status */
+  --highlight-bg: rgba(234, 179, 8, 0.30);
+  --status-green-text: #146C3A;
+  --status-green-bg: rgba(20, 108, 58, 0.11);
+  --status-amber-text: #9A5008;
+  --status-amber-bg: rgba(217, 119, 6, 0.16);
+  --status-red-text: #B93815;
+  --status-red-bg: rgba(185, 56, 21, 0.12);
+
+  /* Header Glass & Embedded Console Surface */
+  --header-bg: rgba(244, 241, 234, 0.88);
+  --code-surface: #111419;
+  --code-text: #F2EFE9;
+  --code-muted: #9CA5B4;
+  --accent-on-dark: #E05A36;
+
+  /* Typography */
+  --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Spacing & Shape Scale */
+  --radius-btn: 8px;
+  --radius-card: 12px;
+  --container-max: 1220px;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0D0F12;
+  --surface: #14181F;
+  --surface-subtle: #1C212B;
+  --border: rgba(242, 239, 233, 0.12);
+  --border-strong: rgba(242, 239, 233, 0.24);
+  --text: #F2EFE9;
+  --muted: #9CA5B4;
+
+  --accent: #E05A36;
+  --accent-hover: #C84723;
+  --accent-ink: #FFFDF9;
+  --accent-btn: #B93815;
+  --accent-btn-hover: #9D2F11;
+  --accent-tint: rgba(224, 90, 54, 0.14);
+  --hero-tint: rgba(224, 90, 54, 0.08);
+
+  --highlight-bg: rgba(250, 204, 21, 0.24);
+  --status-green-text: #4ADE80;
+  --status-green-bg: rgba(74, 222, 128, 0.12);
+  --status-amber-text: #FBBF24;
+  --status-amber-bg: rgba(251, 191, 36, 0.16);
+  --status-red-text: #F87171;
+  --status-red-bg: rgba(248, 113, 113, 0.14);
+
+  --header-bg: rgba(13, 15, 18, 0.88);
+  --code-surface: #0A0C0E;
+  --code-text: #F2EFE9;
+  --code-muted: #9CA5B4;
+  --accent-on-dark: #E05A36;
+}

@@ -27,13 +27,7 @@ const headerTimer = document.getElementById('header-timer');
 const headerTimerClock = document.getElementById('header-timer-clock');
 const roomTimerText = document.getElementById('room-timer-text');
 const aiQuestionText = document.getElementById('ai-question-text');
-const interviewChatThread = document.getElementById('interview-chat-thread');
-const liveSpeechPreview = document.getElementById('live-speech-preview');
-const btnPushToTalk = document.getElementById('btn-push-to-talk');
-const pttBtnLabel = document.getElementById('ptt-btn-label');
-const btnHudPtt = document.getElementById('btn-hud-ptt');
-const hudPttLabel = document.getElementById('hud-ptt-label');
-const candidateAnswerBox = document.getElementById('candidate-answer-box'); // null in voice-only chat mode
+const candidateAnswerBox = document.getElementById('candidate-answer-box');
 const btnSubmitAnswer = document.getElementById('btn-submit-answer');
 const btnRepeatAudio = document.getElementById('btn-repeat-audio');
 const btnFinishEarly = document.getElementById('btn-finish-early');
@@ -58,124 +52,31 @@ let interviewData = null;
 let countdownTimerId = null;
 let silenceTimer = null;
 let isSubmitting = false;
-let currentSpokenBuffer = '';
-let isPttActive = false;
-let pttPressStartedAt = 0;
-
-function getAnswerBuffer() {
-  return currentSpokenBuffer.trim();
-}
-
-function setAnswerBuffer(val) {
-  currentSpokenBuffer = String(val || '');
-  updateLiveSpeechPreview(currentSpokenBuffer, false);
-}
-
-function appendAnswerBuffer(val) {
-  const clean = String(val || '').trim();
-  if (!clean) return;
-  currentSpokenBuffer = currentSpokenBuffer.trim() ? `${currentSpokenBuffer.trim()} ${clean}` : clean;
-  updateLiveSpeechPreview(currentSpokenBuffer, false);
-}
-
-function updateLiveSpeechPreview(text, isInterim = false) {
-  if (!liveSpeechPreview) return;
-  const clean = String(text || '').trim();
-  if (!clean) {
-    liveSpeechPreview.style.color = 'var(--hr-text-muted)';
-    liveSpeechPreview.style.fontStyle = 'italic';
-    liveSpeechPreview.innerHTML = 'Press &amp; hold (or tap) <strong>Push to Talk</strong> below to speak your answer...';
-    if (btnSubmitAnswer) btnSubmitAnswer.style.display = 'none';
-    return;
-  }
-  liveSpeechPreview.style.color = isInterim ? 'var(--hr-text-muted)' : 'var(--hr-text)';
-  liveSpeechPreview.style.fontStyle = isInterim ? 'italic' : 'normal';
-  liveSpeechPreview.textContent = clean;
-  if (btnSubmitAnswer) {
-    btnSubmitAnswer.style.display = getAnswerBuffer() ? 'inline-flex' : 'none';
-  }
-}
-
-function escapeChatHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function appendChatBubble(role, text) {
-  if (!interviewChatThread || !text) return;
-  // Remove initial placeholder bubble if still present
-  const initialBubble = document.getElementById('initial-ai-bubble-text');
-  if (initialBubble && role === 'ai' && interviewChatThread.children.length === 1) {
-    initialBubble.textContent = text;
-    interviewChatThread.scrollTop = interviewChatThread.scrollHeight;
-    return;
-  }
-
-  const bubble = document.createElement('div');
-  if (role === 'ai') {
-    bubble.className = 'chat-msg chat-msg-ai';
-    bubble.style.cssText = 'align-self: flex-start; max-width: 88%; background: var(--hr-surface); border: 1px solid var(--hr-border); border-left: 3px solid var(--hr-green); border-radius: 12px 12px 12px 4px; padding: 0.75rem 0.9rem;';
-    bubble.innerHTML = `
-      <div style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--hr-green); margin-bottom: 0.3rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;">
-        <span><i class="bi bi-cpu"></i> RoundOne AI</span>
-        <button type="button" class="btn-chat-repeat" style="background: none; border: none; color: var(--hr-text-muted); cursor: pointer; font-size: 0.68rem; display: inline-flex; align-items: center; gap: 0.25rem;">
-          <i class="bi bi-volume-up"></i> Repeat
-        </button>
-      </div>
-      <div style="font-size: 0.85rem; line-height: 1.55; color: var(--hr-text); white-space: pre-wrap;">${escapeChatHtml(text)}</div>
-    `;
-    const repeatBtn = bubble.querySelector('.btn-chat-repeat');
-    if (repeatBtn) {
-      repeatBtn.addEventListener('click', () => voice.speak(text));
-    }
-  } else {
-    bubble.className = 'chat-msg chat-msg-user';
-    bubble.style.cssText = 'align-self: flex-end; max-width: 85%; background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(5, 150, 105, 0.2) 100%); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 12px 12px 4px 12px; padding: 0.7rem 0.9rem;';
-    bubble.innerHTML = `
-      <div style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--hr-green); margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.35rem;">
-        <i class="bi bi-mic-fill"></i> You (Voice)
-      </div>
-      <div style="font-size: 0.85rem; line-height: 1.5; color: var(--hr-text); white-space: pre-wrap;">${escapeChatHtml(text)}</div>
-    `;
-  }
-  interviewChatThread.appendChild(bubble);
-  interviewChatThread.scrollTop = interviewChatThread.scrollHeight;
-}
-
-function updatePttButtonUi(active) {
-  isPttActive = active;
-  if (btnPushToTalk) {
-    if (active) {
-      btnPushToTalk.style.background = 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)';
-      btnPushToTalk.style.boxShadow = '0 0 22px rgba(239, 68, 68, 0.48)';
-      if (pttBtnLabel) pttBtnLabel.textContent = 'Listening... Release or Tap to Send';
-    } else {
-      btnPushToTalk.style.background = 'linear-gradient(135deg, #059669 0%, #10b981 100%)';
-      btnPushToTalk.style.boxShadow = '0 4px 14px rgba(16, 185, 129, 0.28)';
-      if (pttBtnLabel) pttBtnLabel.textContent = 'Push to Talk (Hold or Tap)';
-    }
-  }
-  if (btnHudPtt) {
-    btnHudPtt.style.background = active ? '#ef4444' : '';
-    if (hudPttLabel) hudPttLabel.textContent = active ? 'Release / Tap to Send' : 'Push to Talk';
-  }
-}
 
 // Setup Voice Manager (Universal Cross-Browser Audio Engine)
 const interviewVoiceHandlers = {
   onInterimResult: (interim) => {
+    if (silenceTimer) clearTimeout(silenceTimer);
     if (voiceIndicator) voiceIndicator.style.display = 'inline-block';
-    const combined = currentSpokenBuffer.trim()
-      ? `${currentSpokenBuffer.trim()} ${interim}`
-      : interim;
-    updateLiveSpeechPreview(combined, true);
+    if (candidateAnswerBox) candidateAnswerBox.placeholder = interim;
   },
   onFinalResult: (final) => {
-    appendAnswerBuffer(final);
+    if (!candidateAnswerBox) return;
+    const prev = candidateAnswerBox.value.trim();
+    candidateAnswerBox.value = prev ? `${prev} ${final}` : final;
     if (voiceIndicator) voiceIndicator.style.display = 'inline-block';
+
+    // Automated Silence Detection / VAD:
+    // If candidate has spoken and pauses for 2.4 seconds, auto-submit response!
+    if (silenceTimer) clearTimeout(silenceTimer);
+    silenceTimer = setTimeout(() => {
+      const text = candidateAnswerBox.value.trim();
+      const wordCount = text.split(/\s+/).filter(Boolean).length;
+      if (wordCount >= 3 && !isSubmitting) {
+        console.log('[VoiceVAD] Silence detected after speech. Auto-submitting response...');
+        submitCurrentAnswer();
+      }
+    }, 2400);
   }
 };
 
@@ -192,21 +93,25 @@ const voice = new VoiceManager({
     if (isTranscribing) {
       setVoiceBarState('transcribing');
     } else if (!isSubmitting) {
-      setVoiceBarState(isPttActive ? 'listening' : 'ready');
+      setVoiceBarState('listening');
     }
   },
   onError: (err) => {
     console.warn('Voice error:', err);
+    // If recognition times out while listening, auto-restart if still candidate turn
+    if (interviewRoomWrapper && interviewRoomWrapper.style.display !== 'none' && !isSubmitting && !avatar.classList.contains('speaking')) {
+      setTimeout(() => {
+        try { voice.startListening(); } catch (e) {}
+      }, 500);
+    }
   },
   onSpeakStart: () => {
     setVoiceBarState('speaking');
-    if (isPttActive) {
-      updatePttButtonUi(false);
-    }
     try { voice.stopListening(); } catch (e) {}
   },
   onSpeakEnd: () => {
-    setVoiceBarState('ready');
+    setVoiceBarState('listening');
+    try { voice.startListening(); } catch (e) {}
   }
 });
 
@@ -255,20 +160,6 @@ function setVoiceBarState(state) {
     if (window.RoundOneMotion) {
       window.RoundOneMotion.startVoiceEqualizer();
     }
-  } else if (state === 'ready') {
-    if (interruptBtn) interruptBtn.style.display = 'none';
-    voiceStatusPulse.style.background = '#10b981';
-    voiceStatusPulse.style.boxShadow = '0 0 8px #10b981';
-    voiceStatusPulse.style.animation = 'none';
-    voiceStateTitle.textContent = 'Your Turn · Push to Talk';
-    voiceStateSubtitle.textContent = 'Hold or tap Push to Talk to answer';
-    if (voiceIndicator) voiceIndicator.style.display = 'none';
-    avatar.classList.remove('speaking');
-    if (soundwave) soundwave.classList.remove('active');
-    if (window.RoundOneMotion) {
-      window.RoundOneMotion.stopVoiceEqualizer();
-      window.RoundOneMotion.stopAiAvatarPulse();
-    }
   } else if (state === 'submitting') {
     if (interruptBtn) interruptBtn.style.display = 'none';
     voiceStatusPulse.style.background = '#f59e0b';
@@ -289,7 +180,8 @@ function setVoiceBarState(state) {
 window.interruptAiSpeaking = function() {
   try {
     voice.stopSpeaking();
-    startPushToTalk();
+    setVoiceBarState('listening');
+    try { voice.startListening(); } catch(e) {}
   } catch (err) {
     console.warn('Interruption error:', err);
   }
@@ -324,7 +216,10 @@ window.copyScratchToAnswer = function() {
     return;
   }
   const snippet = `\n\n[Engineering Scratchpad Notes]:\n${txt.value.trim()}\n`;
-  appendAnswerBuffer(snippet);
+  if (candidateAnswerBox) {
+    candidateAnswerBox.value = candidateAnswerBox.value ? `${candidateAnswerBox.value}${snippet}` : snippet;
+    candidateAnswerBox.focus();
+  }
   window.toggleFloatingScratchpad();
 };
 
@@ -1253,7 +1148,10 @@ window.copyJudgeResultToAnswer = function() {
   const r = window.lastJudgeResult;
   const summary = `\n\n[Automated LeetCode Judge Results]:\nProblem: ${r.problemTitle} (${r.lang.toUpperCase()})\nVerdict: ${r.verdict} (${r.passedCount}/${r.totalCount} Test Cases Passed)\nRuntime: ${r.runtimeMs} ms | Memory: ${r.memoryMb} MB\n`;
   
-  appendAnswerBuffer(summary.trim());
+  if (candidateAnswerBox) {
+    candidateAnswerBox.value = candidateAnswerBox.value ? `${candidateAnswerBox.value}${summary}` : summary.trim();
+    candidateAnswerBox.focus();
+  }
 };
 
 window.runSandboxCode = function() {
@@ -1305,7 +1203,8 @@ window.copyCodeToAnswer = function() {
     return;
   }
   const formatted = `\n\`\`\`${lang}\n${code}\n\`\`\`\n`;
-  appendAnswerBuffer(formatted);
+  candidateAnswerBox.value = candidateAnswerBox.value ? `${candidateAnswerBox.value}\n${formatted}` : formatted;
+  candidateAnswerBox.focus();
 };
 
 window.clearConsole = function() {
@@ -1319,7 +1218,8 @@ window.copyDocToAnswer = function() {
     alert('Document scratchpad is empty.');
     return;
   }
-  appendAnswerBuffer(`[Design Notes]:\n${text}`);
+  candidateAnswerBox.value = candidateAnswerBox.value ? `${candidateAnswerBox.value}\n\n[Design Notes]:\n${text}` : `[Design Notes]:\n${text}`;
+  candidateAnswerBox.focus();
 };
 
 window.insertDocSnippet = function(type) {
@@ -1666,9 +1566,6 @@ window.handleCandidateResumeUpload = async function(file) {
     if (!res.ok) throw new Error(result.error || 'Failed to upload resume');
 
     const skillCount = result.data?.skills?.length || 0;
-    window.hasCandidateResume = true;
-    const dz = document.getElementById('candidate-resume-dropzone');
-    if (dz) dz.style.borderColor = '#16a34a';
     if (statusText) {
       statusText.textContent = `✓ Resume attached (${skillCount} skills detected). RoundOne AI will tailor questions accordingly.`;
     }
@@ -1688,20 +1585,6 @@ consentCheckbox.addEventListener('change', () => {
 });
 
 btnConsentNext.addEventListener('click', async () => {
-  const hasExistingResume = Boolean(
-    window.hasCandidateResume ||
-    (interviewData && (interviewData.resume_text || interviewData.candidate_resume_text))
-  );
-  if (!hasExistingResume) {
-    const dz = document.getElementById('candidate-resume-dropzone');
-    if (dz) {
-      dz.style.borderColor = '#ef4444';
-      dz.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-    alert('Resume is mandatory! Please upload your Resume (PDF, DOCX, or TXT) before proceeding.');
-    return;
-  }
-
   try {
     const res = await fetch(`/i/${token}/consent`, { method: 'POST' });
     if (!res.ok) throw new Error('Consent registration failed');
@@ -1999,107 +1882,10 @@ function showInterviewRoom() {
   }
 }
 
-// 3. Push-to-Talk Conversational Voice Chat Q&A Loop
-async function startPushToTalk() {
-  if (isSubmitting || isPttActive) return;
-  restoreInterviewVoiceHandlers();
-  voice.stopSpeaking();
-  updatePttButtonUi(true);
-  setVoiceBarState('listening');
-
-  const ok = await voice.startListening({ autoVadStop: false });
-  if (!ok && !voice.mediaStream) {
-    updatePttButtonUi(false);
-    setVoiceBarState('ready');
-    updateLiveSpeechPreview('Microphone permission denied or unavailable. Please allow microphone access.', false);
-    return;
-  }
-  updateLiveSpeechPreview(getAnswerBuffer() || '🎤 Listening... speak now!', !getAnswerBuffer());
-}
-
-async function stopPushToTalkAndSend() {
-  if (!isPttActive) return;
-  updatePttButtonUi(false);
-
-  if (!getAnswerBuffer()) {
-    setVoiceBarState('transcribing');
-    updateLiveSpeechPreview('Processing your voice...', true);
-  }
-
-  // Stops recognition & mediaRecorder, and waits for server Gemini STT fallback if browser STT had no text
-  await voice.stopAndFinalize();
-
-  const finalAnswer = getAnswerBuffer() || (voice.lastRecognizedText || '').trim();
-  if (finalAnswer) {
-    setAnswerBuffer(finalAnswer);
-    await submitCurrentAnswer();
-  } else {
-    setVoiceBarState('ready');
-    updateLiveSpeechPreview('No clear speech detected. Press Push to Talk and speak closer to your mic.', false);
-  }
-}
-
-function bindPushToTalkControl(el) {
-  if (!el) return;
-  el.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    if (isSubmitting) return;
-    if (isPttActive) {
-      // Already active in tap-toggle mode -> stop & send on this tap
-      stopPushToTalkAndSend();
-      return;
-    }
-    pttPressStartedAt = Date.now();
-    startPushToTalk();
-  });
-
-  const handleRelease = () => {
-    if (!isPttActive) return;
-    const heldMs = Date.now() - pttPressStartedAt;
-    // Hold-to-Talk (>= 350ms): releasing sends immediately; quick tap (< 350ms) stays open until next tap
-    if (heldMs >= 350) {
-      stopPushToTalkAndSend();
-    }
-  };
-  el.addEventListener('pointerup', handleRelease);
-  el.addEventListener('pointercancel', handleRelease);
-}
-
-bindPushToTalkControl(btnPushToTalk);
-bindPushToTalkControl(btnHudPtt);
-
-// Spacebar Push-to-Talk shortcut (disabled while typing inside code editor or inputs)
-document.addEventListener('keydown', (e) => {
-  if (e.code !== 'Space' || e.repeat) return;
-  if (!interviewRoomWrapper || interviewRoomWrapper.style.display === 'none') return;
-  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
-  if (tag === 'input' || tag === 'textarea' || (e.target && e.target.closest && e.target.closest('.monaco-editor'))) {
-    return;
-  }
-  e.preventDefault();
-  if (!isPttActive && !isSubmitting) {
-    pttPressStartedAt = Date.now();
-    startPushToTalk();
-  } else if (isPttActive) {
-    stopPushToTalkAndSend();
-  }
-});
-
-document.addEventListener('keyup', (e) => {
-  if (e.code !== 'Space') return;
-  if (!isPttActive) return;
-  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
-  if (tag === 'input' || tag === 'textarea' || (e.target && e.target.closest && e.target.closest('.monaco-editor'))) {
-    return;
-  }
-  if (Date.now() - pttPressStartedAt >= 350) {
-    stopPushToTalkAndSend();
-  }
-});
-
+// 3. Hands-Free Conversational Voice Q&A Loop
 async function submitCurrentAnswer() {
   if (isSubmitting) return;
-  const answer = getAnswerBuffer();
+  const answer = candidateAnswerBox ? candidateAnswerBox.value.trim() : '';
   if (!answer) {
     return;
   }
@@ -2113,33 +1899,32 @@ async function submitCurrentAnswer() {
   try {
     voice.stopListening();
   } catch (e) {}
-  updatePttButtonUi(false);
-
-  // Append Candidate's spoken response to the live chat thread
-  appendChatBubble('candidate', answer);
-  setAnswerBuffer('');
 
   setVoiceBarState('submitting');
   if (btnSubmitAnswer) {
     btnSubmitAnswer.disabled = true;
-    btnSubmitAnswer.innerHTML = '<i class="bi bi-hourglass-split"></i> Sending...';
+    btnSubmitAnswer.innerHTML = '<i class="bi bi-hourglass-split"></i> AI Analyzing...';
   }
 
   await fetchNextQuestion(answer);
 
+  if (candidateAnswerBox) {
+    candidateAnswerBox.value = '';
+    candidateAnswerBox.placeholder = 'AI is speaking... your answer will be transcribed here when it finishes.';
+  }
   isSubmitting = false;
 
   if (btnSubmitAnswer) {
     btnSubmitAnswer.disabled = false;
-    btnSubmitAnswer.innerHTML = '<i class="bi bi-send-fill"></i> Send';
+    btnSubmitAnswer.innerHTML = 'Submit Answer <i class="bi bi-send-fill"></i>';
   }
 }
 
 if (btnSubmitAnswer) {
   btnSubmitAnswer.addEventListener('click', () => {
-    const answer = getAnswerBuffer();
+    const answer = candidateAnswerBox ? candidateAnswerBox.value.trim() : '';
     if (!answer) {
-      alert('Please press Push to Talk and speak your answer first.');
+      alert('Please speak or type an answer before submitting.');
       return;
     }
     submitCurrentAnswer();
@@ -2173,8 +1958,10 @@ async function fetchNextQuestion(answerText) {
 
     if (aiQuestionText) {
       aiQuestionText.textContent = data.question;
+      if (window.RoundOneMotion) {
+        window.RoundOneMotion.animateQuestionEntrance('.question-box, #ai-question-text');
+      }
     }
-    appendChatBubble('ai', data.question);
 
     // Check question content to dynamically open or close tools
     updateToolVisibilityForQuestion(data.question, data.skill);
@@ -2183,10 +1970,11 @@ async function fetchNextQuestion(answerText) {
     voice.speak(data.question);
   } catch (err) {
     if (aiQuestionText) {
-      aiQuestionText.textContent = 'Network or AI connection error. Please try Push to Talk again.';
+      aiQuestionText.textContent = 'Network or AI connection error. Please click Repeat Question or Submit again.';
     }
     console.error(err);
-    setVoiceBarState('ready');
+    setVoiceBarState('listening');
+    try { voice.startListening(); } catch (e) {}
   }
 }
 

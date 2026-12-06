@@ -1,73 +1,52 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Privacy Policy | RoundOne AI (DPDP Act 2023 Compliant)</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #0f172a;
-      color: #e2e8f0;
-      line-height: 1.7;
-      padding: 2.5rem 1.5rem;
-      max-width: 860px;
-      margin: 0 auto;
-    }
-    h1 { color: #60a5fa; margin-bottom: 0.5rem; font-size: 2rem; }
-    h2 { color: #93c5fd; margin-top: 1.75rem; margin-bottom: 0.5rem; font-size: 1.3rem; border-bottom: 1px solid #334155; padding-bottom: 0.35rem; }
-    p, li { color: #cbd5e1; font-size: 0.95rem; margin-bottom: 0.75rem; }
-    ul { padding-left: 1.5rem; margin-bottom: 1rem; }
-    .badge { background: #1e3a8a; color: #93c5fd; padding: 0.25rem 0.6rem; border-radius: 9999px; font-size: 0.8rem; }
-    .box { background: #1e293b; border: 1px solid #334155; border-radius: 0.5rem; padding: 1.25rem; margin: 1.5rem 0; }
-    a { color: #60a5fa; text-decoration: none; }
-    a:hover { text-decoration: underline; }
-  </style>
-</head>
-<body>
-  <div style="margin-bottom: 1.5rem;">
-    <a href="/"><i class="bi bi-arrow-left"></i> Back to RoundOne AI</a>
-  </div>
-
-  <span class="badge"><i class="bi bi-shield-check"></i> India DPDP Act 2023 Aligned</span>
-  <h1>Privacy Notice & Data Processing Policy</h1>
-  <p style="color: #94a3b8; font-size: 0.85rem;">Last Updated: October 2026 · Version 1.0</p>
-
-  <div class="box">
-    <strong>Executive Summary:</strong> We respect candidate privacy and adhere strictly to data minimization. We only collect the minimal candidate information necessary to conduct a fair technical screening. Audio files are <em>never</em> recorded or saved on our servers. Final hiring decisions rest strictly with human recruiters.
-  </div>
-
-  <h2>1. Who We Are & Data Fiduciary Role</h2>
-  <p>Under the Digital Personal Data Protection Act, 2023 (DPDP Act 2023), this application operates as a data processor on behalf of participating hiring organizations (Data Fiduciaries). In inquiries related to candidate screening, you may contact our Privacy Team directly at <code>privacy@aiinterviewer.local</code>.</p>
-
-  <h2>2. Personal Data We Collect</h2>
-  <ul>
-    <li><strong>Candidate Identity:</strong> Full name and contact email address provided by the hiring organization.</li>
-    <li><strong>Resume Claims:</strong> Textual statements or bullet points regarding technical skills, projects, and educational background.</li>
-    <li><strong>Interview Transcripts:</strong> Textual transcripts of candidate responses during the screening round.</li>
-  </ul>
-
-  <h2>3. What We Do NOT Collect (Zero Audio Storage Policy)</h2>
-  <p>We do <strong>not</strong> record, stream, or retain raw candidate audio files. Speech recognition operates client-side via the browser's Web Speech API. Only the transcribed text of candidate answers is transmitted and stored in our database.</p>
-
-  <h2>4. Purpose of Processing</h2>
-  <p>Candidate data is processed solely for:</p>
-  <ul>
-    <li>Conducting the adaptive first-round technical screening interview.</li>
-    <li>Generating an evidence-backed report for the hiring team with verifiable transcript quotes.</li>
-    <li>Ensuring fair, consistent, and non-discriminatory candidate evaluation.</li>
-  </ul>
-
-  <h2>5. Data Retention & Automatic Deletion</h2>
-  <p>Candidate interview data and reports are retained for a maximum duration of <strong>90 days</strong> from the interview completion date, after which records are scheduled for automated secure purge.</p>
-
-  <h2>6. Candidate Rights (Right to Access & Erasure)</h2>
-  <p>Under DPDP Act 2023 rules, candidates possess the right to:</p>
-  <ul>
-    <li>Request access to their personal interview transcript and evaluation report.</li>
-    <li>Request permanent erasure of all personal data (name, email, resume, and answers). Recruiters can trigger this via the one-click DPDP Erasure button or via API <code>DELETE /candidates/:id</code>.</li>
-  </ul>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RoundOne AI — Simple AI Interviews & Clear Candidate Scorecards</title>
+    <meta
+      name="description"
+      content="Skip repetitive screening calls. Send one RoundOne link and receive clear, quote-backed hiring recommendations in minutes."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="RoundOne AI — Simple AI Screening & Clear Scorecards" />
+    <meta
+      property="og:description"
+      content="Stop juggling calendars and rough interview notes. Share one link and review ranked applicant summaries effortlessly."
+    />
+    <meta property="og:image" content="/img/roundone-logo-full.png" />
+    <link rel="icon" type="image/svg+xml" href="/img/roundone-logo.svg" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('roundone_theme') || localStorage.getItem('ai_interviewer_theme');
+          var theme = saved === 'dark' || saved === 'light'
+            ? saved
+            : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          var root = document.documentElement;
+          root.setAttribute('data-theme', theme);
+          root.classList.toggle('dark', theme === 'dark');
+          root.style.colorScheme = theme;
+        } catch (_) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-CYWSjcAx.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-DoHqwKmD.js">
+    <link rel="modulepreload" crossorigin href="/assets/icons-CFKUHJUo.js">
+    <link rel="modulepreload" crossorigin href="/assets/react-vendor-Cvlr8C_1.js">
+    <link rel="modulepreload" crossorigin href="/assets/motion-WKtr6FW8.js">
+    <link rel="modulepreload" crossorigin href="/assets/router-BUzCBeK8.js">
+    <link rel="modulepreload" crossorigin href="/assets/MagicBento-MB8ZVHY3.js">
+    <link rel="modulepreload" crossorigin href="/assets/anime-CQjArEP8.js">
+    <link rel="stylesheet" crossorigin href="/assets/MagicBento-Cer0gnOL.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-DV_5FIi9.css">
+    <link rel="preload" href="/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2" as="font" type="font/woff2" crossorigin="">
+    <link rel="preload" href="/assets/ibm-plex-sans-latin-400-normal-CDDApCn2.woff2" as="font" type="font/woff2" crossorigin="">
+    <link rel="preload" href="/assets/ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2" as="font" type="font/woff2" crossorigin="">
+    <link rel="preload" href="/assets/instrument-serif-latin-400-italic-DKMiL14s.woff2" as="font" type="font/woff2" crossorigin="">
+    <link rel="preload" href="/assets/instrument-serif-latin-400-normal-DnYpCC2O.woff2" as="font" type="font/woff2" crossorigin="">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
 </html>

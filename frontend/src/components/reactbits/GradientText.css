@@ -1,0 +1,67 @@
+@layer properties, theme, base, components, utilities;
+
+@layer components {
+  .gradient-text {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    isolation: isolate;
+  }
+
+  .gradient-text--border {
+    padding: 0.35em 0.75em;
+    border-radius: 999px;
+  }
+
+  .gradient-text--border::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: var(--gt-border);
+    border-radius: inherit;
+    background-image: var(--gt-gradient);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+
+  .gradient-text__inner {
+    position: relative;
+    display: inline-block;
+  }
+
+  .gradient-text__content {
+    display: inline-block;
+    padding-inline: 0.04em;
+    background-image: var(--gt-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .gradient-text__glow {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    padding-inline: 0.04em;
+    background-image: var(--gt-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: blur(0.28em) saturate(1.35);
+    opacity: calc(var(--gt-glow) * 0.4);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  :where([data-theme='dark'], .dark) .gradient-text__glow {
+    opacity: var(--gt-glow);
+  }
+}

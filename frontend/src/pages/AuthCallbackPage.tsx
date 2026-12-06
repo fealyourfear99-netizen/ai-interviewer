@@ -1,0 +1,123 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { PageShell } from '@/components/layout/PageShell';
+import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import { useAuth } from '@/contexts/AuthContext';
+import { getSupabaseBrowserClient } from '@/lib/supabase';
+import { useDocumentHead } from '@/lib/seo';
+
+export function AuthCallbackPage() {
+  useDocumentHead({
+    title: 'Completing Sign-In — RoundOne AI',
+    description: 'Verifying Supabase authentication session and syncing organization workspace.',
+  });
+
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { syncSupabaseAccessToken } = useAuth();
+  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState('Verifying Supabase authentication session...');
+
+  useEffect(() => {
+    let active = true;
+
+    async function completeOAuth() {
+      try {
+        const errDesc =
+          searchParams.get('error_description') || searchParams.get('error');
+        if (errDesc) {
+          throw new Error(errDesc);
+        }
+
+        const { client } = await getSupabaseBrowserClient();
+        if (!client) {
+          throw new Error('Supabase Auth is not configured on this server.');
+        }
+
+        const { data: initialData, error: initialErr } = await client.auth.getSession();
+        if (initialErr) throw initialErr;
+        let session = initialData?.session || null;
+
+        const pkceCode = searchParams.get('code');
+        if (!session?.access_token && pkceCode) {
+          setStatus('Exchanging PKCE authorization code...');
+          const { data: exData, error: exErr } = await client.auth.exchangeCodeForSession(pkceCode);
+          if (exErr) throw exErr;
+          session = exData?.session || null;
+        }
+
+        if (!session?.access_token) {
+          const { data: sessData, error: sessErr } = await client.auth.getSession();
+          if (sessErr) throw sessErr;
+          session = sessData?.session || null;
+        }
+
+        const accessToken = session?.access_token;
+        if (!accessToken) {
+          throw new Error('No active authentication session returned. Please try signing in again.');
+        }
+
+        setStatus('Syncing workspace organization and permissions...');
+        await syncSupabaseAccessToken(accessToken);
+
+        if (active) {
+          const next = searchParams.get('next') || '/app';
+          navigate(next, { replace: true });
+        }
+      } catch (err) {
+        if (active) {
+          setError(err instanceof Error ? err.message : 'Unable to complete sign-in.');
+        }
+      }
+    }
+
+    completeOAuth();
+    return () => {
+      active = false;
+    };
+  }, [navigate, searchParams, syncSupabaseAccessToken]);
+
+  return (
+    <PageShell>
+      <section className="py-20">
+        <div className="r1-container">
+          <MagicBentoPanel className="mx-auto max-w-[480px]" bodyClassName="p-8 text-center" radius={12}>
+            {error ? (
+              <>
+                <AlertCircle
+                  className="mx-auto h-8 w-8"
+                  style={{ color: 'var(--status-red-text)' }}
+                />
+                <h1 className="mt-4 font-display text-[32px] leading-tight text-[var(--text)]">
+                  Authentication could not finish
+                </h1>
+                <p className="mt-2.5 text-[15px] text-[var(--muted)]">{error}</p>
+                <div className="mt-6 flex justify-center gap-3">
+                  <Link to="/signin" className="r1-btn-primary no-underline">
+                    Return to sign in
+                  </Link>
+                  <Link to="/" className="r1-btn-secondary no-underline">
+                    <ArrowLeft className="h-4 w-4" />
+                    Home
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <CheckCircle2
+                  className="mx-auto h-8 w-8 animate-pulse"
+                  style={{ color: 'var(--accent)' }}
+                />
+                <h1 className="mt-4 font-display text-[32px] leading-tight text-[var(--text)]">
+                  Connecting workspace
+                </h1>
+                <p className="mt-2 font-mono text-[13px] text-[var(--muted)]">{status}</p>
+              </>
+            )}
+          </MagicBentoPanel>
+        </div>
+      </section>
+    </PageShell>
+  );
+}
