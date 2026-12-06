@@ -1,5 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import { Analytics } from '@vercel/analytics/react';
 import AiInterviewOperatorHub from './components/AiInterviewOperatorHub.jsx';
 import AuthSupabasePanel from './components/AuthSupabasePanel.jsx';
 import WatermelonVoicePanel from './components/WatermelonVoicePanel.jsx';
@@ -31,6 +32,12 @@ function mountAllReactWidgets() {
   mountComponent('react-pricing-control', WatermelonPlanController);
   mountComponent('react-watermelon-faq', CardSplitAccordion);
   mountComponent('react-dashboard-dock', WatermelonDashboardDock);
+  
+  // Mount Vercel Analytics
+  const analyticsContainer = document.createElement('div');
+  analyticsContainer.id = 'vercel-analytics';
+  document.body.appendChild(analyticsContainer);
+  createRoot(analyticsContainer).render(<Analytics />);
 }
 
 if (document.readyState === 'loading') {
