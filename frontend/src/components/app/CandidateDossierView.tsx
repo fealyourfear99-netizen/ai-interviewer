@@ -1,3 +1,4 @@
+import { ModalDialog } from '@/components/ModalDialog';
 import { useState } from 'react';
 import {
   AlertTriangle,
@@ -910,9 +911,9 @@ export function CandidateDossierView({
 
       {/* Snapshot Lightbox Modal */}
       {lightboxIdx !== null && classifiedSnaps[lightboxIdx] && (
-        <div
-          role="dialog"
-          aria-modal="true"
+        <ModalDialog
+          onCloseRequest={() => setLightboxIdx(null)}
+          aria-label="Proctoring snapshot"
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4"
           onClick={() => setLightboxIdx(null)}
         >
@@ -969,7 +970,7 @@ export function CandidateDossierView({
               </button>
             </div>
           </div>
-        </div>
+        </ModalDialog>
       )}
     </MagicBentoPanel>
   );

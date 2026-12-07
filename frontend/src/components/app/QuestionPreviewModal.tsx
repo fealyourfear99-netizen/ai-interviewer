@@ -1,3 +1,4 @@
+import { ModalDialog } from '@/components/ModalDialog';
 import { useEffect, useState } from 'react';
 import { RefreshCw, X } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
@@ -42,9 +43,9 @@ export function QuestionPreviewModal({ job, onClose }: QuestionPreviewModalProps
   }, [job.id, job.title]);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <ModalDialog
+      onCloseRequest={onClose}
+      aria-label="Question preview"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
       <div className="max-h-[88vh] w-full max-w-[680px] overflow-y-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
@@ -111,6 +112,6 @@ export function QuestionPreviewModal({ job, onClose }: QuestionPreviewModalProps
           )}
         </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

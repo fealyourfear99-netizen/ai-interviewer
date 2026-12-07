@@ -1,3 +1,4 @@
+import { ModalDialog } from '@/components/ModalDialog';
 import { useMemo, useState } from 'react';
 import { Check, Copy, ExternalLink, Mail, MessageSquare, Plus, Send, Trash2, X } from 'lucide-react';
 import PillNav from '@/components/reactbits/PillNav';
@@ -138,9 +139,9 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <ModalDialog
+      onCloseRequest={onClose}
+      aria-label="Share interview"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
       <div className="max-h-[90vh] w-full max-w-[740px] overflow-y-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
@@ -424,6 +425,6 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
           </div>
         )}
       </div>
-    </div>
+    </ModalDialog>
   );
 }

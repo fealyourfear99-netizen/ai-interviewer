@@ -90,10 +90,10 @@ export function AuthCallbackPage() {
                   style={{ color: 'var(--status-red-text)' }}
                 />
                 <h1 className="mt-4 font-display text-[32px] leading-tight text-[var(--text)]">
-                  Authentication could not finish
+                  Sign-in interrupted
                 </h1>
                 <p className="mt-2.5 text-[15px] text-[var(--muted)]">{error}</p>
-                <div className="mt-6 flex justify-center gap-3">
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
                   <Link to="/signin" className="r1-btn-primary no-underline">
                     Return to sign in
                   </Link>
@@ -110,7 +110,7 @@ export function AuthCallbackPage() {
                   style={{ color: 'var(--accent)' }}
                 />
                 <h1 className="mt-4 font-display text-[32px] leading-tight text-[var(--text)]">
-                  Connecting workspace
+                  Opening your workspace
                 </h1>
                 <p className="mt-2 font-mono text-[13px] text-[var(--muted)]">{status}</p>
               </>

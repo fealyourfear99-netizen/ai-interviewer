@@ -1,3 +1,4 @@
+import { ModalDialog } from '@/components/ModalDialog';
 import { useEffect, useRef, useState } from 'react';
 import { Banknote, CheckCircle2, CreditCard, Loader2, QrCode, Tag, X, Zap } from 'lucide-react';
 import PillNav from '@/components/reactbits/PillNav';
@@ -380,9 +381,9 @@ export function CheckoutModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <ModalDialog
+      onCloseRequest={onClose}
+      aria-label="Workspace checkout"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
       <div className="max-h-[90vh] w-full max-w-[600px] overflow-y-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
@@ -702,6 +703,6 @@ export function CheckoutModal({
           )}
         </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

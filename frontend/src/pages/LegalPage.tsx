@@ -23,7 +23,7 @@ export function LegalPage({ doc }: LegalPageProps) {
   return (
     <PageShell>
       <section className="py-12 md:py-16">
-        <div className="r1-container max-w-[820px]">
+        <div className="r1-container r1-reading-column">
           <Link
             to="/"
             className="inline-flex items-center gap-2 font-mono text-[12px] uppercase text-[var(--muted)] no-underline hover:text-[var(--text)]"

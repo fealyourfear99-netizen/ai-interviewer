@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import GlitchText from '@/components/reactbits/GlitchText';
-import GradientText from '@/components/reactbits/GradientText';
+import { Brand } from '@/components/layout/Brand';
 import PillNav from '@/components/reactbits/PillNav';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
@@ -49,33 +49,7 @@ export function SiteHeader(_props: SiteHeaderProps) {
           className="flex shrink-0 items-center gap-2.5 no-underline"
           style={{ color: 'var(--text)' }}
         >
-          <span
-            className="flex h-7 items-center gap-1.5 rounded-[7px] border px-2 font-mono text-[12px] font-semibold tracking-tight"
-            style={{
-              backgroundColor: 'var(--code-surface)',
-              borderColor: 'var(--border-strong)',
-              color: 'var(--code-text)',
-            }}
-            aria-hidden="true"
-          >
-            <span
-              className="h-1.5 w-1.5 rounded-full"
-              style={{ backgroundColor: 'var(--accent)' }}
-            />
-            R1
-          </span>
-          <GradientText
-            colors={['#ffffff', '#f43f5e', '#000000']}
-            animationSpeed={4}
-            variant="conic"
-            glow={0.4}
-            className="font-display text-[23px] leading-none tracking-[-0.01em]"
-          >
-            RoundOne
-          </GradientText>
-          <span className="hidden font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] sm:inline">
-            AI
-          </span>
+          <Brand />
         </Link>
 
         {/* Desktop Nav */}
@@ -87,8 +61,9 @@ export function SiteHeader(_props: SiteHeaderProps) {
             size="sm"
             surface="solid"
             itemStyle="text"
-            hoverEffect="glide"
-            indicator="pill"
+            className="r1-dusk-nav"
+            hoverEffect="none"
+            indicator="none"
             collapse="never"
             intro={true}
             style={
@@ -125,7 +100,7 @@ export function SiteHeader(_props: SiteHeaderProps) {
           </button>
 
           {isAuthenticated ? (
-            <Link to="/app" className="hidden sm:inline-flex r1-btn-primary text-[14px] no-underline">
+            <Link to="/app" className="r1-header-account-link r1-btn-primary text-[14px] no-underline">
               <span className="inline-flex items-baseline">
                 Workspace (
                 <GlitchText
@@ -146,7 +121,7 @@ export function SiteHeader(_props: SiteHeaderProps) {
           ) : (
             <Link
               to="/signin"
-              className="hidden sm:inline-flex r1-btn-secondary text-[14px] no-underline"
+              className="r1-header-account-link r1-btn-secondary text-[14px] no-underline"
             >
               Sign in
             </Link>

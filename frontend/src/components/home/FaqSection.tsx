@@ -15,7 +15,7 @@ const FAQ_ITEMS: FaqItem[] = [
     id: 'beginner',
     question: 'Do I need any technical skills to set up and run interviews?',
     answer:
-      'Not at all. Just pick a role template or type your job description in plain English, and RoundOne builds the interview for you in under two minutes.',
+      'Not at all. Just pick a role template or type your job description in plain English, and RoundOne builds the interview for you.',
   },
   {
     id: 'candidate-setup',
@@ -61,17 +61,11 @@ export function FaqSection() {
       <div className="r1-container">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
           <RevealBlock className="lg:col-span-4">
-            <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
-              Common questions
-            </p>
             <h2
               id="faq-heading"
               className="mt-2.5 font-display text-[38px] leading-[1.06] tracking-[-0.02em] text-[var(--text)] md:text-[44px]"
             >
-              Quick answers before you{' '}
-              <em className="italic" style={{ color: 'var(--accent)' }}>
-                begin.
-              </em>
+              Common questions
             </h2>
             <p className="mt-3 max-w-[36ch] text-[16px] leading-[1.6] text-[var(--muted)]">
               Everything first-time HR teams and founders ask before sending their first invite.

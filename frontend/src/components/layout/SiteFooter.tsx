@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import GradientText from '@/components/reactbits/GradientText';
+import { Brand } from '@/components/layout/Brand';
 
 export function SiteFooter() {
   return (
@@ -9,48 +9,17 @@ export function SiteFooter() {
           {/* Column 1: Brand */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2.5 text-[var(--text)]">
-              <span
-                className="flex h-6 items-center gap-1.5 rounded-[6px] border px-2 font-mono text-[11px] font-semibold"
-                style={{
-                  backgroundColor: 'var(--code-surface)',
-                  borderColor: 'var(--border-strong)',
-                  color: 'var(--code-text)',
-                }}
-                aria-hidden="true"
-              >
-                <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                />
-                R1
-              </span>
-              <GradientText
-                colors={['#ffffff', '#f43f5e', '#000000']}
-                animationSpeed={4}
-                variant="conic"
-                glow={0.4}
-                className="font-display text-[22px] leading-none"
-              >
-                RoundOne AI
-              </GradientText>
+              <Brand />
             </div>
             <p className="m-0 max-w-[30ch] text-[14px] leading-relaxed text-[var(--muted)]">
               Friendly automated first-round interviews and clear scorecards for growing hiring
               teams.
             </p>
-            <div className="mt-1 inline-flex items-center gap-2 font-mono text-[12px] text-[var(--muted)]">
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: 'var(--status-green-text)' }}
-                aria-hidden="true"
-              />
-              <span>All interview rooms online</span>
-            </div>
           </div>
 
           {/* Column 2: Product */}
           <div>
-            <h3 className="font-mono text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--text)]">
+            <h3 className="font-sans text-[14px] font-semibold text-[var(--text)]">
               Product
             </h3>
             <ul className="mt-4 flex list-none flex-col gap-2.5 p-0 text-[14px]">
@@ -91,7 +60,7 @@ export function SiteFooter() {
 
           {/* Column 3: Resources */}
           <div>
-            <h3 className="font-mono text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--text)]">
+            <h3 className="font-sans text-[14px] font-semibold text-[var(--text)]">
               Resources
             </h3>
             <ul className="mt-4 flex list-none flex-col gap-2.5 p-0 text-[14px]">
@@ -132,7 +101,7 @@ export function SiteFooter() {
 
           {/* Column 4: Company & Legal */}
           <div>
-            <h3 className="font-mono text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--text)]">
+            <h3 className="font-sans text-[14px] font-semibold text-[var(--text)]">
               Company &amp; Legal
             </h3>
             <ul className="mt-4 flex list-none flex-col gap-2.5 p-0 text-[14px]">
@@ -174,7 +143,10 @@ export function SiteFooter() {
 
         <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-[var(--border)] pt-6 text-[13px] text-[var(--muted)] sm:flex-row sm:items-center">
           <span>&copy; 2026 RoundOne AI. All rights reserved.</span>
-          <span className="font-mono text-[12px]">Easy setup · 120+ Role Templates</span>
+          <span className="text-[12px]">
+            Landscape by <a href="https://commons.wikimedia.org/wiki/File:Vallee-brouillard.jpg" className="underline">Thomas Bresson</a>
+            {' '}(<a href="https://creativecommons.org/licenses/by/3.0/" className="underline">CC BY 3.0</a>), cropped.
+          </span>
         </div>
       </div>
     </footer>

@@ -36,6 +36,7 @@ export function InterviewsPage() {
   });
 
   const navigate = useNavigate();
+  const [loadError, setLoadError] = useState('');
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [jobs, setJobs] = useState<JobRecord[]>([]);
@@ -55,10 +56,11 @@ export function InterviewsPage() {
   const [sampleBusy, setSampleBusy] = useState(false);
 
   const loadJobs = () => {
+    setLoadError('');
     setLoading(true);
     apiFetch<JobRecord[]>('/jobs')
       .then((res) => setJobs(Array.isArray(res) ? res : []))
-      .catch(() => {})
+      .catch((err) => setLoadError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'))
       .finally(() => setLoading(false));
   };
 
@@ -159,8 +161,8 @@ export function InterviewsPage() {
 
   return (
     <RecruiterShell
-      title="Role Interviews"
-      subtitle="7-step interview wizard, 100+ industry role templates, question preview, and candidate dispatch."
+      title="Role interviews"
+      subtitle="Create an interview, preview its questions, and invite candidates."
       actions={
         <div className="flex flex-wrap gap-2">
           <button
@@ -195,6 +197,7 @@ export function InterviewsPage() {
         </div>
       }
     >
+      {loadError && <div role="alert">{loadError} <button className="r1-btn-secondary" onClick={loadJobs}>Retry</button></div>}
       {/* Filters & Controls */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2">
@@ -488,7 +491,7 @@ export function InterviewsPage() {
                 style={{
                   backgroundColor: !categoryFilter ? 'var(--accent)' : 'var(--bg)',
                   borderColor: !categoryFilter ? 'var(--accent)' : 'var(--border)',
-                  color: !categoryFilter ? '#ffffff' : 'var(--text)',
+                  color: !categoryFilter ? 'var(--accent-ink)' : 'var(--text)',
                 }}
               >
                 All Categories
@@ -504,7 +507,7 @@ export function InterviewsPage() {
                     style={{
                       backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
                       borderColor: active ? 'var(--accent)' : 'var(--border)',
-                      color: active ? '#ffffff' : 'var(--text)',
+                      color: active ? 'var(--accent-ink)' : 'var(--text)',
                     }}
                   >
                     {grp.category} ({grp.roles.length})

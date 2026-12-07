@@ -1,3 +1,4 @@
+import { ModalDialog } from '@/components/ModalDialog';
 import { X } from 'lucide-react';
 import type { EnrichedInterviewRow } from '@/types/app';
 
@@ -23,9 +24,9 @@ export function CompareCandidatesModal({ candidates, onClose }: CompareCandidate
   );
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <ModalDialog
+      onCloseRequest={onClose}
+      aria-label="Compare candidates"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
       <div className="max-h-[90vh] w-full max-w-[1040px] overflow-y-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
@@ -140,6 +141,6 @@ export function CompareCandidatesModal({ candidates, onClose }: CompareCandidate
           </table>
         </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

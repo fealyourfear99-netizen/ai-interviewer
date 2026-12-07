@@ -54,7 +54,7 @@ const THEMES = {
     '--mb-secondary-ink': '#111419',
     '--mb-cursor-stroke': 'rgba(17, 20, 25, 0.9)',
     '--mb-ring': 'rgba(17, 20, 25, 0.85)',
-    '--mb-focus': 'rgba(224, 90, 54, 0.55)',
+    '--mb-focus': 'rgba(168, 177, 245, 0.55)',
     '--mb-glow-alpha': 0.85,
     '--mb-spot-alpha': 0.085,
   },
@@ -77,15 +77,15 @@ const THEMES = {
     '--mb-secondary-ink': '#FFFDF9',
     '--mb-cursor-stroke': '#FFFDF9',
     '--mb-ring': '#FFFDF9',
-    '--mb-focus': 'rgba(185, 56, 21, 0.45)',
+    '--mb-focus': 'rgba(82, 77, 147, 0.45)',
     '--mb-glow-alpha': 0.65,
     '--mb-spot-alpha': 0.055,
   },
 } as const;
 
 const INK: Record<'dark' | 'light', [number, number, number]> = {
-  dark: [224, 90, 54],
-  light: [185, 56, 21],
+  dark: [168, 177, 245],
+  light: [82, 77, 147],
 };
 
 const MIN_CELL = 150;

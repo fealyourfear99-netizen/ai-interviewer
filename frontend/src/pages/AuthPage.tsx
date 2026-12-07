@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, KeyRound, Mail, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, KeyRound, Mail, Sparkles } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { PageShell } from '@/components/layout/PageShell';
 import { CaptchaField } from '@/components/auth/CaptchaField';
-import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import PillNav from '@/components/reactbits/PillNav';
 import { ApiError, apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
@@ -349,63 +349,15 @@ export function AuthPage() {
             {/* Left Dossier Brief */}
             <div className="flex flex-col justify-between lg:col-span-5">
               <div>
-                <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
-                  Supabase Workspace Auth
-                </p>
-                <h1 className="mt-2.5 font-display text-[44px] leading-[1.04] tracking-[-0.02em] text-[var(--text)]">
-                  {mode === 'signup' ? (
-                    <>
-                      Open your{' '}
-                      <em className="italic" style={{ color: 'var(--accent)' }}>
-                        hiring
-                      </em>{' '}
-                      workspace.
-                    </>
-                  ) : (
-                    <>
-                      Return to your{' '}
-                      <em className="italic" style={{ color: 'var(--accent)' }}>
-                        dossiers.
-                      </em>
-                    </>
-                  )}
+                <h1 className="font-display text-[44px] leading-tight">
+                  {mode === 'signup' ? 'Create your hiring workspace' : 'Sign in to your workspace'}
                 </h1>
-                <p className="mt-4 text-[16px] leading-[1.6] text-[var(--muted)]">
-                  Sessions sync across Supabase Auth (Google, GitHub, Magic Links, and email
-                  credentials) and issue your isolated organization token with 10 free trial
-                  interviews.
+                <p className="mt-4 max-w-[40ch] text-[17px] text-[var(--muted)]">
+                  {mode === 'signup'
+                    ? 'Set up a role, invite candidates, and review your first ten interviews free.'
+                    : 'Open your interviews, read candidate scorecards, and share evidence with your team.'}
                 </p>
               </div>
-
-              <MagicBento
-                className="mt-8"
-                columns={2}
-                minCellWidth={170}
-                rowHeight={164}
-                autoHeight
-                interactive
-                enableTilt
-                enableMagnetism
-                textAutoHide={false}
-                gap={12}
-                radius={14}
-                items={[
-                  {
-                    id: 'auth-trial',
-                    label: 'Instant Sandbox',
-                    icon: <Sparkles className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />,
-                    title: '10 Free Trial Screens',
-                    description: 'Test voice screening, rubric scoring, and live coding right after sign-up.',
-                  },
-                  {
-                    id: 'auth-security',
-                    label: 'Isolation & Keys',
-                    icon: <ShieldCheck className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />,
-                    title: 'RLS Postgres & BYOK',
-                    description: 'Supply an AES-256-GCM Gemini key, invite reviewers, or publish a careers portal.',
-                  },
-                ]}
-              />
             </div>
 
             {/* Right Auth Card */}
@@ -442,9 +394,8 @@ export function AuthPage() {
                 {/* OAuth Providers via Supabase */}
                 {!otpStep && (googleEnabled || githubEnabled) && (
                   <div className="mt-5">
-                    <div className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
-                      <span>Continue via Supabase OAuth</span>
-                      <span style={{ color: 'var(--accent)' }}>10 free screens</span>
+                    <div className="mb-2 text-[14px] font-medium text-[var(--muted)]">
+                      <span>Sign in with a provider</span>
                     </div>
                     <div
                       className={`grid gap-2.5 ${googleEnabled && githubEnabled ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}
@@ -473,7 +424,7 @@ export function AuthPage() {
 
                     <div className="my-5 flex items-center gap-3 text-[12px] text-[var(--muted)]">
                       <span className="h-px flex-1 bg-[var(--border)]" />
-                      <span className="font-mono uppercase">or with email</span>
+                      <span className="font-sans">or with email</span>
                       <span className="h-px flex-1 bg-[var(--border)]" />
                     </div>
                   </div>
@@ -511,10 +462,10 @@ export function AuthPage() {
                 {otpStep ? (
                   <form onSubmit={handleOtpSubmit} className="space-y-4">
                     <div>
-                      <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
+                      <label htmlFor="auth-6-digit-code-for" className="block font-sans text-[14px] font-medium text-[var(--text)]">
                         6-digit code for {otpStep.email}
                       </label>
-                      <input
+                      <input id="auth-6-digit-code-for"
                         type="text"
                         inputMode="numeric"
                         maxLength={8}
@@ -528,10 +479,10 @@ export function AuthPage() {
 
                     {otpStep.purpose === 'reset' && (
                       <div>
-                        <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
+                        <label htmlFor="auth-new-password" className="block font-sans text-[14px] font-medium text-[var(--text)]">
                           New Password
                         </label>
-                        <input
+                        <input id="auth-new-password"
                           type="password"
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
@@ -605,10 +556,10 @@ export function AuthPage() {
                     {method === 'magic' && mode === 'signin' ? (
                       <form onSubmit={handleMagicLinkSubmit} className="space-y-4">
                         <div>
-                          <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
+                          <label htmlFor="auth-work-email" className="block font-sans text-[14px] font-medium text-[var(--text)]">
                             Work email
                           </label>
-                          <input
+                          <input id="auth-work-email"
                             type="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
@@ -628,10 +579,10 @@ export function AuthPage() {
                     ) : method === 'reset' && mode === 'signin' ? (
                       <form onSubmit={handleResetRequest} className="space-y-4">
                         <div>
-                          <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
+                          <label htmlFor="auth-account-email" className="block font-sans text-[14px] font-medium text-[var(--text)]">
                             Account email
                           </label>
-                          <input
+                          <input id="auth-account-email"
                             type="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
@@ -653,10 +604,10 @@ export function AuthPage() {
                         {mode === 'signup' && (
                           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
-                              <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
+                              <label htmlFor="auth-full-name" className="block font-sans text-[14px] font-medium text-[var(--text)]">
                                 Full name
                               </label>
-                              <input
+                              <input id="auth-full-name"
                                 type="text"
                                 value={fullName}
                                 onChange={(e) => setFullName(e.target.value)}
@@ -666,10 +617,10 @@ export function AuthPage() {
                               />
                             </div>
                             <div>
-                              <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
+                              <label htmlFor="auth-organization" className="block font-sans text-[14px] font-medium text-[var(--text)]">
                                 Organization
                               </label>
-                              <input
+                              <input id="auth-organization"
                                 type="text"
                                 value={companyName}
                                 onChange={(e) => setCompanyName(e.target.value)}
@@ -683,10 +634,10 @@ export function AuthPage() {
 
                         {mode === 'signup' && (
                           <div>
-                            <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
+                            <label htmlFor="auth-role-title" className="block font-sans text-[14px] font-medium text-[var(--text)]">
                               Role / Title
                             </label>
-                            <input
+                            <input id="auth-role-title"
                               type="text"
                               value={jobTitle}
                               onChange={(e) => setJobTitle(e.target.value)}
@@ -697,10 +648,10 @@ export function AuthPage() {
                         )}
 
                         <div>
-                          <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
+                          <label htmlFor="auth-work-email" className="block font-sans text-[14px] font-medium text-[var(--text)]">
                             Work email
                           </label>
-                          <input
+                          <input id="auth-work-email"
                             type="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
@@ -711,10 +662,10 @@ export function AuthPage() {
                         </div>
 
                         <div>
-                          <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
+                          <label htmlFor="auth-password" className="block font-sans text-[14px] font-medium text-[var(--text)]">
                             Password
                           </label>
-                          <input
+                          <input id="auth-password"
                             type="password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}

@@ -1,3 +1,4 @@
+import { ModalDialog } from '@/components/ModalDialog';
 import { useState, type FormEvent } from 'react';
 import { Check, Download, FileText, Share2, Trash2, X } from 'lucide-react';
 import {
@@ -139,9 +140,9 @@ export function CandidateDossierModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <ModalDialog
+      onCloseRequest={onClose}
+      aria-label="Candidate dossier"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
       <div className="max-h-[92vh] w-full max-w-[1120px] overflow-y-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--bg)] p-5">
@@ -287,6 +288,6 @@ export function CandidateDossierModal({
           </button>
         </form>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

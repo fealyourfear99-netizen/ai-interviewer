@@ -1,3 +1,4 @@
+import { ModalDialog } from '@/components/ModalDialog';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { CloudDownload, Code2, Eye, Plus, Search, Sparkles, X } from 'lucide-react';
 import Stepper, { Step } from '@/components/reactbits/Stepper';
@@ -427,9 +428,9 @@ export function RoleWizardModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <ModalDialog
+      onCloseRequest={onClose}
+      aria-label="Interview setup"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4"
     >
       <div className="flex max-h-[92vh] w-full max-w-[960px] flex-col overflow-hidden rounded-[16px] border border-[var(--border-strong)] bg-[var(--surface)]">
@@ -1227,6 +1228,6 @@ export function RoleWizardModal({
           </Stepper>
         </form>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

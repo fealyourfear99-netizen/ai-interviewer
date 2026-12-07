@@ -1,3 +1,4 @@
+import { ModalDialog } from '@/components/ModalDialog';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Briefcase, Clock, Globe, X } from 'lucide-react';
@@ -115,10 +116,10 @@ export function CareersPage() {
             <div className="mx-auto max-w-[820px]">
               <div className="mx-auto max-w-[540px] rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-8">
                 <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
-                  Public Careers Lookup
+                  Company careers
                 </p>
                 <h1 className="mt-2 font-display text-[38px] leading-tight text-[var(--text)]">
-                  Open a hiring portal
+                  Find open roles
                 </h1>
                 <p className="mt-2.5 text-[15px] text-[var(--muted)]">
                   Enter an organization ID shared by a hiring team (or sign in to copy your own
@@ -285,9 +286,9 @@ export function CareersPage() {
 
               {/* Candidate Quick Apply Modal */}
               {selectedJob && (
-                <div
-                  role="dialog"
-                  aria-modal="true"
+                <ModalDialog
+                  onCloseRequest={() => setSelectedJob(null)}
+                  aria-label="Apply for a role"
                   className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
                 >
                   <div className="w-full max-w-[520px] rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
@@ -380,7 +381,7 @@ export function CareersPage() {
                       </div>
                     </form>
                   </div>
-                </div>
+                </ModalDialog>
               )}
             </div>
           )}

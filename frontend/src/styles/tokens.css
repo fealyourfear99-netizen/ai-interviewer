@@ -1,81 +1,68 @@
-/* RoundOne AI Design Tokens — Precision Technical Dossier */
-:root,
-[data-theme='light'] {
-  color-scheme: light;
-
-  /* Core Surfaces & Ink (Archival Paper + Ledger Ink) */
-  --bg: #F4F1EA;
-  --surface: #FFFDF9;
-  --surface-subtle: #EAE5DA;
-  --border: rgba(20, 24, 31, 0.14);
-  --border-strong: rgba(20, 24, 31, 0.28);
-  --text: #14181F;
-  --muted: #525B69;
-
-  /* Brand Signature Accent (Signal Vermilion — AA 5.6:1 w/ white ink) */
-  --accent: #B93815;
-  --accent-hover: #9D2F11;
-  --accent-ink: #FFFDF9;
-  --accent-tint: rgba(185, 56, 21, 0.09);
-  --hero-tint: rgba(185, 56, 21, 0.055);
-
-  /* Highlighter & Semantic Status */
-  --highlight-bg: rgba(234, 179, 8, 0.30);
-  --status-green-text: #146C3A;
-  --status-green-bg: rgba(20, 108, 58, 0.11);
-  --status-amber-text: #9A5008;
-  --status-amber-bg: rgba(217, 119, 6, 0.16);
-  --status-red-text: #B93815;
-  --status-red-bg: rgba(185, 56, 21, 0.12);
-
-  /* Header Glass & Embedded Console Surface */
-  --header-bg: rgba(244, 241, 234, 0.88);
-  --code-surface: #111419;
-  --code-text: #F2EFE9;
-  --code-muted: #9CA5B4;
-  --accent-on-dark: #E05A36;
-
-  /* Typography */
-  --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
-  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  /* Spacing & Shape Scale */
-  --radius-btn: 8px;
-  --radius-card: 12px;
+/* Hallmark Dusk · fog, periwinkle and apricot, smoked glass. */
+:root {
+  --font-display: 'Wix Madefor Display', system-ui, sans-serif;
+  --font-sans: 'Wix Madefor Text', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --radius-btn: 999px;
+  --radius-card: 18px;
   --container-max: 1220px;
+  --periwinkle: oklch(77% .10 274);
+  --apricot: oklch(83% .095 62);
+  --day-ink: oklch(22% .022 268);
+  --day-muted: oklch(38% .022 266);
+  --fog: oklch(94% .012 70);
+  --glass: oklch(21% .018 268 / .86);
+  --glass-edge: inset 0 1px 0 oklch(100% 0 0 / .16), inset 0 0 0 1px oklch(100% 0 0 / .08);
+  --code-surface: oklch(15% .016 268);
+  --code-text: oklch(96% .006 75);
+  --code-muted: oklch(75% .016 262);
+  --accent-on-dark: var(--periwinkle);
+  --accent-btn: var(--periwinkle);
+  --accent-btn-hover: oklch(84% .085 274);
+  --button-ink: oklch(19% .035 274);
+  --accent-ink: var(--button-ink);
 }
 
-[data-theme='dark'] {
+:root, [data-theme='dark'] {
   color-scheme: dark;
+  --bg: oklch(17.5% .014 268);
+  --surface: oklch(21% .016 268);
+  --surface-subtle: oklch(25% .017 268);
+  --text: oklch(96% .006 75);
+  --muted: oklch(74% .016 262);
+  --border: oklch(34% .016 266);
+  --border-strong: oklch(47% .02 266);
+  --accent: var(--periwinkle);
+  --accent-hover: var(--accent-btn-hover);
+  --status-green-text: var(--periwinkle);
+  --status-amber-text: var(--apricot);
+  --status-red-text: oklch(80% .11 24);
+  --header-bg: oklch(17.5% .014 268 / .91);
+}
 
-  --bg: #0D0F12;
-  --surface: #14181F;
-  --surface-subtle: #1C212B;
-  --border: rgba(242, 239, 233, 0.12);
-  --border-strong: rgba(242, 239, 233, 0.24);
-  --text: #F2EFE9;
-  --muted: #9CA5B4;
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: oklch(95.5% .008 75);
+  --surface: oklch(99.5% .003 75);
+  --surface-subtle: oklch(92% .010 75);
+  --text: var(--day-ink);
+  --muted: oklch(46% .016 265);
+  --border: oklch(84% .009 75);
+  --border-strong: oklch(68% .016 265);
+  --accent-ink: oklch(99% 0 0);
+  --accent: oklch(44% .13 274);
+  --accent-hover: oklch(36% .13 274);
+  --status-green-text: var(--accent);
+  --status-amber-text: oklch(45% .10 62);
+  --status-red-text: oklch(45% .16 24);
+  --header-bg: oklch(95.5% .008 75 / .93);
+}
 
-  --accent: #E05A36;
-  --accent-hover: #C84723;
-  --accent-ink: #FFFDF9;
-  --accent-btn: #B93815;
-  --accent-btn-hover: #9D2F11;
-  --accent-tint: rgba(224, 90, 54, 0.14);
-  --hero-tint: rgba(224, 90, 54, 0.08);
-
-  --highlight-bg: rgba(250, 204, 21, 0.24);
-  --status-green-text: #4ADE80;
-  --status-green-bg: rgba(74, 222, 128, 0.12);
-  --status-amber-text: #FBBF24;
-  --status-amber-bg: rgba(251, 191, 36, 0.16);
-  --status-red-text: #F87171;
-  --status-red-bg: rgba(248, 113, 113, 0.14);
-
-  --header-bg: rgba(13, 15, 18, 0.88);
-  --code-surface: #0A0C0E;
-  --code-text: #F2EFE9;
-  --code-muted: #9CA5B4;
-  --accent-on-dark: #E05A36;
+:root, [data-theme] {
+  --accent-tint: color-mix(in srgb, var(--accent) 12%, transparent);
+  --hero-tint: color-mix(in srgb, var(--accent) 7%, transparent);
+  --highlight-bg: color-mix(in srgb, var(--apricot) 28%, transparent);
+  --status-green-bg: var(--accent-tint);
+  --status-amber-bg: color-mix(in srgb, var(--status-amber-text) 14%, transparent);
+  --status-red-bg: color-mix(in srgb, var(--status-red-text) 14%, transparent);
 }

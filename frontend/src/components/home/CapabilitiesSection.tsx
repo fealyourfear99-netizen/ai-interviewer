@@ -23,7 +23,7 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
     visualOptions: {
       chartValues: [18, 24, 22, 34, 31, 46, 52, 68, 74, 96, 118, 142],
       chartUnit: '',
-      chartBadge: '+34% faster',
+      chartBadge: 'Sample activity',
       chartNotePrefix: 'Day',
     },
   },
@@ -56,7 +56,7 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
   },
   {
     id: 'automated-flow',
-    label: '3-Click Workflow',
+    label: 'Interview workflow',
     title: 'From invite link to shortlist automatically',
     description:
       'Pick any department template, send one browser link by email or WhatsApp, and let RoundOne conduct structured follow-ups.',
@@ -66,7 +66,7 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
     rowSpan: 2,
     visualOptions: {
       triggerTitle: 'Invite link shared',
-      triggerMeta: '116+ role templates',
+      triggerMeta: 'Role templates',
       triggerIcon: <HugeiconsIcon icon={Share08Icon} size={15} strokeWidth={1.9} />,
       steps: [
         { label: 'Candidate opens link', time: 'Instant' },
@@ -118,17 +118,11 @@ export function CapabilitiesSection() {
       <div className="r1-container">
         <RevealBlock className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div className="max-w-[60ch]">
-            <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
-              Designed for simplicity
-            </p>
             <h2
               id="capabilities-heading"
               className="mt-2.5 font-display text-[38px] leading-[1.06] tracking-[-0.02em] text-[var(--text)] md:text-[46px]"
             >
-              Everything your team needs to screen{' '}
-              <em className="italic" style={{ color: 'var(--accent)' }}>
-                faster.
-              </em>
+              Tools for your hiring team
             </h2>
           </div>
           <p className="max-w-[42ch] text-[16px] leading-[1.6] text-[var(--muted)]">
@@ -145,7 +139,6 @@ export function CapabilitiesSection() {
             gap={14}
             radius={14}
             theme={isDark ? 'dark' : 'light'}
-            glowColor={isDark ? '#E05A36' : '#B93815'}
             textAutoHide={false}
             enableSpotlight={true}
             enableBorderGlow={true}

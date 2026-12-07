@@ -5,11 +5,7 @@ import { RevealBlock } from '@/components/home/RevealBlock';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 
 const INTERVIEW_DEMO_COPY = {
-  eyebrow: 'Inside an interview',
-  headingPrefix: 'This is how a friendly AI',
-  headingAccent: 'conversation',
-  headingSuffix: 'feels.',
-  lead: 'The AI speaks clearly, listens patiently, asks helpful follow-ups, and gives your team a fair summary with real quotes.',
+  lead: 'Follow a candidate’s answer from the interview transcript to the hiring summary.',
   steps: [
     { number: '1', label: 'Asks clearly' },
     { number: '2', label: 'Listens closely' },
@@ -402,18 +398,11 @@ export function InterviewDemoSection() {
     >
       <div className="r1-container">
         <RevealBlock className="max-w-[65ch]">
-          <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
-            {INTERVIEW_DEMO_COPY.eyebrow}
-          </p>
           <h2
             id="interview-demo-heading"
             className="mt-2.5 font-display text-[38px] leading-[1.06] tracking-[-0.02em] text-[var(--text)] md:text-[46px]"
           >
-            {INTERVIEW_DEMO_COPY.headingPrefix}{' '}
-            <em className="italic" style={{ color: 'var(--accent)' }}>
-              {INTERVIEW_DEMO_COPY.headingAccent}
-            </em>{' '}
-            {INTERVIEW_DEMO_COPY.headingSuffix}
+            Inside a first-round interview
           </h2>
           <p className="mt-3 text-[17px] leading-[1.6] text-[var(--muted)]">
             {INTERVIEW_DEMO_COPY.lead}

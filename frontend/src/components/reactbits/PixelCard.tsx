@@ -62,10 +62,10 @@ const VARIANTS: Record<
     gap: 6,
     speed: 32,
     colors: {
-      dark: ['#E05A36', '#F4A261', '#F2ECE1'],
-      light: ['#B93815', '#D96B27', '#E7A977'],
+      dark: ['#A8B1F5', '#F3BD90', '#F2ECE1'],
+      light: ['#524D93', '#96602D', '#E7A977'],
     },
-    glow: { dark: '#E05A36', light: '#B93815' },
+    glow: { dark: '#A8B1F5', light: '#524D93' },
     noFocus: true,
   },
   emerald: {

@@ -139,8 +139,8 @@ export default function GlitchText({
     shadowColors && shadowColors.length >= 2
       ? shadowColors
       : resolvedDark
-        ? ['#E05A36', '#38BDF8']
-        : ['#B93815', '#0F766E'];
+        ? ['#A8B1F5', '#38BDF8']
+        : ['#524D93', '#0F766E'];
 
   const rootRef = useRef<HTMLDivElement | HTMLSpanElement | null>(null);
   const charRefs = useRef<Array<HTMLSpanElement | null>>([]);

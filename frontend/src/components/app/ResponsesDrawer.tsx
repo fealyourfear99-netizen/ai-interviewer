@@ -1,3 +1,4 @@
+import { ModalDialog } from '@/components/ModalDialog';
 import { useEffect, useState } from 'react';
 import { RefreshCw, Search, ShieldAlert, X } from 'lucide-react';
 import {
@@ -70,9 +71,9 @@ export function ResponsesDrawer({ open, onClose, onCountChange }: ResponsesDrawe
 
   return (
     <>
-      <div
-        role="dialog"
-        aria-modal="true"
+      <ModalDialog
+        onCloseRequest={onClose}
+        
         aria-label="Candidate responses and scores drawer"
         className="fixed inset-0 z-50 flex justify-end bg-black/50"
         onClick={onClose}
@@ -234,7 +235,7 @@ export function ResponsesDrawer({ open, onClose, onCountChange }: ResponsesDrawe
             )}
           </div>
         </div>
-      </div>
+      </ModalDialog>
 
       {activeDossier && (
         <CandidateDossierModal

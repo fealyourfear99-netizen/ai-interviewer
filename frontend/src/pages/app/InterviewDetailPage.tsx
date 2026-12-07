@@ -152,10 +152,10 @@ export function InterviewDetailPage() {
       { skipAuth: true },
     )
       .then((res) => setProblems(res.problems || res.items || []))
-      .catch(() => {});
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
     apiFetch<{ problems?: OrgCustomProblem[] }>('/org/problems')
       .then((res) => setOrgProblems(res.problems || []))
-      .catch(() => {});
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -337,7 +337,7 @@ export function InterviewDetailPage() {
   return (
     <RecruiterShell
       title={job?.title || 'Configure Interview'}
-      subtitle="Full rubric configuration, proctoring rules, resume parser, and multi-channel invite dispatch."
+      subtitle="Set the evaluation criteria, check the questions, and send invitations."
       actions={
         <div className="flex flex-wrap gap-2">
           <Link to="/app/interviews" className="r1-btn-secondary h-[38px] text-[13px] no-underline">

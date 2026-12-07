@@ -12,23 +12,15 @@ export function HowItWorksSection() {
       <div className="r1-container">
         <RevealBlock className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div className="max-w-[60ch]">
-            <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
-              How it works
-            </p>
             <h2
               id="how-heading"
               className="mt-2.5 font-display text-[38px] leading-[1.06] tracking-[-0.02em] text-[var(--text)] md:text-[46px]"
             >
-              Three easy steps from job post to{' '}
-              <em className="italic" style={{ color: 'var(--accent)' }}>
-                clear
-              </em>{' '}
-              shortlist.
+              From job description to shortlist
             </h2>
           </div>
           <p className="max-w-[42ch] text-[16px] leading-[1.6] text-[var(--muted)]">
-            No complex software to learn. Set up once in two minutes and let RoundOne handle the
-            first round for every applicant.
+            Choose the role, invite candidates, and review their answers.
           </p>
         </RevealBlock>
 
@@ -55,7 +47,7 @@ export function HowItWorksSection() {
                         <span className="font-mono text-[12px] font-semibold text-[var(--accent)]">
                           STEP 1
                         </span>
-                        <span className="text-[12px] text-[var(--muted)]">Takes 2 minutes</span>
+                        <span className="text-[12px] text-[var(--muted)]">Role setup</span>
                       </div>
                       <h3 className="mt-5 text-[19px] leading-[1.3] font-semibold text-[var(--text)]">
                         Pick a job template or type questions

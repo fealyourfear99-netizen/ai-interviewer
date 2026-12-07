@@ -207,8 +207,8 @@ export function OverviewPage() {
 
   return (
     <RecruiterShell
-      title="Workspace Overview"
-      subtitle="Active technical screens, usage telemetry, credit headroom, and recent scored dossiers."
+      title="Hiring overview"
+      subtitle="Track active interviews, remaining credits, and recent scorecards."
       actions={
         <div className="flex flex-wrap gap-2">
           <button
@@ -234,6 +234,15 @@ export function OverviewPage() {
         </div>
       }
     >
+      {!loading && jobs.length === 0 && (
+        <section className="r1-first-interview" aria-labelledby="first-interview-title">
+          <div>
+            <h2 id="first-interview-title">Set up your first interview</h2>
+            <p>Choose a role template, review its questions, then send a candidate their invitation.</p>
+          </div>
+          <Link className="r1-btn-secondary" to="/app/templates">Browse templates</Link>
+        </section>
+      )}
       {notice && (
         <div
           className="mb-5 rounded-[8px] px-4 py-2.5 font-mono text-[12px]"

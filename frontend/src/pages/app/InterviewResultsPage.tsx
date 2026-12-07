@@ -29,6 +29,7 @@ type SortMode = 'score_desc' | 'score_asc' | 'name_asc' | 'recent';
 export function InterviewResultsPage() {
   const { id = '' } = useParams<{ id: string }>();
 
+  const [loadError, setLoadError] = useState('');
   const [job, setJob] = useState<JobRecord | null>(null);
   const [rows, setRows] = useState<EnrichedInterviewRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,6 +72,7 @@ export function InterviewResultsPage() {
   });
 
   const loadData = () => {
+    setLoadError('');
     setLoading(true);
     Promise.all([
       apiFetch<JobRecord>(`/jobs/${encodeURIComponent(id)}`),
@@ -99,7 +101,7 @@ export function InterviewResultsPage() {
         }
         setRows(Array.isArray(ivs) ? ivs : []);
       })
-      .catch(() => {})
+      .catch((err) => setLoadError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'))
       .finally(() => setLoading(false));
   };
 
@@ -418,7 +420,7 @@ export function InterviewResultsPage() {
   return (
     <RecruiterShell
       title={reportTitle || (job ? `${job.title} — Merit Ranking` : 'Merit Ranking')}
-      subtitle="Weighted evaluation ranking, customizable cutoffs, CSV/JSON/PDF export, side-by-side comparison & forensics."
+      subtitle="Compare scores and transcript evidence before recording a hiring decision."
       actions={
         <div className="flex flex-wrap gap-2">
           <Link to={`/app/interviews/${id}`} className="r1-btn-secondary h-[38px] text-[12px] no-underline">
@@ -465,6 +467,7 @@ export function InterviewResultsPage() {
         </div>
       }
     >
+      {loadError && <div role="alert">{loadError} <button className="r1-btn-secondary" onClick={loadData}>Retry</button></div>}
       {toast && (
         <div
           className="mb-4 rounded-[8px] px-4 py-2.5 font-mono text-[12px]"

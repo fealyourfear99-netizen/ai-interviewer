@@ -24,7 +24,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
-import GradientText from '@/components/reactbits/GradientText';
+import { Brand } from '@/components/layout/Brand';
 import MagicBento, { MagicBentoGroup, MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -808,29 +808,7 @@ export function CandidatePortalPage() {
               className="flex shrink-0 items-center gap-2 no-underline"
               style={{ color: 'var(--text)' }}
             >
-              <span
-                className="flex h-7 items-center gap-1.5 rounded-[7px] border px-2 font-mono text-[12px] font-semibold"
-                style={{
-                  backgroundColor: 'var(--code-surface)',
-                  borderColor: 'var(--border-strong)',
-                  color: 'var(--code-text)',
-                }}
-              >
-                <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                />
-                R1
-              </span>
-              <GradientText
-                colors={['#ffffff', '#f43f5e', '#000000']}
-                animationSpeed={4}
-                variant="conic"
-                glow={0.4}
-                className="font-display text-[21px] leading-none"
-              >
-                RoundOne
-              </GradientText>
+              <Brand />
             </Link>
             {session?.job_title || session?.jobTitle ? (
               <div className="hidden min-w-0 items-center gap-2 border-l border-[var(--border)] pl-3 sm:flex">
@@ -911,6 +889,13 @@ export function CandidatePortalPage() {
       </header>
 
       <main className="r1-container flex-1 py-10 md:py-12">
+        {(['consent', 'preflight', 'in_progress'] as const).some((item) => item === stage) && (
+          <ol aria-label="Interview progress" className="r1-interview-progress">
+            {([['consent', 'Consent'], ['preflight', 'Device check'], ['in_progress', 'Interview']] as const).map(([key, label]) => (
+              <li key={key} aria-current={stage === key ? 'step' : undefined}>{label}</li>
+            ))}
+          </ol>
+        )}
         <MagicBentoGroup>
         {stage === 'loading' && (
           <MagicBentoPanel className="mx-auto max-w-lg" bodyClassName="flex flex-col items-center gap-3 p-10 text-center" radius={12}>

@@ -10,6 +10,7 @@ import {
   KeyRound,
   Loader2,
   LogOut,
+  Mail,
   MailCheck,
   Moon,
   Plus,
@@ -21,6 +22,12 @@ import {
   Users,
 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
+import {
+  fetchSupabaseConfig,
+  getCanonicalRedirectUrl,
+  getSupabaseBrowserClient,
+  type SupabaseRuntimeConfig,
+} from '@/lib/supabase';
 import MagicBento, { MagicBentoGroup, MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import PillNav from '@/components/reactbits/PillNav';
 import { useTheme } from '@/hooks/useTheme';
@@ -171,7 +178,14 @@ interface AdminSettingsPayload {
 }
 
 type AdminTab = 'overview' | 'users' | 'billing' | 'cms' | 'system';
-type AuthMode = 'login' | 'register' | 'reset';
+type AuthMode = 'provider' | 'login' | 'register' | 'reset';
+
+const AUTH_MODE_LABELS: Record<AuthMode, string> = {
+  provider: 'Sign in',
+  login: 'Admin ID',
+  register: 'Sign up',
+  reset: 'Reset',
+};
 
 function readAdminToken(): string | null {
   try {
@@ -190,6 +204,37 @@ function readAdminUser(): AdminUser | null {
   }
 }
 
+function GoogleMark({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 18 18" className={className} aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.71-1.57 2.68-3.89 2.68-6.62z"
+      />
+      <path
+        fill="#34A853"
+        d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.81.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H1v2.33A9 9 0 0 0 9 18z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V4.95H1a9 9 0 0 0 0 8.1l2.97-2.33z"
+      />
+      <path
+        fill="#EA4335"
+        d="M9 3.58c1.32 0 2.5.46 3.44 1.35l2.58-2.58C13.46.89 11.42 0 9 0A9 9 0 0 0 1 4.95l2.97 2.33C4.68 5.16 6.66 3.58 9 3.58z"
+      />
+    </svg>
+  );
+}
+
+function GitHubMark({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="currentColor">
+      <path d="M12 .5C5.73.5.5 5.73.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.17.08 1.78 1.2 1.78 1.2 1.04 1.78 2.72 1.27 3.38.97.1-.75.4-1.27.74-1.56-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.16 1.18a11 11 0 0 1 5.75 0c2.19-1.49 3.15-1.18 3.15-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.68 5.38-5.24 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5z" />
+    </svg>
+  );
+}
+
 export function AdminPage() {
   const { isDark, toggleTheme } = useTheme();
   const [adminToken, setAdminToken] = useState<string | null>(() => readAdminToken());
@@ -197,7 +242,7 @@ export function AdminPage() {
   const [registeredAdmins, setRegisteredAdmins] = useState<number>(0);
 
   // Auth form state
-  const [authMode, setAuthMode] = useState<AuthMode>('login');
+  const [authMode, setAuthMode] = useState<AuthMode>('provider');
   const [authStep, setAuthStep] = useState<'request' | 'verify'>('request');
   const [authName, setAuthName] = useState('');
   const [authAdminId, setAuthAdminId] = useState('');
@@ -208,6 +253,28 @@ export function AdminPage() {
   const [authHint, setAuthHint] = useState('');
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
+
+  // Provider (Supabase Auth) sign-in state
+  const [supabaseRuntime, setSupabaseRuntime] = useState<SupabaseRuntimeConfig | null>(null);
+  const [providerEmail, setProviderEmail] = useState('');
+  const [providerPassword, setProviderPassword] = useState('');
+  const [providerBusy, setProviderBusy] = useState(false);
+  const [providerNotice, setProviderNotice] = useState('');
+  const [providerError, setProviderError] = useState('');
+  const [showFallback, setShowFallback] = useState(false);
+
+  // Local fallback (admin email + password) state
+  const [localPassword, setLocalPassword] = useState('');
+  const [localPasswordBusy, setLocalPasswordBusy] = useState(false);
+  const [localPasswordError, setLocalPasswordError] = useState('');
+
+  // Fallback password rotation (console side)
+  const [currentAdminPassword, setCurrentAdminPassword] = useState('');
+  const [newAdminPassword, setNewAdminPassword] = useState('');
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordNotice, setPasswordNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(
+    null,
+  );
 
   // Console state
   const [tab, setTab] = useState<AdminTab>('overview');
@@ -249,20 +316,193 @@ export function AdminPage() {
     try {
       localStorage.removeItem(ADMIN_TOKEN_KEY);
       localStorage.removeItem(ADMIN_USER_KEY);
+      localStorage.removeItem(ADMIN_PROFILE_KEY);
     } catch {
       // Ignore storage error
     }
+    // Provider sessions live in Supabase's own storage. Without this, the bootstrap
+    // effect would exchange the still-valid session and sign the admin straight back in.
+    void getSupabaseBrowserClient()
+      .then(({ client }) => client?.auth.signOut())
+      .catch(() => {});
   }, []);
 
-  const persistAdminSession = (token: string, user: AdminUser, profileToken?: string) => {
-    setAdminToken(token);
-    setAdminUser(user);
+  const persistAdminSession = useCallback(
+    (token: string, user: AdminUser, profileToken?: string) => {
+      setAdminToken(token);
+      setAdminUser(user);
+      try {
+        localStorage.setItem(ADMIN_TOKEN_KEY, token);
+        localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(user));
+        if (profileToken) localStorage.setItem(ADMIN_PROFILE_KEY, profileToken);
+      } catch {
+        // Ignore storage error
+      }
+    },
+    [],
+  );
+
+  const exchangeAdminSupabaseToken = useCallback(
+    async (accessToken: string) => {
+      const res = await apiFetch<{
+        token: string;
+        profileToken?: string;
+        user: AdminUser;
+      }>('/api/admin/auth/supabase-exchange', {
+        method: 'POST',
+        skipAuth: true,
+        body: JSON.stringify({ accessToken }),
+      });
+      persistAdminSession(res.token, res.user, res.profileToken);
+      return res.user;
+    },
+    [persistAdminSession],
+  );
+
+  const handleProviderOAuth = async (provider: 'google' | 'github') => {
+    setProviderError('');
+    setProviderNotice('');
+    setProviderBusy(true);
     try {
-      localStorage.setItem(ADMIN_TOKEN_KEY, token);
-      localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(user));
-      if (profileToken) localStorage.setItem(ADMIN_PROFILE_KEY, profileToken);
-    } catch {
-      // Ignore storage error
+      const { client, config } = await getSupabaseBrowserClient();
+      if (!client) {
+        setProviderError(
+          'Supabase authentication is not configured on this server. Use Admin ID sign-in below.',
+        );
+        setAuthMode('login');
+        return;
+      }
+      const { error } = await client.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: getCanonicalRedirectUrl('/admin', config) },
+      });
+      if (error) throw error;
+    } catch (err) {
+      setProviderError(
+        err instanceof Error
+          ? err.message
+          : `Could not start ${provider} sign-in. Use Admin ID sign-in below.`,
+      );
+    } finally {
+      setProviderBusy(false);
+    }
+  };
+
+  const handleProviderPasswordLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProviderError('');
+    setProviderNotice('');
+    setProviderBusy(true);
+    try {
+      const { client } = await getSupabaseBrowserClient();
+      if (!client) {
+        setProviderError(
+          'Supabase authentication is not configured on this server. Use Admin ID sign-in below.',
+        );
+        return;
+      }
+      const { data, error } = await client.auth.signInWithPassword({
+        email: providerEmail.trim().toLowerCase(),
+        password: providerPassword,
+      });
+      if (error || !data?.session?.access_token) {
+        throw new Error(error?.message || 'Supabase sign-in failed.');
+      }
+      await exchangeAdminSupabaseToken(data.session.access_token);
+    } catch (err) {
+      setProviderError(err instanceof Error ? err.message : 'Supabase sign-in failed.');
+    } finally {
+      setProviderBusy(false);
+    }
+  };
+
+  const handleProviderMagicLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProviderError('');
+    setProviderNotice('');
+    setProviderBusy(true);
+    try {
+      const { client, config } = await getSupabaseBrowserClient();
+      if (!client) {
+        setProviderError(
+          'Supabase authentication is not configured on this server. Use Admin ID sign-in below.',
+        );
+        return;
+      }
+      const cleanEmail = providerEmail.trim().toLowerCase();
+      if (!cleanEmail) {
+        setProviderError('Enter your admin email first.');
+        return;
+      }
+      const { error } = await client.auth.signInWithOtp({
+        email: cleanEmail,
+        options: { emailRedirectTo: getCanonicalRedirectUrl('/admin', config) },
+      });
+      if (error) throw error;
+      setProviderNotice(
+        `Magic link sent to ${cleanEmail}. Open it on this device to finish signing in.`,
+      );
+    } catch (err) {
+      setProviderError(err instanceof Error ? err.message : 'Could not send the magic link.');
+    } finally {
+      setProviderBusy(false);
+    }
+  };
+
+  const handleLocalPasswordLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLocalPasswordError('');
+    setLocalPasswordBusy(true);
+    try {
+      const res = await apiFetch<{
+        token: string;
+        profileToken?: string;
+        user: AdminUser;
+      }>('/api/admin/auth/password-login', {
+        method: 'POST',
+        skipAuth: true,
+        body: JSON.stringify({
+          email: providerEmail.trim().toLowerCase(),
+          password: localPassword,
+        }),
+      });
+      persistAdminSession(res.token, res.user, res.profileToken);
+      setLocalPassword('');
+    } catch (err) {
+      setLocalPasswordError(
+        err instanceof ApiError ? err.message : 'Admin password sign-in failed.',
+      );
+    } finally {
+      setLocalPasswordBusy(false);
+    }
+  };
+
+  const handleSetAdminPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordNotice(null);
+    setPasswordBusy(true);
+    try {
+      const res = await apiFetch<{ message?: string }>('/api/admin/auth/set-password', {
+        method: 'POST',
+        tokenOverride: adminToken,
+        body: JSON.stringify({
+          currentPassword: currentAdminPassword,
+          newPassword: newAdminPassword,
+        }),
+      });
+      setPasswordNotice({
+        kind: 'ok',
+        text: res.message || 'Fallback password saved.',
+      });
+      setCurrentAdminPassword('');
+      setNewAdminPassword('');
+    } catch (err) {
+      setPasswordNotice({
+        kind: 'err',
+        text: err instanceof ApiError ? err.message : 'Could not save the fallback password.',
+      });
+    } finally {
+      setPasswordBusy(false);
     }
   };
 
@@ -271,6 +511,64 @@ export function AdminPage() {
       .then((res) => setRegisteredAdmins(res.registeredAdmins ?? 0))
       .catch(() => {});
   }, []);
+
+  // Provider session bootstrap: load the public Supabase runtime config and exchange an
+  // existing provider session for an admin session (covers OAuth redirects back to /admin).
+  useEffect(() => {
+    let cancelled = false;
+    let unsubscribe: (() => void) | null = null;
+
+    async function bootstrapProviderSession() {
+      try {
+        const config = await fetchSupabaseConfig();
+        if (cancelled) return;
+        setSupabaseRuntime(config);
+
+        if (!config.isConfigured) {
+          setAuthMode((mode) => (mode === 'provider' ? 'login' : mode));
+          return;
+        }
+        if (adminToken) return;
+
+        const { client } = await getSupabaseBrowserClient();
+        if (!client || cancelled) return;
+
+        const attemptExchange = async (accessToken: string) => {
+          if (cancelled || adminToken) return;
+          try {
+            await exchangeAdminSupabaseToken(accessToken);
+          } catch (err) {
+            if (cancelled) return;
+            setProviderError(
+              err instanceof ApiError
+                ? err.message
+                : 'This provider session is not authorized for the admin console.',
+            );
+          }
+        };
+
+        const { data: listener } = client.auth.onAuthStateChange((event, session) => {
+          if (event === 'SIGNED_IN' && session?.access_token) {
+            setTimeout(() => void attemptExchange(session.access_token), 0);
+          }
+        });
+        unsubscribe = () => listener.subscription.unsubscribe();
+
+        const { data } = await client.auth.getSession();
+        const accessToken = data?.session?.access_token;
+        if (accessToken) await attemptExchange(accessToken);
+      } catch {
+        // Provider sign-in stays available; the fallback paths do not depend on it.
+      }
+    }
+
+    void bootstrapProviderSession();
+
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
+  }, [adminToken, exchangeAdminSupabaseToken]);
 
   const loadConsoleTab = useCallback(
     async (activeTab: AdminTab, tok: string) => {
@@ -717,6 +1015,13 @@ export function AdminPage() {
   };
 
   // Unauthenticated View
+  const googleEnabled = Boolean(
+    supabaseRuntime?.enabledProviders?.google && supabaseRuntime?.verifiedOAuthProviders?.google,
+  );
+  const githubEnabled = Boolean(
+    supabaseRuntime?.enabledProviders?.github && supabaseRuntime?.verifiedOAuthProviders?.github,
+  );
+
   if (!adminToken) {
     return (
       <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
@@ -744,7 +1049,7 @@ export function AdminPage() {
         </header>
 
         <main className="r1-container flex flex-1 items-center justify-center py-12">
-          <div className="w-full max-w-md rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-7 sm:p-8">
+          <div className="r1-entry-sheet w-full max-w-md rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-7 sm:p-8">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--accent)]">
                 Platform Operations
@@ -754,23 +1059,25 @@ export function AdminPage() {
               </span>
             </div>
             <h1 className="mt-2 font-display text-[36px] leading-[1.08] tracking-[-0.02em]">
-              {authMode === 'login'
-                ? 'Superadmin sign in'
-                : authMode === 'register'
-                  ? 'Register platform admin'
-                  : 'Reset admin password'}
+              {authMode === 'register'
+                ? 'Register platform admin'
+                : authMode === 'reset'
+                  ? 'Reset admin password'
+                  : 'Superadmin sign in'}
             </h1>
             <p className="mt-2 text-[14px] text-[var(--muted)]">
-              {authMode === 'login'
-                ? 'Two-step verification using your registered Name, Unique Admin ID, and 6-digit email OTP.'
-                : authMode === 'register'
-                  ? 'Issue a readable Unique Admin ID verified via 6-digit email code.'
-                  : 'Reset an administrator password with an email OTP.'}
+              {authMode === 'provider'
+                ? 'Continue with Google, GitHub, or your admin email. Admin ID and password fallbacks are available below.'
+                : authMode === 'login'
+                  ? 'Two-step verification using your registered Name, Unique Admin ID, and 6-digit email OTP.'
+                  : authMode === 'register'
+                    ? 'Issue a readable Unique Admin ID verified via 6-digit email code.'
+                    : 'Reset an administrator password with an email OTP.'}
             </p>
 
             {/* Mode Switch */}
-            <div className="mt-5 grid grid-cols-3 gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-1">
-              {(['login', 'register', 'reset'] as const).map((m) => (
+            <div className="mt-5 grid grid-cols-2 gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-1 sm:grid-cols-4">
+              {(['provider', 'login', 'register', 'reset'] as const).map((m) => (
                 <button
                   key={m}
                   type="button"
@@ -779,6 +1086,8 @@ export function AdminPage() {
                     setAuthStep('request');
                     setAuthError('');
                     setAuthHint('');
+                    setProviderError('');
+                    setProviderNotice('');
                   }}
                   className="rounded-[6px] py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] transition-colors"
                   style={{
@@ -786,7 +1095,7 @@ export function AdminPage() {
                     color: authMode === m ? 'var(--text)' : 'var(--muted)',
                   }}
                 >
-                  {m}
+                  {AUTH_MODE_LABELS[m]}
                 </button>
               ))}
             </div>
@@ -814,6 +1123,176 @@ export function AdminPage() {
                 }}
               >
                 {authError}
+              </div>
+            )}
+
+            {authMode === 'provider' && (
+              <div className="mt-5 space-y-4">
+                {providerNotice && (
+                  <div
+                    className="rounded-[8px] border px-3.5 py-2.5 text-[13px]"
+                    style={{
+                      borderColor: 'var(--status-green-text)',
+                      backgroundColor: 'var(--status-green-bg)',
+                      color: 'var(--status-green-text)',
+                    }}
+                  >
+                    {providerNotice}
+                  </div>
+                )}
+
+                {providerError && (
+                  <div
+                    className="rounded-[8px] border px-3.5 py-2.5 text-[13px]"
+                    style={{
+                      borderColor: 'var(--status-red-text)',
+                      backgroundColor: 'var(--status-red-bg)',
+                      color: 'var(--status-red-text)',
+                    }}
+                  >
+                    {providerError}
+                  </div>
+                )}
+
+                {supabaseRuntime && !supabaseRuntime.isConfigured && (
+                  <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-[13px] text-[var(--muted)]">
+                    Provider sign-in is not configured on this server. Use Admin ID sign-in or the
+                    fallback password below.
+                  </div>
+                )}
+
+                {(googleEnabled || githubEnabled) && (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {googleEnabled && (
+                      <button
+                        type="button"
+                        onClick={() => void handleProviderOAuth('google')}
+                        disabled={providerBusy}
+                        className="r1-btn-secondary h-11 w-full justify-center"
+                      >
+                        <GoogleMark />
+                        Continue with Google
+                      </button>
+                    )}
+                    {githubEnabled && (
+                      <button
+                        type="button"
+                        onClick={() => void handleProviderOAuth('github')}
+                        disabled={providerBusy}
+                        className="r1-btn-secondary h-11 w-full justify-center"
+                      >
+                        <GitHubMark />
+                        Continue with GitHub
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <form onSubmit={handleProviderPasswordLogin} className="space-y-3">
+                  <div>
+                    <label className="mb-1.5 block text-[13px] font-medium">Admin email</label>
+                    <input
+                      type="email"
+                      required
+                      value={providerEmail}
+                      onChange={(e) => setProviderEmail(e.target.value)}
+                      placeholder="admin@company.com"
+                      className="h-11 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-[13px] font-medium">Provider password</label>
+                    <input
+                      type="password"
+                      value={providerPassword}
+                      onChange={(e) => setProviderPassword(e.target.value)}
+                      placeholder="Supabase account password"
+                      className="h-11 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px]"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <button type="submit" disabled={providerBusy} className="r1-btn-primary flex-1">
+                      {providerBusy ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <KeyRound className="h-4 w-4" />
+                      )}
+                      Sign in
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleProviderMagicLink}
+                      disabled={providerBusy}
+                      className="r1-btn-secondary flex-1"
+                    >
+                      <Mail className="h-4 w-4" />
+                      Email link
+                    </button>
+                  </div>
+                </form>
+
+                <div className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowFallback((v) => !v)}
+                    className="flex w-full items-center justify-between gap-3 text-left text-[13px] font-medium"
+                  >
+                    <span>Provider unavailable? Use another sign-in method</span>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
+                      {showFallback ? 'Hide' : 'Show'}
+                    </span>
+                  </button>
+
+                  {showFallback && (
+                    <div className="mt-3 space-y-3 border-t border-[var(--border)] pt-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthMode('login');
+                          setAuthStep('request');
+                          setAuthError('');
+                        }}
+                        className="r1-btn-secondary h-10 w-full text-[13px]"
+                      >
+                        Admin ID + email OTP
+                      </button>
+
+                      <form onSubmit={handleLocalPasswordLogin} className="space-y-2.5">
+                        <p className="text-[12px] text-[var(--muted)]">
+                          Admin password — works without Supabase or email delivery.
+                        </p>
+                        <input
+                          type="password"
+                          required
+                          value={localPassword}
+                          onChange={(e) => setLocalPassword(e.target.value)}
+                          placeholder="Admin password"
+                          className="h-10 w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[14px]"
+                        />
+                        {localPasswordError && (
+                          <p
+                            className="text-[12px]"
+                            style={{ color: 'var(--status-red-text)' }}
+                          >
+                            {localPasswordError}
+                          </p>
+                        )}
+                        <button
+                          type="submit"
+                          disabled={localPasswordBusy}
+                          className="r1-btn-secondary h-10 w-full text-[13px]"
+                        >
+                          {localPasswordBusy ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <KeyRound className="h-4 w-4" />
+                          )}
+                          Sign in with password
+                        </button>
+                      </form>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
@@ -1049,6 +1528,7 @@ export function AdminPage() {
             <button
               type="button"
               onClick={clearAdminSession}
+              aria-label="Sign out"
               className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] font-medium"
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -1085,6 +1565,7 @@ export function AdminPage() {
       </header>
 
       <main className="r1-container flex-1 py-8">
+        <h1 className="r1-operations-title">{TABS.find((item) => item.id === tab)?.label}</h1>
         <MagicBentoGroup>
         {notice && (
           <div
@@ -1752,6 +2233,56 @@ export function AdminPage() {
               </div>
               <button type="submit" className="r1-btn-primary h-10 text-[13px]">
                 Save settings
+              </button>
+            </MagicBentoPanel>
+            <MagicBentoPanel as="form" onSubmit={handleSetAdminPassword} bodyClassName="space-y-4 p-6" radius={12}>
+              <div className="flex items-center gap-2">
+                <KeyRound className="h-4 w-4 text-[var(--accent)]" />
+                <h2 className="font-sans text-[16px] font-semibold">Fallback Admin Access</h2>
+              </div>
+              <p className="text-[13px] text-[var(--muted)]">
+                Set a password for <strong>{adminUser?.email}</strong> so you can still reach this console
+                when Supabase or email delivery is unavailable. Sign in with that email and password from
+                the /admin fallback panel.
+              </p>
+              {passwordNotice && (
+                <p
+                  className="text-[13px]"
+                  style={{
+                    color:
+                      passwordNotice.kind === 'ok'
+                        ? 'var(--status-green-text)'
+                        : 'var(--status-red-text)',
+                  }}
+                >
+                  {passwordNotice.text}
+                </p>
+              )}
+              <div>
+                <label className="mb-1 block text-[13px] font-medium">Current password (optional)</label>
+                <input
+                  type="password"
+                  value={currentAdminPassword}
+                  onChange={(e) => setCurrentAdminPassword(e.target.value)}
+                  placeholder="Only needed if a password already exists"
+                  className="h-10 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[13px] font-medium">New password (min 8 chars)</label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={newAdminPassword}
+                  onChange={(e) => setNewAdminPassword(e.target.value)}
+                  placeholder="Choose a strong password"
+                  className="h-10 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
+                />
+              </div>
+              <button type="submit" disabled={passwordBusy} className="r1-btn-primary h-10 text-[13px]">
+                {passwordBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+                Save fallback password
               </button>
             </MagicBentoPanel>
           </div>

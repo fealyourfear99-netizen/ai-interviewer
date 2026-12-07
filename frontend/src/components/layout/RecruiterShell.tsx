@@ -11,8 +11,7 @@ import {
 import { Inbox, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from 'lucide-react';
 import { ResponsesDrawer } from '@/components/app/ResponsesDrawer';
 import BranchedMenu, { type BranchedMenuGroup } from '@/components/reactbits/BranchedMenu';
-import GlitchText from '@/components/reactbits/GlitchText';
-import GradientText from '@/components/reactbits/GradientText';
+import { Brand } from '@/components/layout/Brand';
 import { MagicBentoGroup, MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
@@ -139,29 +138,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
             className="flex min-w-0 items-center gap-2.5 px-2 py-1.5 no-underline"
             style={{ color: 'var(--text)' }}
           >
-            <span
-              className="flex h-7 items-center gap-1.5 rounded-[7px] border px-2 font-mono text-[12px] font-semibold"
-              style={{
-                backgroundColor: 'var(--code-surface)',
-                borderColor: 'var(--border-strong)',
-                color: 'var(--code-text)',
-              }}
-            >
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: 'var(--accent)' }}
-              />
-              R1
-            </span>
-            <GradientText
-              colors={['#ffffff', '#f43f5e', '#000000']}
-              animationSpeed={4}
-              variant="conic"
-              glow={0.4}
-              className="font-display text-[22px] leading-none"
-            >
-              RoundOne
-            </GradientText>
+            <Brand />
           </Link>
 
           <button
@@ -178,20 +155,10 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
         {/* Organization Pill */}
         <MagicBentoPanel tone="subtle" className="mt-4" bodyClassName="px-3 py-2.5" radius={10}>
           <p className="truncate py-0.5 text-[13px] font-semibold text-[var(--text)]">
-            <GlitchText
-              inline
-              mode="rgb"
-              speed={0.45}
-              intensity={0.35}
-              offset={2}
-              pauseBetween={2.8}
-              className="font-sans text-[13px] font-semibold leading-none"
-            >
-              {org?.name || 'Hiring Workspace'}
-            </GlitchText>
+            {org?.name || 'Hiring Workspace'}
           </p>
           <div className="mt-1 flex items-center justify-between font-mono text-[11px] text-[var(--muted)]">
-            <span className="uppercase">{(org?.plan || 'free_trial').replace(/_/g, ' ')}</span>
+            <span className="capitalize">{(org?.plan || 'free_trial').replace(/_/g, ' ')}</span>
             <span>{credits !== null ? `${credits} credits` : '—'}</span>
           </div>
         </MagicBentoPanel>
@@ -226,17 +193,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
       <div className="space-y-2 border-t border-[var(--border)] pt-4">
         <div className="px-2">
           <p className="truncate text-[13px] font-semibold text-[var(--text)]">
-            <GlitchText
-              inline
-              mode="rgb"
-              speed={0.45}
-              intensity={0.32}
-              offset={2}
-              pauseBetween={2.8}
-              className="font-sans text-[13px] font-semibold leading-none"
-            >
-              {displayUserName}
-            </GlitchText>
+            {displayUserName}
           </p>
           <p className="truncate font-mono text-[11px] text-[var(--muted)]">{user?.email}</p>
         </div>
@@ -265,7 +222,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
   );
 
   return (
-    <div className="flex min-h-screen bg-[var(--bg)] text-[var(--text)]">
+    <div className="r1-workspace flex min-h-screen bg-[var(--bg)] text-[var(--text)]">
       {/* Desktop Sidebar */}
       {sidebarOpen && (
         <aside className="hidden w-[252px] shrink-0 border-r border-[var(--border)] bg-[var(--surface)] lg:block">
@@ -276,7 +233,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar (Mobile nav toggle + Desktop sidebar toggle + Header) */}
-        <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 sm:px-6">
+        <header className="r1-workspace-bar z-30 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3 xl:flex-nowrap">
             <div className="flex min-w-0 items-center gap-3 xl:flex-1">
               <button
@@ -302,11 +259,11 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
                 </button>
               )}
               <div className="min-w-0">
-                <h1 className="truncate font-display text-[28px] leading-[1.1] text-[var(--text)] sm:text-[32px]">
+                <h1 className="font-display text-[28px] leading-[1.1] text-[var(--text)] sm:text-[32px]">
                   {title}
                 </h1>
                 {subtitle && (
-                  <p className="mt-0.5 truncate text-[13px] text-[var(--muted)]">{subtitle}</p>
+                  <p className="mt-1 max-w-[64ch] text-[14px] text-[var(--muted)]">{subtitle}</p>
                 )}
               </div>
             </div>
@@ -343,17 +300,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
                   aria-hidden="true"
                 />
                 <span className="min-w-0 truncate">
-                  <GlitchText
-                    inline
-                    mode="rgb"
-                    speed={0.45}
-                    intensity={0.35}
-                    offset={2}
-                    pauseBetween={2.8}
-                    className="font-sans text-[13px] font-medium leading-none"
-                  >
-                    {displayUserName}
-                  </GlitchText>
+                  {displayUserName}
                 </span>
               </Link>
             </div>
@@ -367,7 +314,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
           </div>
         )}
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="r1-workspace-body flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <MagicBentoGroup>{children}</MagicBentoGroup>
         </main>
       </div>

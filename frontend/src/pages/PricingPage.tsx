@@ -87,15 +87,8 @@ export function PricingPage() {
     <PageShell>
       <section className="r1-section border-b border-[var(--border)]">
         <div className="r1-container">
-          <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
-            Metered &amp; Workspace Plans
-          </p>
           <h1 className="mt-2.5 max-w-[18ch] font-display text-[44px] leading-[1.03] tracking-[-0.02em] text-[var(--text)] md:text-[60px]">
-            Pay only for{' '}
-            <em className="italic" style={{ color: 'var(--accent)' }}>
-              completed
-            </em>{' '}
-            screens.
+            Plans for your hiring team
           </h1>
           <p className="mt-4 max-w-[60ch] text-[17px] leading-[1.6] text-[var(--muted)]">
             Every workspace begins with 10 free interviews. Unopened candidate links and mic checks

@@ -204,8 +204,8 @@ export function BillingPage() {
 
   return (
     <RecruiterShell
-      title="Usage & Billing"
-      subtitle="Live AI usage telemetry, duration top-ups (10+1 free), subscription plans, UPI QR / Stripe checkout & invoices."
+      title="Usage and billing"
+      subtitle="Check your balance, review invoices, and add interview credits."
       actions={
         methods?.stripeConfigured ? (
           <button type="button" onClick={openPortal} className="r1-btn-secondary h-[38px] text-[13px]">

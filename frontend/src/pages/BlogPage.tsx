@@ -249,7 +249,7 @@ export function BlogPage() {
                 </p>
               </MagicBentoPanel>
             ) : (
-              <article className="mt-6">
+              <article className="r1-reading-column mt-6">
                 <div className="flex flex-wrap items-center gap-3 font-mono text-[12px] uppercase text-[var(--accent)]">
                   <span>{articleDetail.category}</span>
                   {articleDetail.read_time && (
@@ -322,14 +322,8 @@ export function BlogPage() {
     <PageShell>
       <section className="r1-section">
         <div className="r1-container">
-          <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
-            Engineering Playbooks
-          </p>
           <h1 className="mt-2.5 max-w-[18ch] font-display text-[44px] leading-[1.03] tracking-[-0.02em] text-[var(--text)] md:text-[60px]">
-            Research &amp; calibration{' '}
-            <em className="italic" style={{ color: 'var(--accent)' }}>
-              notes.
-            </em>
+            Hiring guides and interview notes
           </h1>
 
           {/* Filters */}

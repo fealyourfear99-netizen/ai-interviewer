@@ -118,7 +118,7 @@ export function SettingsPage() {
       '/org/provider-key',
     )
       .then((res) => setKeyStatus(res))
-      .catch(() => {});
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
     apiFetch<{ currentUserRole?: string; members: TeamMember[]; invites: TeamInvite[] }>(
       '/org/team',
     )
@@ -127,16 +127,16 @@ export function SettingsPage() {
         setMembers(res.members || []);
         setInvites(res.invites || []);
       })
-      .catch(() => {});
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
     apiFetch<{ webhooks: WebhookItem[] }>('/org/webhooks')
       .then((res) => setWebhooks(res.webhooks || []))
-      .catch(() => {});
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
     apiFetch<{ deliveries: WebhookDelivery[] }>('/org/webhooks/deliveries')
       .then((res) => setDeliveries(res.deliveries || []))
-      .catch(() => {});
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
     apiFetch<{ problems: OrgCustomProblem[] }>('/org/problems')
       .then((res) => setCustomProblems(res.problems || []))
-      .catch(() => {});
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
   };
 
   useEffect(() => {
@@ -354,8 +354,8 @@ export function SettingsPage() {
 
   return (
     <RecruiterShell
-      title="Team, Keys & Settings"
-      subtitle="Organization profile, AES-256-GCM BYOK vault, RBAC team roster, ATS webhooks + delivery logs, and custom coding problems."
+      title="Workspace settings"
+      subtitle="Manage your team, provider keys, integrations, and coding problems."
     >
       {error && (
         <div

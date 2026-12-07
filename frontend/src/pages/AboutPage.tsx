@@ -34,14 +34,8 @@ export function AboutPage() {
     <PageShell>
       <section className="r1-section border-b border-[var(--border)]">
         <div className="r1-container">
-          <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
-            Architecture &amp; Principles
-          </p>
           <h1 className="mt-2.5 max-w-[18ch] font-display text-[44px] leading-[1.03] tracking-[-0.02em] text-[var(--text)] md:text-[60px]">
-            Built so every automated score can be{' '}
-            <em className="italic" style={{ color: 'var(--accent)' }}>
-              audited.
-            </em>
+            How RoundOne scores interviews
           </h1>
           <p className="mt-4 max-w-[60ch] text-[17px] leading-[1.6] text-[var(--muted)]">
             RoundOne AI treats automated interviews as structured evidence collection—not autonomous

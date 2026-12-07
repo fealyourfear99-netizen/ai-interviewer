@@ -43,7 +43,7 @@ export interface PillNavProps {
   size?: 'sm' | 'md' | 'lg';
   surface?: 'glass' | 'solid' | 'none';
   itemStyle?: 'text' | 'pill';
-  hoverEffect?: 'fill' | 'glide';
+  hoverEffect?: 'fill' | 'glide' | 'none';
   indicator?: 'dot' | 'pill' | 'none';
   accent?: boolean;
   fullWidth?: boolean;
@@ -75,8 +75,8 @@ const THEMES = {
     '--pn-pill': 'linear-gradient(180deg, #F5EFE6 0%, #E7DFD1 100%)',
     '--pn-pill-ink': '#11141A',
     '--pn-pill-shadow': 'inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 12px -6px rgba(0, 0, 0, 0.55)',
-    '--pn-dot': '#E05A36',
-    '--pn-ring': 'rgba(224, 90, 54, 0.55)',
+    '--pn-dot': '#A8B1F5',
+    '--pn-ring': 'rgba(168, 177, 245, 0.55)',
     '--pn-row-hover': 'rgba(242, 236, 225, 0.06)',
     '--pn-tile': 'linear-gradient(180deg, #222834 0%, #181C24 100%)',
     '--pn-tile-rim':
@@ -93,8 +93,8 @@ const THEMES = {
     '--pn-pill': 'linear-gradient(180deg, #1E242E 0%, #14181F 100%)',
     '--pn-pill-ink': '#FFFDF9',
     '--pn-pill-shadow': 'inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 10px -4px rgba(20, 24, 31, 0.35)',
-    '--pn-dot': '#B93815',
-    '--pn-ring': 'rgba(185, 56, 21, 0.45)',
+    '--pn-dot': '#524D93',
+    '--pn-ring': 'rgba(82, 77, 147, 0.45)',
     '--pn-row-hover': 'rgba(20, 24, 31, 0.05)',
     '--pn-tile': 'linear-gradient(180deg, #FFFFFF 0%, #F7F4ED 100%)',
     '--pn-tile-rim':
@@ -323,7 +323,7 @@ const PillNav = ({
     vars['--pn-text'] = `color-mix(in srgb, ${textColor} 64%, transparent)`;
   }
 
-  const resolvedAccentColor = accent ? (resolvedTheme === 'dark' ? '#D14B24' : '#B93815') : undefined;
+  const resolvedAccentColor = accent ? (resolvedTheme === 'dark' ? '#A8B1F5' : '#524D93') : undefined;
   const activeHighlight = highlightColor || resolvedAccentColor;
 
   if (activeHighlight) {

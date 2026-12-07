@@ -76,11 +76,12 @@ export function ShareScorecardPage() {
             </MagicBentoPanel>
           ) : (
             <div className="space-y-6">
+              <h1 className="font-display text-[40px] leading-tight">Candidate scorecard</h1>
               <MagicBentoPanel
                 radius={10}
                 bodyClassName="flex flex-wrap items-center justify-between gap-3 px-4 py-3 font-mono text-[12px] text-[var(--muted)]"
               >
-                <span>Read-only hiring panel link · Expires {new Date(data.expiresAt).toLocaleString()}</span>
+                <span>Read-only scorecard. Expires {new Date(data.expiresAt).toLocaleString()}</span>
                 <span className="inline-flex items-center gap-1.5 text-[var(--text)]">
                   <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
                   {data.viewCount} views

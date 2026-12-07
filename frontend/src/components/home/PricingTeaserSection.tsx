@@ -29,7 +29,7 @@ const PLANS: PlanTier[] = [
     ctaLabel: 'Start with 10 free interviews',
     features: [
       '10 free interviews on signup',
-      '120+ ready-to-use job templates',
+      'Ready-to-use job templates',
       'Clear scorecards & shareable links',
       'Never expires — use anytime',
     ],
@@ -77,18 +77,11 @@ export function PricingTeaserSection({ onActionPreview }: PricingTeaserSectionPr
       <div className="r1-container">
         <RevealBlock className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div className="max-w-[60ch]">
-            <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
-              Simple pricing
-            </p>
             <h2
               id="pricing-heading"
               className="mt-2.5 font-display text-[38px] leading-[1.06] tracking-[-0.02em] text-[var(--text)] md:text-[46px]"
             >
-              Pay only for{' '}
-              <em className="italic" style={{ color: 'var(--accent)' }}>
-                completed
-              </em>{' '}
-              interviews.
+              Interview plans and pricing
             </h2>
           </div>
           <p className="max-w-[42ch] text-[16px] leading-[1.6] text-[var(--muted)]">

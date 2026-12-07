@@ -11,10 +11,8 @@ function preloadDossierFonts(): Plugin {
       handler(_html, ctx) {
         if (!ctx.bundle) return [];
         const targetPatterns = [
-          'instrument-serif-latin-400-normal',
-          'instrument-serif-latin-400-italic',
-          'ibm-plex-sans-latin-400-normal',
-          'ibm-plex-sans-latin-600-normal',
+          'wix-madefor-display-latin-wght-normal',
+          'wix-madefor-text-latin-wght-normal',
           'ibm-plex-mono-latin-400-normal',
         ];
         return Object.keys(ctx.bundle)

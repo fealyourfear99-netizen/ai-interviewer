@@ -175,8 +175,8 @@ export function CandidatesPage() {
 
   return (
     <RecruiterShell
-      title="Candidates Roster"
-      subtitle="Merit-ranked pipeline across every role screen with round blocks, comparison matrix, CSV exports, and dossiers."
+      title="Candidate roster"
+      subtitle="Compare candidates across roles and open the evidence behind each score."
       actions={
         <div className="flex flex-wrap gap-2">
           <button

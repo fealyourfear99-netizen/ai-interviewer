@@ -90,7 +90,7 @@ export function TemplatesPage() {
   const loadCustom = () => {
     apiFetch<{ questions: CatalogQuestion[] }>('/question-bank/custom')
       .then((res) => setCustomQs(res.questions || []))
-      .catch(() => {});
+      .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
   };
 
   const loadLeetCode = (q = search, topic = selectedTopic) => {
@@ -102,13 +102,13 @@ export function TemplatesPage() {
       { skipAuth: true },
     )
       .then((res) => setCodingProblems(res.problems || res.items || []))
-      .catch(() => {});
+      .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
   };
 
   useEffect(() => {
     apiFetch<{ questions: CatalogQuestion[] }>('/question-bank/catalog', { skipAuth: true })
       .then((res) => setCatalog(res.questions || []))
-      .catch(() => {});
+      .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
     apiFetch<{ topics?: Array<string | TopicItem> } | Array<string | TopicItem>>(
       '/api/leetcode/topics',
       { skipAuth: true },
@@ -127,10 +127,10 @@ export function TemplatesPage() {
             .filter((item): item is TopicItem => Boolean(item)),
         );
       })
-      .catch(() => {});
+      .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
     apiFetch<{ problems?: OrgCustomProblem[] }>('/org/problems')
       .then((res) => setOrgProblems(res.problems || []))
-      .catch(() => {});
+      .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
     loadLeetCode('', '');
     loadCustom();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -305,8 +305,8 @@ export function TemplatesPage() {
 
   return (
     <RecruiterShell
-      title="Templates & Question Bank"
-      subtitle="11-category Role Library, 120+ domain prompts, 4,000+ LeetCode exercises, and org custom problems."
+      title="Templates and questions"
+      subtitle="Choose a role template or build your own question bank."
       actions={
         <button
           type="button"
@@ -546,7 +546,7 @@ export function TemplatesPage() {
                 style={{
                   backgroundColor: !selectedTopic ? 'var(--accent)' : 'var(--surface)',
                   borderColor: !selectedTopic ? 'var(--accent)' : 'var(--border)',
-                  color: !selectedTopic ? '#ffffff' : 'var(--text)',
+                  color: !selectedTopic ? 'var(--accent-ink)' : 'var(--text)',
                 }}
               >
                 All Topics
@@ -564,7 +564,7 @@ export function TemplatesPage() {
                   style={{
                     backgroundColor: selectedTopic === t.name ? 'var(--accent)' : 'var(--surface)',
                     borderColor: selectedTopic === t.name ? 'var(--accent)' : 'var(--border)',
-                    color: selectedTopic === t.name ? '#ffffff' : 'var(--text)',
+                    color: selectedTopic === t.name ? 'var(--accent-ink)' : 'var(--text)',
                   }}
                 >
                   {t.name}
