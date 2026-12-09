@@ -1,3 +1,5 @@
+import { priceInRupees, formatInr } from '@/lib/money';
+import { useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import {
   Activity,
@@ -31,6 +33,7 @@ interface BillingOrder {
   plan_id?: string | null;
   quantity?: number | null;
   duration_minutes?: number | null;
+  amount_inr?: number | null;
   amount_usd: number;
   status: string;
   payment_method?: string;
@@ -45,6 +48,7 @@ interface BillingOrder {
 interface BillingEvent {
   id: string;
   order_id?: string;
+  amount_inr?: number | null;
   event: string;
   amount_usd?: number;
   created_at?: string;
@@ -107,8 +111,9 @@ export function BillingPage() {
 
   const [durationTiers, setDurationTiers] = useState<DurationTier[]>(DEFAULT_DURATION_TIERS);
   const [subPlans, setSubPlans] = useState<SubscriptionPlan[]>(DEFAULT_SUBSCRIPTION_PLANS);
-  const [selectedMinutes, setSelectedMinutes] = useState(10);
-  const [quantity, setQuantity] = useState(10);
+  const [params] = useSearchParams();
+  const [selectedMinutes, setSelectedMinutes] = useState(() => Number(params.get('minutes')) || 10);
+  const [quantity, setQuantity] = useState(() => Math.min(9999, Math.max(1, Math.floor(Number(params.get('quantity'))) || 10)));
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null);
 
   const [orders, setOrders] = useState<BillingOrder[]>([]);
@@ -172,7 +177,8 @@ export function BillingPage() {
   const billedFor = Math.max(1, quantity - freeBonus);
   const baseUsd = +(quantity * activeTier.priceUsd).toFixed(2);
   const totalUsd = +(billedFor * activeTier.priceUsd).toFixed(2);
-  const effectivePerInterview = (totalUsd / Math.max(1, quantity)).toFixed(2);
+  const inr = (usd: number) => priceInRupees(usd, methods?.usdToInrRate);
+  const effectivePerInterview = totalUsd / Math.max(1, quantity);
 
   const openPortal = async () => {
     setErrorMsg('');
@@ -382,7 +388,7 @@ export function BillingPage() {
                           className="font-mono text-[15px] font-bold"
                           style={{ color: selected ? 'var(--accent)' : 'var(--text)' }}
                         >
-                          ${tier.priceUsd.toFixed(2)}
+                          {inr(tier.priceUsd)}
                         </span>
                       </div>
                       <p className="mt-1 text-[12px] text-[var(--muted)]">{tier.subtitle}</p>
@@ -412,13 +418,13 @@ export function BillingPage() {
                     min={1}
                     max={9999}
                     value={quantity}
-                    onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
+                    onChange={(e) => setQuantity(Math.min(9999, Math.max(1, Math.floor(Number(e.target.value)) || 1)))}
                     aria-label="Interview quantity"
                     className="h-[34px] w-20 rounded border border-[var(--border)] bg-[var(--bg)] text-center font-mono text-[14px]"
                   />
                   <button
                     type="button"
-                    onClick={() => setQuantity((q) => q + 1)}
+                    onClick={() => setQuantity((q) => Math.min(9999, q + 1))}
                     aria-label="Increase quantity"
                     className="inline-flex h-[34px] w-[34px] items-center justify-center rounded border border-[var(--border)] bg-[var(--bg)]"
                   >
@@ -470,10 +476,10 @@ export function BillingPage() {
                         <span className="font-normal text-[var(--muted)]">({t.subtitle})</span>
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono font-semibold">
-                        ${t.priceUsd.toFixed(2)}
+                        {inr(t.priceUsd)}
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono text-[var(--muted)]">
-                        ${(t.priceUsd * (60 / t.minutes)).toFixed(2)}/hr
+                        {inr((t.priceUsd * (60 / t.minutes)))}/hr
                       </td>
                     </tr>
                   ))}
@@ -510,7 +516,7 @@ export function BillingPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[var(--muted)]">Unit rate</span>
-                  <span className="font-mono">${activeTier.priceUsd.toFixed(2)}</span>
+                  <span className="font-mono">{inr(activeTier.priceUsd)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[var(--muted)]">Credits received</span>
@@ -518,7 +524,7 @@ export function BillingPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[var(--muted)]">Base value</span>
-                  <span className="font-mono">${baseUsd.toFixed(2)}</span>
+                  <span className="font-mono">{inr(baseUsd)}</span>
                 </div>
                 {freeBonus > 0 && (
                   <div className="flex justify-between" style={{ color: 'var(--status-green-text)' }}>
@@ -526,7 +532,7 @@ export function BillingPage() {
                       <Gift className="h-3.5 w-3.5" /> Free Bonus
                     </span>
                     <span className="font-mono font-semibold">
-                      +{freeBonus} FREE (-${(freeBonus * activeTier.priceUsd).toFixed(2)})
+                      +{freeBonus} FREE (-{inr((freeBonus * activeTier.priceUsd))})
                     </span>
                   </div>
                 )}
@@ -535,13 +541,13 @@ export function BillingPage() {
                   <span className="font-mono">{billedFor} interviews</span>
                 </div>
                 <div className="flex items-baseline justify-between pt-1">
-                  <span className="font-semibold">Total USD</span>
+                  <span className="font-semibold">Total INR</span>
                   <span className="font-display text-[36px] leading-none text-[var(--accent)] tabular-nums">
-                    ${totalUsd.toFixed(2)}
+                    {inr(totalUsd)}
                   </span>
                 </div>
                 <p className="text-right font-mono text-[11px] text-[var(--muted)]">
-                  Effective rate: ${effectivePerInterview} / interview
+                  Effective rate: {inr(effectivePerInterview)} / interview
                 </p>
               </div>
 
@@ -549,11 +555,12 @@ export function BillingPage() {
                 type="button"
                 onClick={() => {
                   setCheckoutMode('pay_per_use');
+                  if (!methods?.usdToInrRate) { setErrorMsg('Pricing is unavailable. Reload billing to try again.'); return; }
                   setCheckoutOpen(true);
                 }}
                 className="mt-5 r1-btn-primary w-full"
               >
-                Proceed to Checkout (${totalUsd.toFixed(2)})
+                Proceed to Checkout ({inr(totalUsd)})
               </button>
             </PixelCard>
           </div>
@@ -564,7 +571,7 @@ export function BillingPage() {
       {tab === 'sub' && (
         <div className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {subPlans.map((p, idx) => {
-            const cpi = (p.priceUsd / p.includedInterviews).toFixed(2);
+            const cpi = p.priceUsd / p.includedInterviews;
             return (
               <PixelCard
                 key={p.id}
@@ -600,7 +607,7 @@ export function BillingPage() {
                     )}
                   </div>
                   <p className="mt-2 font-display text-[38px] leading-none tabular-nums">
-                    ${p.priceUsd}
+                    {inr(p.priceUsd)}
                     <span className="font-mono text-[12px] text-[var(--muted)]">
                       /{p.months}mo
                     </span>
@@ -609,7 +616,7 @@ export function BillingPage() {
                     <p className="font-semibold text-[var(--text)]">
                       {p.includedInterviews.toLocaleString()} Interviews
                     </p>
-                    <p className="font-mono text-[11px] text-[var(--muted)]">${cpi}/interview</p>
+                    <p className="font-mono text-[11px] text-[var(--muted)]">{inr(cpi)}/interview</p>
                   </div>
                   {p.savingsLabel && (
                     <p
@@ -619,7 +626,7 @@ export function BillingPage() {
                         backgroundColor: 'var(--status-green-bg)',
                       }}
                     >
-                      {p.savingsLabel}
+                      {p.savingsLabel.replace(/\$(\d+(?:\.\d+)?)/g, (_, value: string) => inr(Number(value)))}
                     </p>
                   )}
                   <ul className="mt-3 space-y-1 text-[12px] text-[var(--muted)]">
@@ -639,7 +646,8 @@ export function BillingPage() {
                   onClick={() => {
                     setSelectedPlan(p);
                     setCheckoutMode('subscription');
-                    setCheckoutOpen(true);
+                    if (!methods?.usdToInrRate) { setErrorMsg('Pricing is unavailable. Reload billing to try again.'); return; }
+                  setCheckoutOpen(true);
                   }}
                   className={`mt-5 w-full text-[13px] ${p.popular ? 'r1-btn-primary' : 'r1-btn-secondary'}`}
                 >
@@ -698,7 +706,7 @@ export function BillingPage() {
                           )}
                         </td>
                         <td className="px-4 py-3 font-mono font-semibold">
-                          ${Number(ord.amount_usd || 0).toFixed(2)}
+                          {ord.amount_inr != null ? formatInr(ord.amount_inr) : `$${Number(ord.amount_usd || 0).toFixed(2)} USD`}
                         </td>
                         <td className="px-4 py-3 font-mono text-[11px] uppercase">
                           <div>{ord.status}</div>
@@ -748,7 +756,7 @@ export function BillingPage() {
                   <div key={ev.id} className="flex justify-between py-2">
                     <span>{ev.event}</span>
                     <span className="text-[var(--muted)]">
-                      {ev.amount_usd !== undefined ? `$${Number(ev.amount_usd).toFixed(2)} · ` : ''}
+                      {ev.amount_inr != null ? `${formatInr(ev.amount_inr)} · ` : ev.amount_usd != null ? `$${Number(ev.amount_usd).toFixed(2)} · ` : ''}
                       {ev.created_at ? new Date(ev.created_at).toLocaleDateString() : ''}
                     </span>
                   </div>

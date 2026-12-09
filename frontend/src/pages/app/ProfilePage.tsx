@@ -1,3 +1,4 @@
+import { formatInr } from '@/lib/money';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Building2, ContactRound, Wallet } from 'lucide-react';
@@ -10,6 +11,7 @@ import { useDocumentHead } from '@/lib/seo';
 interface Order {
   id: string;
   type: string;
+  amount_inr?: number | null;
   amount_usd: number;
   status: string;
   created_at?: string;
@@ -123,7 +125,7 @@ function WorkspaceBilling({ orgId }: { orgId?: string }) {
               <li key={order.id}>
                 <div><strong>{order.type === 'pay_per_use' ? 'Interview credits' : readable(order.type)}</strong>
                   <small>{showDate(order.created_at) || 'Date unavailable'}</small></div>
-                <div><strong>{priceFormat.format(order.amount_usd)}</strong><small>{readable(order.status)}</small></div>
+                <div><strong>{order.amount_inr != null ? formatInr(order.amount_inr) : priceFormat.format(order.amount_usd)}</strong><small>{readable(order.status)}</small></div>
               </li>
             ))}
           </ul> : <p>No orders yet.</p>}

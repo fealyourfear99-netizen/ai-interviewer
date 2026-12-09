@@ -101,9 +101,13 @@ export function InterviewDetailPage() {
 
   const refreshData = () => {
     setLoading(true);
+    setError('');
     Promise.all([
       apiFetch<JobRecord>(`/jobs/${encodeURIComponent(id)}`),
-      apiFetch<EnrichedInterviewRow[]>(`/jobs/${encodeURIComponent(id)}/interviews`),
+      apiFetch<EnrichedInterviewRow[]>(`/jobs/${encodeURIComponent(id)}/interviews`).catch(() => {
+        setError('Candidate responses could not be loaded. Refresh to try again.');
+        return [];
+      }),
     ])
       .then(([j, ivs]) => {
         setJob(j);
@@ -379,7 +383,7 @@ export function InterviewDetailPage() {
             color: 'var(--status-red-text)',
           }}
         >
-          {error}
+          {error} <button type="button" className="r1-btn-secondary" onClick={refreshData}>Refresh</button>
         </div>
       )}
       {message && (
@@ -397,7 +401,7 @@ export function InterviewDetailPage() {
 
       {loading ? (
         <p className="font-mono text-[13px] text-[var(--muted)]">Loading role configuration...</p>
-      ) : (
+      ) : !job ? null : (
         <div className="space-y-6">
           <MagicBento
             columns={4}

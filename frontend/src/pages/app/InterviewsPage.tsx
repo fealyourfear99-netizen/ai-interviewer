@@ -221,7 +221,7 @@ export function InterviewsPage() {
               key={tab.id}
               type="button"
               onClick={() => setStage(tab.id)}
-              className="rounded-[8px] border px-3 py-1.5 font-mono text-[12px]"
+              className="rounded-[8px] border px-3 py-1.5 font-sans text-[12px]"
               style={{
                 backgroundColor: stage === tab.id ? 'var(--accent-tint)' : 'var(--surface)',
                 borderColor: stage === tab.id ? 'var(--accent)' : 'var(--border)',
@@ -275,7 +275,7 @@ export function InterviewsPage() {
 
       {/* Configured Jobs Grid */}
       {loading ? (
-        <p className="mt-8 font-mono text-[13px] text-[var(--muted)]">Loading role screens...</p>
+        <p className="mt-8 font-sans text-[13px] text-[var(--muted)]">Loading role screens...</p>
       ) : filteredJobs.length === 0 ? (
         <MagicBentoPanel className="mt-6" bodyClassName="p-8 text-center" radius={12}>
           <p className="text-[15px] text-[var(--muted)]">
@@ -321,7 +321,7 @@ export function InterviewsPage() {
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="mt-0.5 truncate font-mono text-[10px] uppercase text-[var(--muted)]">
+                        <p className="mt-0.5 truncate font-sans text-[12px] uppercase text-[var(--muted)]">
                           <span className="text-[var(--accent)]">
                             {job.category || 'Software & Tech'}
                           </span>{' '}
@@ -346,20 +346,20 @@ export function InterviewsPage() {
                         {skillList.slice(0, 4).map((sk) => (
                           <span
                             key={sk}
-                            className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[10px] text-[var(--muted)]"
+                            className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-sans text-[12px] text-[var(--muted)]"
                           >
                             {sk}
                           </span>
                         ))}
                         {skillList.length > 4 && (
-                          <span className="font-mono text-[10px] text-[var(--muted)]">
+                          <span className="font-sans text-[12px] text-[var(--muted)]">
                             +{skillList.length - 4}
                           </span>
                         )}
                       </div>
                     )}
 
-                    <div className="mt-2.5 flex flex-wrap gap-1.5 font-mono text-[10px]">
+                    <div className="mt-2.5 flex flex-wrap gap-1.5 font-sans text-[12px]">
                       {Boolean(job.terminal_required) && (
                         <span className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5">
                           <Code2 className="h-3 w-3 text-[var(--accent)]" /> Compiler
@@ -377,7 +377,7 @@ export function InterviewsPage() {
                       )}
                     </div>
 
-                    <div className="mt-4 grid grid-cols-3 gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 font-mono text-[11px]">
+                    <div className="mt-4 grid grid-cols-3 gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 font-sans text-[13px]">
                       <div>
                         <span className="block text-[var(--muted)]">Invited</span>
                         <span className="font-semibold text-[var(--text)]">
@@ -406,14 +406,14 @@ export function InterviewsPage() {
                       <button
                         type="button"
                         onClick={() => setShareJob(job)}
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--border-strong)]"
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-sans text-[13px] hover:border-[var(--border-strong)]"
                       >
                         <Share2 className="h-3 w-3 text-[var(--accent)]" /> Share Link
                       </button>
                       <button
                         type="button"
                         onClick={() => setPreviewJob(job)}
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--border-strong)]"
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-sans text-[13px] hover:border-[var(--border-strong)]"
                       >
                         <Eye className="h-3 w-3" /> Questions
                       </button>
@@ -424,14 +424,14 @@ export function InterviewsPage() {
                           setPresetRole(null);
                           setWizardOpen(true);
                         }}
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--border-strong)]"
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-sans text-[13px] hover:border-[var(--border-strong)]"
                       >
                         <Edit3 className="h-3 w-3" /> Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDownloadCsv(job)}
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--border-strong)]"
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-sans text-[13px] hover:border-[var(--border-strong)]"
                       >
                         <Download className="h-3 w-3" /> CSV
                       </button>
@@ -486,7 +486,7 @@ export function InterviewsPage() {
               <button
                 type="button"
                 onClick={() => setCategoryFilter('')}
-                className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
+                className="rounded-full border px-2.5 py-1 font-sans text-[13px]"
                 style={{
                   backgroundColor: !categoryFilter ? 'var(--accent)' : 'var(--bg)',
                   borderColor: !categoryFilter ? 'var(--accent)' : 'var(--border)',
@@ -502,7 +502,7 @@ export function InterviewsPage() {
                     key={grp.category}
                     type="button"
                     onClick={() => setCategoryFilter(active ? '' : grp.category)}
-                    className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
+                    className="rounded-full border px-2.5 py-1 font-sans text-[13px]"
                     style={{
                       backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
                       borderColor: active ? 'var(--accent)' : 'var(--border)',
@@ -535,7 +535,7 @@ export function InterviewsPage() {
                       <p className="truncate text-[13px] font-semibold text-[var(--text)]">
                         {item.title}
                       </p>
-                      <p className="truncate font-mono text-[10px] text-[var(--muted)]">
+                      <p className="truncate font-sans text-[12px] text-[var(--muted)]">
                         {item.category}
                       </p>
                     </div>
@@ -546,7 +546,7 @@ export function InterviewsPage() {
                         setPresetRole(item);
                         setWizardOpen(true);
                       }}
-                      className="r1-btn-secondary h-[30px] shrink-0 px-2.5 text-[11px]"
+                      className="r1-btn-secondary h-[30px] shrink-0 px-2.5 text-[13px]"
                     >
                       + Use
                     </button>
@@ -565,7 +565,7 @@ export function InterviewsPage() {
         onClose={() => {
           setWizardOpen(false);
           setEditingJob(null);
-          setSearchParams({});
+          if (searchParams.has('create')) setSearchParams({}, { replace: true });
         }}
         onSaved={(savedJob) => {
           loadJobs();

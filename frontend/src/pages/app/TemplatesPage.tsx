@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Delete02Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { BookmarkPlus, CloudDownload, Code2, Search, Trash2 } from 'lucide-react';
+import { RoleWizardModal } from '@/components/app/RoleWizardModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import PillNav from '@/components/reactbits/PillNav';
@@ -44,7 +45,7 @@ export function TemplatesPage() {
   const [selectedTopic, setSelectedTopic] = useState('');
   const [roleCategoryFilter, setRoleCategoryFilter] = useState('');
   const [search, setSearch] = useState('');
-  const [cloningTitle, setCloningTitle] = useState('');
+  const [preset, setPreset] = useState<{ title: string; category: string } | null>(null);
   const [syncingLc, setSyncingLc] = useState(false);
   const [notice, setNotice] = useState('');
 
@@ -106,33 +107,6 @@ export function TemplatesPage() {
     if (tab === 'custom') loadCustom();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
-
-  const cloneRoleTemplate = async (roleTitle: string, category: string) => {
-    setCloningTitle(roleTitle);
-    try {
-      const defaults = getDefaultsForRole(roleTitle, category);
-      const created = await apiFetch<{ job?: { id: string }; id?: string }>('/jobs', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: roleTitle,
-          category,
-          skills: defaults.skills,
-          jd_text: defaults.jd,
-          terminal_required: defaults.tools?.terminal ?? 0,
-          word_editor_required: defaults.tools?.word ?? 0,
-          resume_required: defaults.tools?.resume ?? 1,
-          compiler_languages: defaults.langs || 'javascript,python,sql',
-          leetcode_problem: defaults.dsa ? '1' : '',
-          max_minutes: defaults.dsa ? 30 : 20,
-          level: 'mid',
-        }),
-      });
-      const id = created.job?.id || created.id;
-      if (id) navigate(`/app/interviews/${id}`);
-    } finally {
-      setCloningTitle('');
-    }
-  };
 
   const handleSaveCatalogToCustom = async (q: CatalogQuestion) => {
     await apiFetch('/question-bank/custom', {
@@ -277,8 +251,8 @@ export function TemplatesPage() {
             <MagicBentoPanel bodyClassName="r1-template-list">
               {matches.slice(0,visibleRoles).map(({ role, category }) => <article key={category + role}>
                 <div><span>{category}</span><h2>{role}</h2><p>{getDefaultsForRole(role,category).skills}</p></div>
-                <button type="button" className="r1-btn-secondary" disabled={!!cloningTitle} onClick={() => cloneRoleTemplate(role,category)}>
-                  {cloningTitle === role ? 'Creating…' : 'Use template'}
+                <button type="button" className="r1-btn-secondary" onClick={() => setPreset({ title: role, category })}>
+                  Use template
                 </button>
               </article>)}
               {!matches.length && <p>No matching roles. Try another industry or search term.</p>}
@@ -599,6 +573,8 @@ export function TemplatesPage() {
       )}
         </div>
       </div>
+      {preset && <RoleWizardModal open initialPreset={preset} onClose={() => setPreset(null)}
+        onSaved={job => navigate(`/app/interviews/${encodeURIComponent(job.id)}`)} />}
     </RecruiterShell>
   );
 }

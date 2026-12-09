@@ -1,3 +1,4 @@
+import { priceInRupees } from '@/lib/money';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Calculator, Check } from 'lucide-react';
@@ -32,6 +33,7 @@ interface SubscriptionPlan {
 }
 
 interface PricingPayload {
+  usdToInrRate?: number;
   durationTiers: DurationTier[];
   subscriptionPlans: SubscriptionPlan[];
   bulkRule?: { description: string; example: string };
@@ -57,6 +59,7 @@ export function PricingPage() {
   const [pricing, setPricing] = useState<PricingPayload | null>(null);
   const [quantity, setQuantity] = useState(20);
   const [minutes, setMinutes] = useState(30);
+  const bundlePath = `/app/billing?quantity=${quantity}&minutes=${minutes}`;
   const [quote, setQuote] = useState<QuotePayload | null>(null);
 
   useEffect(() => {
@@ -66,15 +69,20 @@ export function PricingPage() {
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
+    setQuote(null);
     apiFetch<QuotePayload>('/billing/quote', {
       method: 'POST',
       skipAuth: true,
+      signal: controller.signal,
       body: JSON.stringify({ type: 'pay_per_use', quantity, minutes }),
     })
-      .then((q) => setQuote(q))
+      .then((q) => { if (!controller.signal.aborted) setQuote(q); })
       .catch(() => {});
+    return () => controller.abort();
   }, [quantity, minutes]);
 
+  const inr = (usd: number) => priceInRupees(usd, pricing?.usdToInrRate);
   const plans = pricing?.subscriptionPlans || [];
   const tiers = pricing?.durationTiers || [
     { minutes: 15, unitPriceUsd: 0.75 },
@@ -91,8 +99,7 @@ export function PricingPage() {
             Plans for your hiring team
           </h1>
           <p className="mt-4 max-w-[60ch] text-[17px] leading-[1.6] text-[var(--muted)]">
-            Every workspace begins with 10 free interviews. Unopened candidate links and mic checks
-            never cost credits.
+            Start with 10 free interviews. Credits apply when an interview is completed.
           </p>
 
           {/* Interactive Estimator */}
@@ -103,7 +110,7 @@ export function PricingPage() {
             >
               <span className="inline-flex items-center gap-2">
                 <Calculator className="h-3.5 w-3.5 text-[var(--accent)]" />
-                Live Bundle Quote Calculator
+                Interview cost calculator
               </span>
               <span style={{ color: 'var(--code-muted)' }}>
                 {pricing?.bulkRule?.description || 'Buy 10 interviews → get 1 FREE'}
@@ -123,6 +130,7 @@ export function PricingPage() {
                         <button
                           key={t.minutes}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => setMinutes(t.minutes)}
                           className="rounded-[8px] border px-3 py-2.5 text-left transition-colors"
                           style={{
@@ -132,15 +140,15 @@ export function PricingPage() {
                         >
                           <div className="font-mono text-[14px] font-semibold text-[var(--text)]">
                             {t.label || `${t.minutes} min`}
+                            <span aria-hidden="true" className="r1-duration-track"><i style={{ width: `${t.minutes / Math.max(...tiers.map(tier => tier.minutes), 1) * 100}%` }} /></span>
                           </div>
                           <div className="font-mono text-[12px] text-[var(--muted)]">
-                            $
-                            {(
+                            {inr(
                               t.priceUsd ??
                               t.pricePerInterviewUsd ??
                               t.unitPriceUsd ??
                               t.minutes * 0.05
-                            ).toFixed(2)}{' '}
+                            )}{' '}
                             / call
                           </div>
                         </button>
@@ -156,6 +164,7 @@ export function PricingPage() {
                   </div>
                   <input
                     type="range"
+                    aria-label="Number of interview credits"
                     min={5}
                     max={150}
                     step={5}
@@ -184,9 +193,9 @@ export function PricingPage() {
                   </span>
                   <div className="mt-2 flex items-baseline gap-2">
                     <span className="font-display text-[48px] leading-none text-[var(--text)] tabular-nums">
-                      ${quote ? quote.totalUsd.toFixed(2) : ((quantity * minutes * 0.05) * 0.9).toFixed(2)}
+                      {quote ? inr(quote.totalUsd) : '—'}
                     </span>
-                    <span className="font-mono text-[13px] text-[var(--muted)]">USD one-time</span>
+                    <span className="font-mono text-[13px] text-[var(--muted)]">INR one-time</span>
                   </div>
 
                   <dl className="mt-5 space-y-2 border-t border-[var(--border)] pt-4 font-mono text-[12px]">
@@ -205,7 +214,7 @@ export function PricingPage() {
 
                 <div className="mt-6">
                   <Link
-                    to={isAuthenticated ? '/app/billing' : '/signup'}
+                    to={isAuthenticated ? bundlePath : `/signup?next=${encodeURIComponent(bundlePath)}`}
                     className="r1-btn-primary w-full no-underline"
                   >
                     {isAuthenticated ? 'Purchase bundle in billing' : 'Start 10 free interviews'}
@@ -253,7 +262,7 @@ export function PricingPage() {
                                 backgroundColor: 'var(--accent-tint)',
                               }}
                             >
-                              {plan.savingsLabel || 'Recommended'}
+                              {plan.savingsLabel?.replace(/\$(\d+(?:\.\d+)?)/g, (_, value: string) => inr(Number(value))) || 'Recommended'}
                             </span>
                           )}
                         </div>
@@ -262,7 +271,7 @@ export function PricingPage() {
                         </h3>
                         <div className="mt-3 flex items-baseline gap-1.5">
                           <span className="font-display text-[42px] leading-none text-[var(--text)]">
-                            ${plan.priceUsd}
+                            {inr(plan.priceUsd)}
                           </span>
                           <span className="font-mono text-[13px] text-[var(--muted)]">
                             / {plan.months && plan.months > 1 ? `${plan.months} mos` : 'month'}

@@ -409,8 +409,9 @@ export function RoleWizardModal({
 
       const savedJob =
         'job' in res && res.job ? res.job : (res as JobRecord);
-      onSaved(savedJob);
+      if (!savedJob?.id) throw new Error('The role could not be opened. Check your interviews before trying again.');
       onClose();
+      onSaved(savedJob);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save role screen.');
     } finally {

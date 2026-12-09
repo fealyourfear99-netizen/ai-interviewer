@@ -1,3 +1,4 @@
+import { formatInr } from '@/lib/money';
 import { ModalDialog } from '@/components/ModalDialog';
 import { useEffect, useRef, useState } from 'react';
 import { Banknote, CheckCircle2, CreditCard, Loader2, QrCode, Tag, X, Zap } from 'lucide-react';
@@ -136,12 +137,14 @@ export function CheckoutModal({
           quantity,
           minutes: tier.minutes,
           gateway,
+          expectedAmountInr: finalInr,
           couponCode: appliedCoupon?.valid ? appliedCoupon.code : undefined,
         }
       : {
           type: 'subscription',
           planId: plan?.id,
           gateway,
+          expectedAmountInr: finalInr,
           couponCode: appliedCoupon?.valid ? appliedCoupon.code : undefined,
         };
 
@@ -184,7 +187,7 @@ export function CheckoutModal({
         body: JSON.stringify({ ...buildPayload('stripe'), code }),
       });
       setAppliedCoupon(res);
-      setCouponMsg(`${res.label || res.code} applied cleanly.`);
+      setCouponMsg(`Coupon ${res.code || code} applied.`);
     } catch (err) {
       setAppliedCoupon(null);
       setError(err instanceof Error ? err.message : 'Invalid coupon code.');
@@ -268,6 +271,8 @@ export function CheckoutModal({
         const rzp = new Rzp({
           key: res.providerSession.keyId,
           order_id: res.providerSession.razorpayOrderId,
+          currency: 'INR',
+          amount: Math.round(res.amountInr * 100),
           name: 'RoundOne AI',
           description: `Order ${res.orderId}`,
           handler: async (rzpResp: Record<string, unknown>) => {
@@ -426,7 +431,7 @@ export function CheckoutModal({
         >
           <div className="flex justify-between">
             <span className="text-[var(--muted)]">Base total</span>
-            <span className="font-mono">${baseUsd.toFixed(2)}</span>
+            <span className="font-mono">{formatInr(baseUsd * rate)}</span>
           </div>
           {freeBonus > 0 && (
             <div className="flex justify-between" style={{ color: 'var(--status-green-text)' }}>
@@ -437,13 +442,13 @@ export function CheckoutModal({
           {discountUsd > 0 && (
             <div className="flex justify-between" style={{ color: 'var(--status-green-text)' }}>
               <span>Coupon ({appliedCoupon?.code})</span>
-              <span className="font-mono">-${discountUsd.toFixed(2)}</span>
+              <span className="font-mono">-{formatInr(discountUsd * rate)}</span>
             </div>
           )}
           <div className="flex justify-between border-t border-[var(--border)] pt-2 font-semibold">
             <span>Total due</span>
             <span className="font-mono">
-              ${finalUsd.toFixed(2)} <span className="text-[var(--muted)]">(~₹{finalInr})</span>
+              {formatInr(finalInr)}
             </span>
           </div>
         </PixelCard>
@@ -543,7 +548,7 @@ export function CheckoutModal({
                 className="r1-btn-primary w-full"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                {busy ? 'Processing...' : `Pay $${finalUsd.toFixed(2)} Now`}
+                {busy ? 'Processing...' : `Pay ${formatInr(finalInr)} now`}
               </button>
             </div>
           )}
@@ -577,7 +582,7 @@ export function CheckoutModal({
                   className="space-y-3 p-4 text-center"
                 >
                   <p className="font-mono text-[12px] font-semibold">
-                    Pay ₹{upiPayload.amountInr.toFixed(2)} (${upiPayload.amountUsd.toFixed(2)})
+                    Pay {formatInr(upiPayload.amountInr)}
                   </p>
                   {upiPayload.qrDataUrl && (
                     <img

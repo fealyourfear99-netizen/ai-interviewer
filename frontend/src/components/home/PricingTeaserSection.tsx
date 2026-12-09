@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react';
+import { apiFetch } from '@/lib/api';
+import { priceInRupees } from '@/lib/money';
 import { ArrowRight, Check } from 'lucide-react';
 import { RevealBlock } from '@/components/home/RevealBlock';
 import MagicBento from '@/components/reactbits/MagicBento';
@@ -10,7 +13,7 @@ interface PlanTier {
   id: string;
   tag: string;
   name: string;
-  price: string;
+  price: number;
   unit: string;
   summary: string;
   highlighted?: boolean;
@@ -23,7 +26,7 @@ const PLANS: PlanTier[] = [
     id: 'starter',
     tag: 'Starter',
     name: 'Pay-As-You-Go',
-    price: '$0.50',
+    price: 0.5,
     unit: '/ interview min',
     summary: 'Ideal for small teams hiring occasionally without any monthly subscription.',
     ctaLabel: 'Start with 10 free interviews',
@@ -38,7 +41,7 @@ const PLANS: PlanTier[] = [
     id: 'growth',
     tag: 'Recommended',
     name: 'Growth Team',
-    price: '$49',
+    price: 49,
     unit: '/ month',
     summary: 'For growing companies running regular weekly interviews across open roles.',
     highlighted: true,
@@ -54,7 +57,7 @@ const PLANS: PlanTier[] = [
     id: 'scale',
     tag: 'Scale',
     name: 'High Volume',
-    price: '$149',
+    price: 149,
     unit: '/ month',
     summary: 'For busy recruiting teams needing a branded careers page and extra minutes.',
     ctaLabel: 'Choose High Volume',
@@ -68,6 +71,11 @@ const PLANS: PlanTier[] = [
 ];
 
 export function PricingTeaserSection({ onActionPreview }: PricingTeaserSectionProps) {
+  const [rate, setRate] = useState<number>();
+  useEffect(() => {
+    apiFetch<{ usdToInrRate: number }>('/billing/pricing', { skipAuth: true })
+      .then(data => setRate(data.usdToInrRate)).catch(() => setRate(undefined));
+  }, []);
   return (
     <section
       id="pricing"
@@ -128,7 +136,7 @@ export function PricingTeaserSection({ onActionPreview }: PricingTeaserSectionPr
 
                     <div className="mt-4 flex items-baseline gap-1.5">
                       <span className="font-display text-[44px] leading-none text-[var(--text)] tabular-nums">
-                        {plan.price}
+                        {priceInRupees(plan.price, rate)}
                       </span>
                       <span className="text-[14px] text-[var(--muted)]">{plan.unit}</span>
                     </div>

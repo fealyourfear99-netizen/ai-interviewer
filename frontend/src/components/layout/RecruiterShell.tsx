@@ -111,7 +111,7 @@ export function RecruiterShell({ title, actions, children }: RecruiterShellProps
 
   const handleSignOut = async () => {
     await signOut();
-    navigate('/signin', { replace: true });
+    navigate('/', { replace: true });
   };
 
   const navContent = (

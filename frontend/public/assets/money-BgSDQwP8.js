@@ -1,0 +1,1 @@
+var e=new Intl.NumberFormat(`en-IN`,{style:`currency`,currency:`INR`});function t(t){return e.format(t)}function n(e,n){return n&&n>0?t(e*n):`—`}export{n,t};
