@@ -28,7 +28,7 @@ const WORKSPACE_NAV_GROUPS: BranchedMenuGroup[] = [
   {
     label: 'Hiring Pipeline',
     children: [
-      { value: '/app', label: 'Overview', icon: DashboardSquare01Icon },
+      { value: '/app', label: 'Hiring workshop', icon: DashboardSquare01Icon },
       { value: '/app/interviews', label: 'Interviews', icon: Briefcase01Icon },
       { value: '/app/candidates', label: 'Candidates', icon: UserGroupIcon },
       { value: '/app/templates', label: 'Templates & Bank', icon: Layers01Icon },

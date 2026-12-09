@@ -10,7 +10,6 @@ import {
   CreditCard,
   Download,
   Eye,
-  Plus,
   Share2,
   Sparkles,
   Users,
@@ -19,6 +18,7 @@ import {
   CandidateDossierModal,
   type LoadedDossierPayload,
 } from '@/components/app/CandidateDossierModal';
+import { HiringWorkshop } from '@/components/app/HiringWorkshop';
 import { RoleWizardModal } from '@/components/app/RoleWizardModal';
 import { ShareJobModal } from '@/components/app/ShareJobModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
@@ -48,7 +48,7 @@ interface BillingBalanceResponse {
 
 export function OverviewPage() {
   useDocumentHead({
-    title: 'Overview — RoundOne AI Workspace',
+    title: 'Hiring workshop — RoundOne AI',
     description: 'Overview of active role interviews, candidate scores, usage telemetry, and screening credits.',
   });
 
@@ -58,6 +58,7 @@ export function OverviewPage() {
   const [jobs, setJobs] = useState<JobRecord[]>([]);
   const [responses, setResponses] = useState<EnrichedInterviewRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [rolesError, setRolesError] = useState('');
   const [notice, setNotice] = useState('');
 
   // Quick interactive modals
@@ -69,10 +70,14 @@ export function OverviewPage() {
 
   const loadOverview = () => {
     setLoading(true);
+    setRolesError('');
     Promise.all([
       apiFetch<UsageResponse>('/usage').catch(() => null),
       apiFetch<BillingBalanceResponse>('/billing/balance').catch(() => null),
-      apiFetch<JobRecord[]>('/jobs').catch(() => []),
+      apiFetch<JobRecord[]>('/jobs').catch(() => {
+        setRolesError('Your roles could not be loaded.');
+        return [];
+      }),
       apiFetch<EnrichedInterviewRow[]>('/org/responses').catch(() => []),
     ])
       .then(([u, b, j, r]) => {
@@ -207,8 +212,7 @@ export function OverviewPage() {
 
   return (
     <RecruiterShell
-      title="Hiring overview"
-      subtitle="Track active interviews, remaining credits, and recent scorecards."
+      title="Hiring workshop"
       actions={
         <div className="flex flex-wrap gap-2">
           <button
@@ -220,29 +224,12 @@ export function OverviewPage() {
             <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
             {sampleBusy ? 'Adding...' : 'Sample Role'}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setWizardPreset(null);
-              setWizardOpen(true);
-            }}
-            className="r1-btn-primary h-[38px] px-4 text-[13px]"
-          >
-            <Plus className="h-4 w-4" />
-            New role screen
-          </button>
+
         </div>
       }
     >
-      {!loading && jobs.length === 0 && (
-        <section className="r1-first-interview" aria-labelledby="first-interview-title">
-          <div>
-            <h2 id="first-interview-title">Set up your first interview</h2>
-            <p>Choose a role template, review its questions, then send a candidate their invitation.</p>
-          </div>
-          <Link className="r1-btn-secondary" to="/app/templates">Browse templates</Link>
-        </section>
-      )}
+      <HiringWorkshop jobs={jobs} loading={loading} error={rolesError} onRetry={loadOverview}
+        onInvite={setShareJob} onCreate={() => { setWizardPreset(null); setWizardOpen(true); }} />
       {notice && (
         <div
           className="mb-5 rounded-[8px] px-4 py-2.5 font-mono text-[12px]"

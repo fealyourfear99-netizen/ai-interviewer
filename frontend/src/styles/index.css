@@ -430,3 +430,30 @@ h1, h2 { font-weight: 500; }
 #capabilities [data-text-first] .magic-bento__text {
   margin: 0 0 1rem;
 }
+.r1-workbench { margin-bottom: 1.5rem; }
+.r1-workbench-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.r1-workbench-role, .r1-workbench-tasks { padding: clamp(1.1rem, 2.8vw, 2rem); min-width: 0; }
+.r1-workbench-role {
+  display: flex; flex-direction: column; align-items: flex-start; gap: .75rem;
+  background: var(--accent-tint); border-inline-end: 1px solid var(--border);
+}
+.r1-workbench-role > svg { color: var(--accent); }
+.r1-workbench h2 { font: 650 clamp(1.4rem, 2.6vw, 2rem)/1.15 var(--font-display); color: var(--text); }
+.r1-workbench-role label { margin-top: .4rem; font-weight: 600; }
+.r1-workbench-role select { width: 100%; min-height: 44px; border: 1px solid var(--border-strong); border-radius: .5rem; background: var(--bg); color: var(--text); padding: .5rem; }
+.r1-workbench p { color: var(--muted); font-size: .93rem; line-height: 1.45; }
+.r1-workbench-role > a { font-size: .9rem; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.r1-workbench-tasks ol { margin: 1rem 0 0; padding: 0; list-style: none; }
+.r1-workbench-tasks li { position: relative; display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr) auto; gap: .8rem; padding: .85rem 0; }
+.r1-workbench-tasks li > svg { box-sizing: content-box; width: 20px; height: 20px; padding: .65rem; border: 1px solid var(--border); border-radius: 50%; color: var(--accent); background: var(--surface); z-index: 1; }
+.r1-workbench-tasks li:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: calc(11px + .65rem); top: 50%; height: 100%; border-inline-start: 1px solid var(--border-strong); }
+.r1-workbench h3 { font-size: 1.06rem; font-weight: 650; color: var(--text); }
+.r1-workbench .r1-btn-secondary, .r1-workbench .r1-btn-primary { min-height: 44px; }
+@media (max-width: 900px) {
+  .r1-workbench-layout { grid-template-columns: minmax(0, 1fr); }
+  .r1-workbench-role { border-inline-end: 0; border-bottom: 1px solid var(--border); }
+}
+@media (max-width: 520px) {
+  .r1-workbench-tasks li { grid-template-columns: auto minmax(0, 1fr); }
+  .r1-workbench-tasks .r1-btn-secondary { grid-column: 2; justify-self: start; }
+}
