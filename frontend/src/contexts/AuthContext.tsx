@@ -28,6 +28,7 @@ export interface AuthUser {
   email: string;
   fullName?: string;
   full_name?: string;
+  phone?: string | null;
   jobTitle?: string;
   job_title?: string;
   role: string;
