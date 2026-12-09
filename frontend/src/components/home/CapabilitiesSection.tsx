@@ -55,6 +55,7 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
   },
   {
     id: 'automated-flow',
+    textFirst: true,
     label: 'Interview workflow',
     title: 'From invite link to shortlist automatically',
     description:

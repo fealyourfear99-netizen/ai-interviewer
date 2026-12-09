@@ -126,6 +126,7 @@ export interface MagicBentoItem {
   icon?: ReactNode;
   visual?: MagicBentoVisualKey | ReactNode;
   visualOptions?: MagicBentoVisualOptions;
+  textFirst?: boolean;
   colSpan?: number;
   rowSpan?: number;
   image?: string;
@@ -1259,7 +1260,7 @@ export function MagicBento({
                 aria-hidden="true"
               />
             )}
-            <div className="magic-bento__content">
+            <div className="magic-bento__content" data-text-first={entry.textFirst || undefined}>
               {entry.content ?? (
                 <>
                   {(entry.icon || entry.label) && (
@@ -1268,7 +1269,7 @@ export function MagicBento({
                       {entry.label && <span className="magic-bento__label">{entry.label}</span>}
                     </div>
                   )}
-                  {visual && (
+                  {visual && !entry.textFirst && (
                     <div className="magic-bento__visual" aria-hidden="true">
                       {visual}
                     </div>
@@ -1281,6 +1282,7 @@ export function MagicBento({
                       )}
                     </div>
                   )}
+                  {entry.textFirst && visual}
                 </>
               )}
             </div>
