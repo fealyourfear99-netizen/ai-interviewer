@@ -495,3 +495,9 @@ h1, h2 { font-weight: 500; }
 .r1-place-form div { display:flex; gap:.5rem; flex-wrap:wrap; }
 .r1-place-form input { min-width:0; flex:1 1 10rem; border:1px solid var(--border); background:var(--bg); padding:.55rem; border-radius:8px; }
 .r1-place-form span { color:var(--muted); font-size:.88rem; }
+
+@media (max-width: 1199px) {
+  .r1-workspace-heading { display:grid; grid-template-columns:minmax(0,1fr) auto; }
+  .r1-workspace-heading > .r1-profile-link { grid-column:2; grid-row:1; }
+  .r1-workspace-heading > div:nth-child(2) { grid-column:1 / -1; }
+}

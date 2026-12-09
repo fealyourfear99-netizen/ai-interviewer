@@ -61,23 +61,27 @@ export function TemplatesPage() {
       .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
   };
 
-  const loadLeetCode = (q = search, topic = selectedTopic) => {
-    const params = new URLSearchParams({ limit: '60' });
-    if (q.trim()) params.set('search', q.trim());
-    if (topic) params.set('topic', topic);
-    apiFetch<{ problems?: LeetCodeSummary[]; items?: LeetCodeSummary[] }>(
-      `/api/leetcode/problems?${params.toString()}`,
-      { skipAuth: true },
-    )
-      .then((res) => setCodingProblems(res.problems || res.items || []))
-      .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
-  };
+  const [catalogVersion, refreshCatalog] = useState(0);
+  useEffect(() => {
+    if (tab !== 'coding') return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams({ limit: '60' });
+      if (search.trim()) params.set('search', search.trim());
+      if (selectedTopic) params.set('topic', selectedTopic);
+      apiFetch<{ problems?: LeetCodeSummary[]; items?: LeetCodeSummary[] }>(
+        `/api/leetcode/problems?${params}`, { skipAuth: true, signal: controller.signal },
+      ).then(res => { if (!controller.signal.aborted) setCodingProblems(res.problems || res.items || []); })
+        .catch(() => { if (!controller.signal.aborted) setNotice('Unable to load coding exercises.'); });
+    }, 180);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [tab, search, selectedTopic, catalogVersion]);
 
   useEffect(() => {
-    apiFetch<{ questions: CatalogQuestion[] }>('/question-bank/catalog', { skipAuth: true })
+    if (tab === 'bank') apiFetch<{ questions: CatalogQuestion[] }>('/question-bank/catalog', { skipAuth: true })
       .then((res) => setCatalog(res.questions || []))
       .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
-    apiFetch<{ topics?: Array<string | TopicItem> } | Array<string | TopicItem>>(
+    if (tab === 'coding') apiFetch<{ topics?: Array<string | TopicItem> } | Array<string | TopicItem>>(
       '/api/leetcode/topics',
       { skipAuth: true },
     )
@@ -96,13 +100,12 @@ export function TemplatesPage() {
         );
       })
       .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
-    apiFetch<{ problems?: OrgCustomProblem[] }>('/org/problems')
+    if (tab === 'org_coding') apiFetch<{ problems?: OrgCustomProblem[] }>('/org/problems')
       .then((res) => setOrgProblems(res.problems || []))
       .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
-    loadLeetCode('', '');
-    loadCustom();
+    if (tab === 'custom') loadCustom();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [tab]);
 
   const cloneRoleTemplate = async (roleTitle: string, category: string) => {
     setCloningTitle(roleTitle);
@@ -180,7 +183,7 @@ export function TemplatesPage() {
         method: 'POST',
         body: JSON.stringify({ limit: 4200 }),
       });
-      loadLeetCode();
+      refreshCatalog(v => v + 1);
       setNotice(`Synced ${res.total ?? 'full'} coding catalog problems cleanly.`);
       setTimeout(() => setNotice(''), 3500);
     } finally {
@@ -236,10 +239,10 @@ export function TemplatesPage() {
             activeValue={tab}
             items={[
               { value: 'roles', label: 'Role templates' },
-              { value: 'bank', label: `Catalog (${catalog.length})` },
-              { value: 'coding', label: `Coding (${codingProblems.length})` },
-              { value: 'custom', label: `Org Questions (${customQs.length})` },
-              { value: 'org_coding', label: `Org Coding (${orgProblems.length})` },
+              { value: 'bank', label: 'Catalog' },
+              { value: 'coding', label: 'Coding' },
+              { value: 'custom', label: 'Org Questions' },
+              { value: 'org_coding', label: 'Org Coding' },
             ]}
             onValueChange={(nextTab) => setTab(nextTab as typeof tab)}
           />
@@ -253,7 +256,6 @@ export function TemplatesPage() {
             onChange={(e) => {
               setVisibleRoles(8);
               setSearch(e.target.value);
-              if (tab === 'coding') loadLeetCode(e.target.value, selectedTopic);
             }}
             aria-label="Search the selected library"
             placeholder={tab === 'roles' ? 'Search roles or industries' : 'Search this library'}
@@ -344,7 +346,6 @@ export function TemplatesPage() {
                 type="button"
                 onClick={() => {
                   setSelectedTopic('');
-                  loadLeetCode(search, '');
                 }}
                 className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
                 style={{
@@ -362,7 +363,6 @@ export function TemplatesPage() {
                   onClick={() => {
                     const next = selectedTopic === t.name ? '' : t.name;
                     setSelectedTopic(next);
-                    loadLeetCode(search, next);
                   }}
                   className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
                   style={{

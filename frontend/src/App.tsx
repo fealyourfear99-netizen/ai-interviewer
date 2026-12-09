@@ -2,7 +2,7 @@ import { Suspense, lazy } from 'react';
 import { MotionConfig } from 'motion/react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
-import { HomePage } from '@/pages/HomePage';
+const HomePage = lazy(() => import('@/pages/HomePage').then(m => ({ default: m.HomePage })));
 
 const PricingPage = lazy(() =>
   import('@/pages/PricingPage').then((m) => ({ default: m.PricingPage })),

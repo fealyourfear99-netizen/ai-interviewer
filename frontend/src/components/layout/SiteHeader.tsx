@@ -99,7 +99,7 @@ export function SiteHeader(_props: SiteHeaderProps) {
           </button>
 
           {isAuthenticated ? (
-            <><Link to="/app/profile" className="r1-btn-secondary">My profile</Link><Link to="/app" className="r1-btn-primary">Workspace</Link></>
+            <><Link to="/app" className="r1-header-account-link r1-btn-primary">Workspace</Link><Link to="/app/profile" className="r1-btn-secondary">My profile</Link></>
           ) : (
             <Link
               to="/signin"
@@ -141,13 +141,13 @@ export function SiteHeader(_props: SiteHeaderProps) {
             ))}
             <div className="mt-2 flex flex-col gap-2 border-t border-[var(--border)] pt-3">
               {isAuthenticated ? (
-                <><Link to="/app/profile" onClick={() => setMobileOpen(false)} className="r1-btn-secondary">My profile</Link><Link
+                <Link
                   to="/app"
                   onClick={() => setMobileOpen(false)}
                   className="r1-btn-primary w-full no-underline"
                 >
                   Open workspace
-                </Link></>
+                </Link>
               ) : (
                 <>
                   <Link

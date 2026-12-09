@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -16,7 +16,6 @@ import { Brand } from '@/components/layout/Brand';
 import { MagicBentoGroup, MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
-import { apiFetch } from '@/lib/api';
 
 interface RecruiterShellProps {
   title: string;
@@ -38,7 +37,6 @@ const WORKSPACE_NAV_GROUPS = [
     label: 'Workspace',
     children: [
       { value: '/app/billing', label: 'Billing & Credits', icon: CreditCardIcon },
-      { value: '/app/profile', label: 'My profile', icon: UserGroupIcon },
       { value: '/app/settings', label: 'Team & Settings', icon: Settings02Icon },
     ],
   },
@@ -74,7 +72,6 @@ export function RecruiterShell({ title, actions, children }: RecruiterShellProps
       return true;
     }
   });
-  const [credits, setCredits] = useState<number | null>(org?.included_interviews ?? null);
   const [responsesCount, setResponsesCount] = useState<number | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -89,22 +86,6 @@ export function RecruiterShell({ title, actions, children }: RecruiterShellProps
       return value;
     });
   };
-
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    apiFetch<{ creditsRemaining?: number }>('/billing/balance')
-      .then((res) => {
-        if (typeof res?.creditsRemaining === 'number') {
-          setCredits(res.creditsRemaining);
-        }
-      })
-      .catch(() => {});
-    apiFetch<Array<unknown>>('/org/responses')
-      .then((res) => {
-        if (Array.isArray(res)) setResponsesCount(res.length);
-      })
-      .catch(() => {});
-  }, [isAuthenticated, location.pathname]);
 
   if (loading) {
     return (
@@ -163,7 +144,6 @@ export function RecruiterShell({ title, actions, children }: RecruiterShellProps
           </p>
           <div className="mt-1 flex items-center justify-between font-mono text-[11px] text-[var(--muted)]">
             <span className="capitalize">{(org?.plan || 'free_trial').replace(/_/g, ' ')}</span>
-            <span>{credits !== null ? `${credits} credits` : '—'}</span>
           </div>
         </MagicBentoPanel>
 
@@ -172,7 +152,7 @@ export function RecruiterShell({ title, actions, children }: RecruiterShellProps
           className="mt-5"
           items={WORKSPACE_NAV_GROUPS}
           defaultOpen={[0, 1]}
-          activeValue={activeRoute}
+          activeValue={location.pathname === '/app/profile' ? '' : activeRoute}
           onSelect={(value) => {
             setMobileOpen(false);
             navigate(value);
@@ -195,12 +175,7 @@ export function RecruiterShell({ title, actions, children }: RecruiterShellProps
       </div>
 
       <div className="space-y-2 border-t border-[var(--border)] pt-4">
-        <Link to="/app/profile" className="block px-2" aria-label="Open my profile">
-          <p className="truncate text-[13px] font-semibold text-[var(--text)]">
-            {displayUserName}
-          </p>
-          <p className="truncate font-mono text-[11px] text-[var(--muted)]">{user?.email}</p>
-        </Link>
+
 
         <div className="flex items-center gap-2">
           <button
@@ -238,7 +213,7 @@ export function RecruiterShell({ title, actions, children }: RecruiterShellProps
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar (Mobile nav toggle + Desktop sidebar toggle + Header) */}
         <header className="r1-workspace-bar z-30 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 sm:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 xl:flex-nowrap">
+          <div className="r1-workspace-heading flex flex-wrap items-center justify-between gap-3 xl:flex-nowrap">
             <div className="flex min-w-0 items-center gap-3 xl:flex-1">
               <button
                 type="button"
@@ -291,11 +266,12 @@ export function RecruiterShell({ title, actions, children }: RecruiterShellProps
                 )}
               </button>
               {actions}
+
+            </div>
               <Link to="/app/profile" className="r1-profile-link r1-btn-secondary" aria-label={`My profile, ${displayUserName}`}>
                 <span className="r1-profile-initial" aria-hidden="true">{displayUserName.slice(0,1).toUpperCase()}</span>
                 My profile
               </Link>
-            </div>
           </div>
         </header>
 
