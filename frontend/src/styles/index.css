@@ -429,4 +429,5 @@ h1, h2 { font-weight: 500; }
 }
 #capabilities .magic-bento__content:has(.magic-bento__flow) .magic-bento__text {
   margin-top: 0;
+  margin-bottom: 1rem;
 }
