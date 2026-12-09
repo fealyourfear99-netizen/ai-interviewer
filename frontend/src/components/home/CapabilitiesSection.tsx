@@ -134,7 +134,7 @@ export function CapabilitiesSection() {
             items={HIRING_BENTO_ITEMS}
             columns={2}
             minCellWidth={280}
-            rowHeight={214}
+            style={{ gridAutoRows: 'minmax(214px, 1fr)' }}
             gap={14}
             radius={14}
             theme={isDark ? 'dark' : 'light'}

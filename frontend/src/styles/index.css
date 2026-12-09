@@ -418,3 +418,15 @@ h1, h2 { font-weight: 500; }
     padding: 1rem;
   }
 }
+
+/* Let the checklist set the minimum row height for every capability card. */
+#capabilities .magic-bento__cell { min-height: min-content; }
+#capabilities .magic-bento__content:has(.magic-bento__flow) { min-height: min-content; }
+#capabilities .magic-bento__visual:has(.magic-bento__flow) {
+  order: 1;
+  container-type: inline-size;
+  flex: 0 0 auto;
+}
+#capabilities .magic-bento__content:has(.magic-bento__flow) .magic-bento__text {
+  margin-top: 0;
+}
