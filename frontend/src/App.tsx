@@ -47,6 +47,7 @@ const TemplatesPage = lazy(() =>
 const BillingPage = lazy(() =>
   import('@/pages/app/BillingPage').then((m) => ({ default: m.BillingPage })),
 );
+const ProfilePage = lazy(() => import('@/pages/app/ProfilePage').then(m => ({ default: m.ProfilePage })));
 const SettingsPage = lazy(() =>
   import('@/pages/app/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
@@ -137,7 +138,8 @@ export function App() {
                 <Route path="/app/candidates" element={<CandidatesPage />} />
                 <Route path="/app/templates" element={<TemplatesPage />} />
                 <Route path="/app/billing" element={<BillingPage />} />
-                <Route path="/app/settings" element={<SettingsPage />} />
+                <Route path="/app/profile" element={<ProfilePage />} />
+              <Route path="/app/settings" element={<SettingsPage />} />
               </Route>
               <Route path="/results.html" element={<Navigate to="/app/interviews" replace />} />
 

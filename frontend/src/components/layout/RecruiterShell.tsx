@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   Briefcase01Icon,
@@ -19,29 +20,29 @@ import { apiFetch } from '@/lib/api';
 
 interface RecruiterShellProps {
   title: string;
-  subtitle?: string;
   actions?: ReactNode;
   children: ReactNode;
 }
 
-const WORKSPACE_NAV_GROUPS: BranchedMenuGroup[] = [
+const WORKSPACE_NAV_GROUPS = [
   {
-    label: 'Hiring Pipeline',
+    label: 'Hiring',
     children: [
       { value: '/app', label: 'Hiring workshop', icon: DashboardSquare01Icon },
       { value: '/app/interviews', label: 'Interviews', icon: Briefcase01Icon },
       { value: '/app/candidates', label: 'Candidates', icon: UserGroupIcon },
-      { value: '/app/templates', label: 'Templates & Bank', icon: Layers01Icon },
+      { value: '/app/templates', label: 'Templates and questions', icon: Layers01Icon },
     ],
   },
   {
-    label: 'Usage & Workspace',
+    label: 'Workspace',
     children: [
       { value: '/app/billing', label: 'Billing & Credits', icon: CreditCardIcon },
+      { value: '/app/profile', label: 'My profile', icon: UserGroupIcon },
       { value: '/app/settings', label: 'Team & Settings', icon: Settings02Icon },
     ],
   },
-];
+] satisfies BranchedMenuGroup[];
 
 function resolveActiveWorkspaceRoute(pathname: string): string {
   if (pathname === '/app') return '/app';
@@ -51,16 +52,19 @@ function resolveActiveWorkspaceRoute(pathname: string): string {
     '/app/templates',
     '/app/billing',
     '/app/settings',
+    '/app/profile',
   ];
   return candidateRoutes.find((r) => pathname.startsWith(r)) || '/app';
 }
 
 const SIDEBAR_STORAGE_KEY = 'r1_workspace_sidebar_open';
 
-export function RecruiterShell({ title, subtitle, actions, children }: RecruiterShellProps) {
+export function RecruiterShell({ title, actions, children }: RecruiterShellProps) {
   const { isAuthenticated, loading, user, org, signOut } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const location = useLocation();
+  const activeRoute = resolveActiveWorkspaceRoute(location.pathname);
+  const activeItem = WORKSPACE_NAV_GROUPS.flatMap(group => group.children).find(item => item.value === activeRoute);
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
@@ -168,7 +172,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
           className="mt-5"
           items={WORKSPACE_NAV_GROUPS}
           defaultOpen={[0, 1]}
-          activeValue={resolveActiveWorkspaceRoute(location.pathname)}
+          activeValue={activeRoute}
           onSelect={(value) => {
             setMobileOpen(false);
             navigate(value);
@@ -191,12 +195,12 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
       </div>
 
       <div className="space-y-2 border-t border-[var(--border)] pt-4">
-        <div className="px-2">
+        <Link to="/app/profile" className="block px-2" aria-label="Open my profile">
           <p className="truncate text-[13px] font-semibold text-[var(--text)]">
             {displayUserName}
           </p>
           <p className="truncate font-mono text-[11px] text-[var(--muted)]">{user?.email}</p>
-        </div>
+        </Link>
 
         <div className="flex items-center gap-2">
           <button
@@ -258,13 +262,11 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
                   <span>Workspace</span>
                 </button>
               )}
-              <div className="min-w-0">
+              <div className="flex min-w-0 items-center gap-3">
+                {activeItem && <span className="r1-route-icon"><HugeiconsIcon icon={activeItem.icon} size={22} aria-hidden="true" /></span>}
                 <h1 className="font-display text-[28px] leading-[1.1] text-[var(--text)] sm:text-[32px]">
                   {title}
                 </h1>
-                {subtitle && (
-                  <p className="mt-1 max-w-[64ch] text-[14px] text-[var(--muted)]">{subtitle}</p>
-                )}
               </div>
             </div>
 
@@ -289,19 +291,9 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
                 )}
               </button>
               {actions}
-              <Link
-                to="/app/settings"
-                title={user?.email || 'Account settings'}
-                className="hidden sm:inline-flex h-[38px] max-w-[180px] items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px] font-medium text-[var(--text)] no-underline transition-colors hover:border-[var(--border-strong)]"
-              >
-                <span
-                  className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: 'var(--status-green-text)' }}
-                  aria-hidden="true"
-                />
-                <span className="min-w-0 truncate">
-                  {displayUserName}
-                </span>
+              <Link to="/app/profile" className="r1-profile-link r1-btn-secondary" aria-label={`My profile, ${displayUserName}`}>
+                <span className="r1-profile-initial" aria-hidden="true">{displayUserName.slice(0,1).toUpperCase()}</span>
+                My profile
               </Link>
             </div>
           </div>

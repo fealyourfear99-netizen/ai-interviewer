@@ -24,7 +24,6 @@ import { ShareJobModal } from '@/components/app/ShareJobModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import SwipeRow from '@/components/reactbits/SwipeRow';
-import { ROLE_CATEGORIES } from '@/data/roleCatalog';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 import type { EnrichedInterviewRow, JobRecord } from '@/types/app';
@@ -63,7 +62,6 @@ export function OverviewPage() {
 
   // Quick interactive modals
   const [wizardOpen, setWizardOpen] = useState(false);
-  const [wizardPreset, setWizardPreset] = useState<{ title: string; category: string } | null>(null);
   const [shareJob, setShareJob] = useState<JobRecord | null>(null);
   const [activeDossier, setActiveDossier] = useState<LoadedDossierPayload | null>(null);
   const [sampleBusy, setSampleBusy] = useState(false);
@@ -229,7 +227,7 @@ export function OverviewPage() {
       }
     >
       <HiringWorkshop jobs={jobs} loading={loading} error={rolesError} onRetry={loadOverview}
-        onInvite={setShareJob} onCreate={() => { setWizardPreset(null); setWizardOpen(true); }} />
+        onInvite={setShareJob} onCreate={() => setWizardOpen(true)} />
       {notice && (
         <div
           className="mb-5 rounded-[8px] px-4 py-2.5 font-mono text-[12px]"
@@ -304,7 +302,7 @@ export function OverviewPage() {
                   {completedCount}
                 </p>
                 <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                  Of {responses.length} invited · Avg {avgScore !== null ? `${avgScore}/100` : '—'}
+                  {responses.length} responses · Avg {avgScore !== null ? `${avgScore}/100` : '—'}
                 </p>
               </div>
             ),
@@ -335,7 +333,7 @@ export function OverviewPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-sans text-[15px] font-semibold text-[var(--text)]">
-              Hiring Pipeline Funnel
+              Candidate outcomes
             </h2>
             <p className="mt-0.5 font-mono text-[11px] text-[var(--muted)]">
               {selectedCount} Selected · {borderlineCount} Borderline · {rejectedCount} Rejected ·{' '}
@@ -350,11 +348,11 @@ export function OverviewPage() {
               className="r1-btn-secondary h-[34px] px-3 text-[12px] disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" />
-              Export All Rounds CSV
+              Export CSV
             </button>
             <Link to="/app/candidates" className="r1-btn-secondary h-[34px] px-3 text-[12px] no-underline">
               <Users className="h-3.5 w-3.5" />
-              Full Roster
+              View candidates
             </Link>
           </div>
         </div>
@@ -597,43 +595,8 @@ export function OverviewPage() {
         </div>
       )}
 
-      {/* Quick Launch Role Library */}
-      <MagicBentoPanel as="section" className="mt-6" bodyClassName="p-5" radius={12}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-              Instant Role Library (11 Categories · 100+ Roles)
-            </h2>
-            <p className="mt-0.5 text-[13px] text-[var(--muted)]">
-              Click any role to launch the pre-configured interview wizard with skills and rubric.
-            </p>
-          </div>
-          <Link to="/app/interviews" className="font-mono text-[12px] text-[var(--accent)] no-underline">
-            Browse all roles
-          </Link>
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {ROLE_CATEGORIES.slice(0, 6).flatMap((grp) =>
-            grp.roles.slice(0, 3).map((role) => (
-              <button
-                key={role}
-                type="button"
-                onClick={() => {
-                  setWizardPreset({ title: role, category: grp.category });
-                  setWizardOpen(true);
-                }}
-                className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 font-mono text-[11px] text-[var(--text)] hover:border-[var(--accent)]"
-              >
-                + {role}
-              </button>
-            )),
-          )}
-        </div>
-      </MagicBentoPanel>
-
       <RoleWizardModal
         open={wizardOpen}
-        initialPreset={wizardPreset}
         onClose={() => setWizardOpen(false)}
         onSaved={(savedJob) => {
           loadOverview();

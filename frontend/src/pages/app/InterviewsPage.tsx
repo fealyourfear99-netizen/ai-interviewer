@@ -162,7 +162,6 @@ export function InterviewsPage() {
   return (
     <RecruiterShell
       title="Role interviews"
-      subtitle="Create an interview, preview its questions, and invite candidates."
       actions={
         <div className="flex flex-wrap gap-2">
           <button
@@ -206,7 +205,7 @@ export function InterviewsPage() {
               { id: 'all', label: `All (${jobs.length})` },
               {
                 id: 'blueprints',
-                label: `Blueprints (${jobs.filter((j) => (j.total_candidates ?? 0) === 0).length})`,
+                label: `No candidates (${jobs.filter((j) => (j.total_candidates ?? 0) === 0).length})`,
               },
               {
                 id: 'active',

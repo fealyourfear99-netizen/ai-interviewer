@@ -789,7 +789,11 @@ billingRouter.get('/balance', requireAuth, (req, res) => {
       subscriptionPlan = getEffectiveSubscriptionPlans({ includeInactive: true }).find(p => p.id === org.subscription_plan_id) || null;
     }
 
+    const { creditsUsed } = db.prepare(
+      "SELECT COUNT(*) AS creditsUsed FROM usage_events WHERE org_id = ? AND kind = 'interview_completed' AND id = 'completion_' || interview_id"
+    ).get(orgId);
     res.json({
+      creditsUsed,
       creditsRemaining: org.included_interviews,
       plan: org.plan,
       subscriptionExpiresAt: org.subscription_expires_at,

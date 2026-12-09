@@ -205,7 +205,6 @@ export function BillingPage() {
   return (
     <RecruiterShell
       title="Usage and billing"
-      subtitle="Check your balance, review invoices, and add interview credits."
       actions={
         methods?.stripeConfigured ? (
           <button type="button" onClick={openPortal} className="r1-btn-secondary h-[38px] text-[13px]">
@@ -346,8 +345,8 @@ export function BillingPage() {
           ariaLabel="Billing sections"
           activeValue={tab}
           items={[
-            { value: 'ppu', label: 'Pay Per Interview (From $0.50)' },
-            { value: 'sub', label: 'Subscription Packages' },
+            { value: 'ppu', label: 'Interview credits' },
+            { value: 'sub', label: 'Subscriptions' },
             { value: 'history', label: `Orders & Invoices (${orders.length})` },
           ]}
           onValueChange={(nextTab) => setTab(nextTab as typeof tab)}
@@ -742,7 +741,7 @@ export function BillingPage() {
           {events.length > 0 && (
             <MagicBentoPanel bodyClassName="p-5" radius={12}>
               <h3 className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                Recent Billing Ledger Events
+                Recent payments
               </h3>
               <div className="mt-2.5 divide-y divide-[var(--border)] font-mono text-[12px]">
                 {events.slice(0, 12).map((ev) => (

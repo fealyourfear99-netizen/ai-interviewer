@@ -420,7 +420,6 @@ export function InterviewResultsPage() {
   return (
     <RecruiterShell
       title={reportTitle || (job ? `${job.title} — Merit Ranking` : 'Merit Ranking')}
-      subtitle="Compare scores and transcript evidence before recording a hiring decision."
       actions={
         <div className="flex flex-wrap gap-2">
           <Link to={`/app/interviews/${id}`} className="r1-btn-secondary h-[38px] text-[12px] no-underline">
@@ -671,7 +670,7 @@ export function InterviewResultsPage() {
                 checked={showFields.proctor}
                 onChange={(e) => setShowFields((p) => ({ ...p, proctor: e.target.checked }))}
               />
-              Proctoring Telemetry
+              Interview activity
             </label>
           </div>
         </MagicBentoPanel>

@@ -176,7 +176,6 @@ export function CandidatesPage() {
   return (
     <RecruiterShell
       title="Candidate roster"
-      subtitle="Compare candidates across roles and open the evidence behind each score."
       actions={
         <div className="flex flex-wrap gap-2">
           <button
@@ -230,8 +229,8 @@ export function CandidatesPage() {
             ariaLabel="Candidates view mode"
             activeValue={subtab}
             items={[
-              { value: 'roster', label: `Candidate Roster (${rows.length})` },
-              { value: 'rounds', label: `Assessment Rounds (${jobs.length})` },
+              { value: 'roster', label: `Candidates (${rows.length})` },
+              { value: 'rounds', label: `Interview rounds (${jobs.length})` },
             ]}
             onValueChange={(nextSubtab) => setSubtab(nextSubtab as typeof subtab)}
           />

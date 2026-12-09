@@ -355,7 +355,6 @@ export function SettingsPage() {
   return (
     <RecruiterShell
       title="Workspace settings"
-      subtitle="Manage your team, provider keys, integrations, and coding problems."
     >
       {error && (
         <div
@@ -405,7 +404,7 @@ export function SettingsPage() {
           },
           {
             id: 'set-team',
-            label: 'RBAC Roster',
+            label: 'Team members',
             title: `${members.length} Active Member${members.length === 1 ? '' : 's'}`,
             description: `${invites.length} pending invite${invites.length === 1 ? '' : 's'} · Role: ${currentUserRole}`,
           },

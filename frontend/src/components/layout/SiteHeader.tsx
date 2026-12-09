@@ -1,7 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, Moon, Sun, X } from 'lucide-react';
-import GlitchText from '@/components/reactbits/GlitchText';
 import { Brand } from '@/components/layout/Brand';
 import PillNav from '@/components/reactbits/PillNav';
 import { useTheme } from '@/hooks/useTheme';
@@ -21,7 +20,7 @@ const NAV_LINKS = [
 
 export function SiteHeader(_props: SiteHeaderProps) {
   const { isDark, toggleTheme } = useTheme();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -100,24 +99,7 @@ export function SiteHeader(_props: SiteHeaderProps) {
           </button>
 
           {isAuthenticated ? (
-            <Link to="/app" className="r1-header-account-link r1-btn-primary text-[14px] no-underline">
-              <span className="inline-flex items-baseline">
-                Workspace (
-                <GlitchText
-                  inline
-                  mode="rgb"
-                  speed={0.45}
-                  intensity={0.35}
-                  offset={2}
-                  pauseBetween={2.8}
-                  shadowColors={['#FEF08A', '#7DD3FC']}
-                  className="font-sans text-[14px] font-semibold leading-none"
-                >
-                  {(user?.fullName || user?.full_name || user?.email || 'App').split(' ')[0]}
-                </GlitchText>
-                )
-              </span>
-            </Link>
+            <><Link to="/app/profile" className="r1-btn-secondary">My profile</Link><Link to="/app" className="r1-btn-primary">Workspace</Link></>
           ) : (
             <Link
               to="/signin"
@@ -159,13 +141,13 @@ export function SiteHeader(_props: SiteHeaderProps) {
             ))}
             <div className="mt-2 flex flex-col gap-2 border-t border-[var(--border)] pt-3">
               {isAuthenticated ? (
-                <Link
+                <><Link to="/app/profile" onClick={() => setMobileOpen(false)} className="r1-btn-secondary">My profile</Link><Link
                   to="/app"
                   onClick={() => setMobileOpen(false)}
                   className="r1-btn-primary w-full no-underline"
                 >
                   Open workspace
-                </Link>
+                </Link></>
               ) : (
                 <>
                   <Link

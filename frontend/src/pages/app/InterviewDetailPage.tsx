@@ -337,7 +337,6 @@ export function InterviewDetailPage() {
   return (
     <RecruiterShell
       title={job?.title || 'Configure Interview'}
-      subtitle="Set the evaluation criteria, check the questions, and send invitations."
       actions={
         <div className="flex flex-wrap gap-2">
           <Link to="/app/interviews" className="r1-btn-secondary h-[38px] text-[13px] no-underline">
@@ -451,7 +450,7 @@ export function InterviewDetailPage() {
             radius={12}
           >
             <h2 className="font-sans text-[17px] font-semibold text-[var(--text)]">
-              Role Blueprint, Rules, Compiler &amp; Cutoffs
+              Role settings and scoring rules
             </h2>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

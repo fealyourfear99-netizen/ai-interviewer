@@ -1,27 +1,9 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Analytics01Icon,
-  BookOpen01Icon,
-  Briefcase01Icon,
-  CodeIcon,
-  CpuIcon,
-  Database01Icon,
-  Delete02Icon,
-  FolderLibraryIcon,
-  GraduationCapIcon,
-  Invoice01Icon,
-  Layers01Icon,
-  Megaphone01Icon,
-  PaintBoardIcon,
-  Rocket01Icon,
-  ShieldCheckIcon,
-  UserGroupIcon,
-} from '@hugeicons/core-free-icons';
-import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
-import { BookmarkPlus, CloudDownload, Code2, Plus, Search, Trash2 } from 'lucide-react';
+import { Delete02Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { BookmarkPlus, CloudDownload, Code2, Search, Trash2 } from 'lucide-react';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
-import BranchedMenu, { type BranchedMenuGroup } from '@/components/reactbits/BranchedMenu';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import PillNav from '@/components/reactbits/PillNav';
 import SwipeRow from '@/components/reactbits/SwipeRow';
@@ -29,20 +11,6 @@ import { getDefaultsForRole, ROLE_CATEGORIES } from '@/data/roleCatalog';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 import type { LeetCodeSummary, OrgCustomProblem } from '@/types/app';
-
-const CATEGORY_ICON_MAP: Record<string, IconSvgElement> = {
-  'Software & Tech': CodeIcon,
-  'Data, AI & Analytics': Analytics01Icon,
-  'Security & Networking': ShieldCheckIcon,
-  'Design & Creative': PaintBoardIcon,
-  'Marketing & Content': Megaphone01Icon,
-  'Sales & Business': Briefcase01Icon,
-  'HR & Management': UserGroupIcon,
-  'Finance & Legal': Invoice01Icon,
-  'Operations & Core Engineering': CpuIcon,
-  'Education, Healthcare & Others': GraduationCapIcon,
-  'Non-job Interviews': Rocket01Icon,
-};
 
 interface TopicItem {
   name: string;
@@ -222,91 +190,14 @@ export function TemplatesPage() {
 
   const qLower = search.trim().toLowerCase();
 
-  const totalRoleCount = useMemo(
-    () => ROLE_CATEGORIES.reduce((sum, grp) => sum + grp.roles.length, 0),
-    [],
-  );
-
-  const libraryMenuItems = useMemo<BranchedMenuGroup[]>(
-    () => [
-      {
-        label: 'Role Blueprints',
-        badge: totalRoleCount,
-        children: [
-          {
-            value: 'roles::ALL',
-            label: 'All 11 Industries',
-            icon: Layers01Icon,
-            badge: totalRoleCount,
-          },
-          ...ROLE_CATEGORIES.map((grp) => ({
-            value: `roles::${grp.category}`,
-            label: grp.category,
-            icon: CATEGORY_ICON_MAP[grp.category] || Layers01Icon,
-            badge: grp.roles.length,
-          })),
-        ],
-      },
-      {
-        label: 'Question & Code Banks',
-        children: [
-          {
-            value: 'tab::bank',
-            label: 'Domain Catalog',
-            icon: BookOpen01Icon,
-            badge: catalog.length,
-          },
-          {
-            value: 'tab::coding',
-            label: 'LeetCode Exercises',
-            icon: CodeIcon,
-            badge: codingProblems.length,
-          },
-          {
-            value: 'tab::custom',
-            label: 'Org Questions',
-            icon: FolderLibraryIcon,
-            badge: customQs.length,
-          },
-          {
-            value: 'tab::org_coding',
-            label: 'Org Coding / SQL',
-            icon: Database01Icon,
-            badge: orgProblems.length,
-          },
-        ],
-      },
-    ],
-    [totalRoleCount, catalog.length, codingProblems.length, customQs.length, orgProblems.length],
-  );
-
-  const activeTreeValue =
-    tab === 'roles'
-      ? roleCategoryFilter
-        ? `roles::${roleCategoryFilter}`
-        : 'roles::ALL'
-      : `tab::${tab}`;
-
-  const handleTreeSelect = (value: string) => {
-    if (value === 'roles::ALL') {
-      setTab('roles');
-      setRoleCategoryFilter('');
-      return;
-    }
-    if (value.startsWith('roles::')) {
-      setTab('roles');
-      setRoleCategoryFilter(value.slice('roles::'.length));
-      return;
-    }
-    if (value.startsWith('tab::')) {
-      setTab(value.slice('tab::'.length) as typeof tab);
-    }
-  };
+  const [visibleRoles, setVisibleRoles] = useState(8);
+  const matches = ROLE_CATEGORIES.filter(group => !roleCategoryFilter || group.category === roleCategoryFilter)
+    .flatMap(group => group.roles.map(role => ({ role, category: group.category })))
+    .filter(item => (item.role + ' ' + item.category).toLowerCase().includes(qLower));
 
   return (
     <RecruiterShell
       title="Templates and questions"
-      subtitle="Choose a role template or build your own question bank."
       actions={
         <button
           type="button"
@@ -315,7 +206,7 @@ export function TemplatesPage() {
           className="r1-btn-secondary h-[38px] px-3 text-[12px]"
         >
           <CloudDownload className="h-3.5 w-3.5 text-[var(--accent)]" />
-          {syncingLc ? 'Syncing...' : 'Sync 4,000+ Coding Catalog'}
+          {syncingLc ? 'Syncing...' : 'Sync coding exercises'}
         </button>
       }
     >
@@ -344,7 +235,7 @@ export function TemplatesPage() {
             ariaLabel="Template library sections"
             activeValue={tab}
             items={[
-              { value: 'roles', label: '100+ Roles' },
+              { value: 'roles', label: 'Role templates' },
               { value: 'bank', label: `Catalog (${catalog.length})` },
               { value: 'coding', label: `Coding (${codingProblems.length})` },
               { value: 'custom', label: `Org Questions (${customQs.length})` },
@@ -360,125 +251,38 @@ export function TemplatesPage() {
             type="search"
             value={search}
             onChange={(e) => {
+              setVisibleRoles(8);
               setSearch(e.target.value);
               if (tab === 'coding') loadLeetCode(e.target.value, selectedTopic);
             }}
-            placeholder="Filter library..."
+            aria-label="Search the selected library"
+            placeholder={tab === 'roles' ? 'Search roles or industries' : 'Search this library'}
             className="h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] pr-3 pl-9 text-[13px]"
           />
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[276px_minmax(0,1fr)]">
-        <MagicBentoPanel
-          as="aside"
-          className="lg:sticky lg:top-[84px] lg:self-start"
-          bodyClassName="p-4"
-          radius={12}
-        >
-          <p className="mb-2.5 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
-            Library Explorer
-          </p>
-          <BranchedMenu
-            aria-label="Template library categories"
-            items={libraryMenuItems}
-            defaultOpen={[0, 1]}
-            activeValue={activeTreeValue}
-            onSelect={handleTreeSelect}
-            color="var(--text)"
-            mutedColor="var(--muted)"
-            accentColor="var(--accent)"
-            activeBg="var(--accent-tint)"
-            lineColor="var(--border-strong)"
-            width="100%"
-            rowHeight={34}
-            indent={36}
-            trunk={13}
-            radius={9}
-            lineWidth={1.5}
-            fontSize={13}
-            drawDuration={400}
-            foldDuration={300}
-          />
-        </MagicBentoPanel>
-
+      <div className="mt-5">
         <div className="min-w-0">
-          {tab === 'roles' && (
-            <div className="space-y-4">
-              {roleCategoryFilter && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5">
-                  <span className="font-mono text-[12px] text-[var(--text)]">
-                    Category: <strong className="text-[var(--accent)]">{roleCategoryFilter}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setRoleCategoryFilter('')}
-                    className="r1-btn-secondary h-[28px] px-2.5 text-[11px]"
-                  >
-                    Show all 11 industries
-                  </button>
-                </div>
-              )}
-
-              <MagicBento
-                columns={3}
-                minCellWidth={240}
-                rowHeight={220}
-                autoHeight
-                interactive
-                enableTilt={false}
-                intro={false}
-                textAutoHide={false}
-                gap={14}
-                radius={14}
-                items={ROLE_CATEGORIES.filter(
-                  (grp) => !roleCategoryFilter || grp.category === roleCategoryFilter,
-                )
-                  .flatMap((grp) => grp.roles.map((role) => ({ role, category: grp.category })))
-                  .filter(
-                    (item) =>
-                      !qLower ||
-                      item.role.toLowerCase().includes(qLower) ||
-                      item.category.toLowerCase().includes(qLower),
-                  )
-                  .slice(0, 36)
-                  .map((item) => {
-                    const defaults = getDefaultsForRole(item.role, item.category);
-                    return {
-                      id: `${item.category}-${item.role}`,
-                      title: item.role,
-                      content: (
-                        <div className="flex h-full flex-col justify-between">
-                          <div>
-                            <span className="font-mono text-[10px] uppercase text-[var(--accent)]">
-                              {item.category}
-                            </span>
-                            <h2 className="mt-1 font-sans text-[16px] font-semibold text-[var(--text)]">
-                              {item.role}
-                            </h2>
-                            <p className="mt-2 line-clamp-2 text-[13px] text-[var(--muted)]">
-                              {defaults.jd}
-                            </p>
-                            <p className="mt-2 font-mono text-[11px] text-[var(--text)]">
-                              {defaults.skills}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            disabled={cloningTitle === item.role}
-                            onClick={() => cloneRoleTemplate(item.role, item.category)}
-                            className="mt-4 r1-btn-primary h-[36px] w-full text-[12px]"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                            {cloningTitle === item.role ? 'Launching...' : 'Use Role Blueprint'}
-                          </button>
-                        </div>
-                      ),
-                    };
-                  })}
-              />
-        </div>
-      )}
+          {tab === 'roles' && <section aria-label="Role templates">
+            <div className="r1-template-filter">
+              <label>Industry <select value={roleCategoryFilter} onChange={e => { setRoleCategoryFilter(e.target.value); setVisibleRoles(8); }}>
+                <option value="">All industries</option>
+                {ROLE_CATEGORIES.map(group => <option key={group.category}>{group.category}</option>)}
+              </select></label>
+              <span role="status">{matches.length} matching templates</span>
+            </div>
+            <MagicBentoPanel bodyClassName="r1-template-list">
+              {matches.slice(0,visibleRoles).map(({ role, category }) => <article key={category + role}>
+                <div><span>{category}</span><h2>{role}</h2><p>{getDefaultsForRole(role,category).skills}</p></div>
+                <button type="button" className="r1-btn-secondary" disabled={!!cloningTitle} onClick={() => cloneRoleTemplate(role,category)}>
+                  {cloningTitle === role ? 'Creating…' : 'Use template'}
+                </button>
+              </article>)}
+              {!matches.length && <p>No matching roles. Try another industry or search term.</p>}
+            </MagicBentoPanel>
+            {matches.length > visibleRoles && <button className="r1-btn-secondary mt-4" onClick={() => setVisibleRoles(n => n+8)}>Show more templates</button>}
+          </section>}
 
       {tab === 'bank' && (
         <MagicBento
