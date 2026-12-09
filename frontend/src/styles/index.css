@@ -357,3 +357,64 @@ h1, h2 { font-weight: 500; }
   color: var(--accent);
   background: var(--accent-tint);
 }
+
+.r1-workflow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 1.75rem;
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+}
+.r1-workflow-step { padding: clamp(1rem, 3vw, 2rem); display: grid; gap: .8rem; }
+.r1-workflow-step > svg, .r1-workflow-row svg { color: var(--accent); }
+.r1-workflow-step strong { font-size: clamp(1rem, 2vw, 1.4rem); line-height: 1.15; }
+.r1-workflow-preview {
+  display: grid;
+  align-content: center;
+  gap: .6rem;
+  min-height: 6rem;
+  padding: 1rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+  font-size: .84rem;
+}
+.r1-workflow-row { display: flex; align-items: center; gap: .6rem; }
+.r1-mini-bars { display: grid; gap: .32rem; }
+.r1-mini-bars i { background: var(--accent); height: .3rem; border-radius: 1rem; width: 84%; }
+.r1-mini-bars i:nth-child(2) { width: 67%; opacity: .78; }
+.r1-mini-bars i:last-child { width: 73%; }
+.r1-workflow-compact { gap: .4rem; }
+.r1-workflow-compact .r1-workflow-step { padding: .8rem .6rem; }
+.r1-workflow-compact strong { font: inherit; font-size: .8rem; }
+@media (max-width: 680px) {
+  .r1-workflow:not(.r1-workflow-compact) { grid-template-columns: 1fr; }
+  .r1-workflow:not(.r1-workflow-compact) .r1-workflow-step { grid-template-columns: auto 1fr; align-items: center; }
+  .r1-workflow-preview { grid-column: 1 / -1; }
+}
+
+#how-it-works .r1-workflow {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding-inline-start: 1rem;
+  border-inline-start: 1px solid var(--border);
+}
+#how-it-works .r1-workflow > li { position: relative; }
+#how-it-works .r1-workflow > li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(-1rem - 4px);
+  top: 2rem;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+@media (min-width: 681px) {
+  #how-it-works .r1-workflow-step {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: center;
+    padding: 1rem;
+  }
+}

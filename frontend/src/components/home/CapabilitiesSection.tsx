@@ -48,7 +48,6 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
     icon: <HugeiconsIcon icon={UserGroupIcon} size={14} strokeWidth={1.9} />,
     visual: 'collaboration',
     colSpan: 2,
-    rowSpan: 2,
     visualOptions: {
       docTitle: 'Scorecard · Priya Nair',
       cursors: ['Sarah (HR)', 'Raj (Lead)'],
@@ -63,7 +62,6 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
     icon: <HugeiconsIcon icon={Mic01Icon} size={14} strokeWidth={1.9} />,
     visual: 'automation',
     colSpan: 2,
-    rowSpan: 2,
     visualOptions: {
       triggerTitle: 'Invite link shared',
       triggerMeta: 'Role templates',
@@ -88,7 +86,7 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
     id: 'trust-checks',
     label: 'Honest Screening',
     title: 'Built-in trust checks',
-    description: 'Gently flags tab switches and unusual activity without invasive setup.',
+    description: 'Monitors tab switches and activity without invasive software.',
     icon: <HugeiconsIcon icon={ShieldCheckIcon} size={14} strokeWidth={1.9} />,
     visual: 'security',
     visualOptions: {
@@ -134,7 +132,8 @@ export function CapabilitiesSection() {
         <RevealBlock className="mt-10" delayIndex={1}>
           <MagicBento
             items={HIRING_BENTO_ITEMS}
-            columns={4}
+            columns={2}
+            minCellWidth={280}
             rowHeight={214}
             gap={14}
             radius={14}

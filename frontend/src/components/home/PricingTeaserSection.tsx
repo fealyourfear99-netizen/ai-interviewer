@@ -57,10 +57,10 @@ const PLANS: PlanTier[] = [
     price: '$149',
     unit: '/ month',
     summary: 'For busy recruiting teams needing a branded careers page and extra minutes.',
-    ctaLabel: 'See volume pricing',
+    ctaLabel: 'Choose High Volume',
     features: [
       '800 interview minutes every month',
-      'Public company careers job board',
+      'Branded company careers page',
       'Unlimited team reviewers & notes',
       'Priority email & onboarding help',
     ],
@@ -164,7 +164,7 @@ export function PricingTeaserSection({ onActionPreview }: PricingTeaserSectionPr
                       <button
                         type="button"
                         onClick={() => onActionPreview(plan.ctaLabel)}
-                        className="r1-btn-secondary w-full"
+                        className={plan.id === 'starter' ? 'r1-btn-primary w-full' : 'r1-btn-secondary w-full'}
                       >
                         {plan.ctaLabel}
                       </button>
