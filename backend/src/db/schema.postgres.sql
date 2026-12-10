@@ -304,6 +304,8 @@ CREATE TABLE IF NOT EXISTS admin_invites (
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE admin_invites ENABLE ROW LEVEL SECURITY;
+
 -- 16. Admin OTPs (Email 2FA Verification Codes)
 CREATE TABLE IF NOT EXISTS admin_otps (
   id VARCHAR(64) PRIMARY KEY,

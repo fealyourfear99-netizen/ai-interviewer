@@ -1,4 +1,5 @@
 import assert from 'assert';
+import { createInvitation, validInvitation } from '../backend/src/admin/adminInvitations.js';
 import { db, initDatabase } from '../backend/src/db/database.js';
 import { generateAndSendAdminOtp, verifyAdminOtp } from '../backend/src/services/adminOtpService.js';
 import { logActivity, getActivities } from '../backend/src/services/activityService.js';
@@ -57,10 +58,17 @@ try {
     const password = 'StrongPassword123!';
     createdEmails.push(email);
 
+    const post = (route, data) => fetch(baseUrl + '/api/admin/' + route, {method: 'POST', headers: {'Content-Type':'application/json'}, body:JSON.stringify(data)});
+    assert.equal((await post('invites', {email})).status, 401);
+    assert.equal((await post('auth/register-request', {fullName,email,password})).status, 403);
+    assert.equal((await post('auth/register-verify', {fullName,email,password,otp:'123456'})).status, 403);
+    const inviteToken = i === 1 ? await createInvitation(email, 'fixture-owner') :
+      (await (await fetch(baseUrl + '/api/admin/invites', {method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+registeredAdmins[0].token},body:JSON.stringify({email})})).json()).inviteToken;
+    assert.equal(await validInvitation(inviteToken, 'other@example.test'),false);
     const reqRes = await fetch(`${baseUrl}/api/admin/auth/register-request`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fullName, email, password })
+      body: JSON.stringify({ fullName, email, password, inviteToken })
     });
     assert.strictEqual(reqRes.status, 200, `Signup request #${i} must succeed without 3-seat cap`);
 
@@ -70,9 +78,10 @@ try {
     const verRes = await fetch(`${baseUrl}/api/admin/auth/register-verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fullName, email, password, otp: regOtp.otp_code })
+      body: JSON.stringify({ fullName, email, password, inviteToken, otpToken:(await reqRes.json()).otpToken, otp: regOtp.otp_code })
     });
     assert.strictEqual(verRes.status, 200, `Signup verify #${i} must succeed`);
+    assert.equal(await validInvitation(inviteToken,email),false);
     const verData = await verRes.json();
     assert(verData.token, 'JWT token must be issued');
     assert(verData.adminUid && verData.adminUid.startsWith('ADM-'), `Readable Unique ID must be generated (got ${verData.adminUid})`);
@@ -224,6 +233,7 @@ try {
     db.prepare('DELETE FROM platform_activities WHERE actor_id = ? OR entity_id = ?').run(id, id);
   }
   for (const email of createdEmails) {
+    db.prepare('DELETE FROM admin_invites WHERE label = ?').run(email);
     db.prepare('DELETE FROM admin_otps WHERE email = ?').run(email);
     db.prepare('DELETE FROM platform_activities WHERE actor_email = ?').run(email);
   }

@@ -464,6 +464,7 @@ export async function sendAdminSecurityEmail(email, otpCode, purposeTitle, admin
   `.trim();
 
   return await sendPlatformEmail({
+    recipientOnly: true,
     to: cleanEmail,
     subject: `[Admin Security OTP] ${otpCode} — ${purposeTitle}`,
     html

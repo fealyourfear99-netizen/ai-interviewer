@@ -1,12 +1,14 @@
+import { createInvitation, validInvitation, registerInvitedAdmin } from './adminInvitations.js';
 import express from 'express';
 import crypto from 'crypto';
 import os from 'os';
-import { db } from '../db/database.js';
+import { db, isPostgresConfigured, pgQueryOne } from '../db/database.js';
 import {
   hashPassword,
   comparePassword,
   signToken,
   verifyToken,
+  verifyStatelessOtpChallenge,
   createSignedAdminProfileReceipt,
   verifySignedAdminProfileReceipt
 } from '../auth/auth.js';
@@ -92,7 +94,17 @@ function resetRateLimit(key) {
 }
 
 function canUseOtpFallback() {
-  return !getSmtpConfig().isConfigured || process.env.ALLOW_DEV_OTP === 'true';
+  return process.env.NODE_ENV !== 'production' && !process.env.VERCEL && process.env.ALLOW_DEV_OTP === 'true';
+}
+
+async function loadDurableAdmin(email, uid) {
+  if (!isPostgresConfigured()) return null;
+  const row = await pgQueryOne("SELECT * FROM users WHERE role = 'superadmin' AND (email = $1 OR admin_uid = $2)", [email || null, uid || null]);
+  if (!row || ['suspended','rejected'].includes(row.approval_status)) return null;
+  const local = rehydrateAdminFromClaims(row);
+  if (!local || local.conflictNonAdmin) return null;
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(row.password_hash, local.id);
+  return row;
 }
 
 function rehydrateAdminFromClaims(claims) {
@@ -152,7 +164,7 @@ export function requireAdmin(req, res, next) {
     if (!decoded) {
       return res.status(401).json({ error: 'Admin session expired or invalid. Please log in again.' });
     }
-    if (decoded.role !== 'superadmin') {
+    if (decoded.type || decoded.role !== 'superadmin') {
       return res.status(403).json({ error: 'Access denied: Super Administrator privileges required' });
     }
 
@@ -215,7 +227,8 @@ adminRouter.get('/auth/status', (req, res) => {
       unlimited: true,
       maxSeats: null,
       registeredAdmins: adminCount,
-      canRegister: true
+      canRegister: false,
+      invitationRequired: true
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -224,7 +237,7 @@ adminRouter.get('/auth/status', (req, res) => {
 
 /**
  * Step 1: Admin Registration Request
- * Accepts Name, Email, and Password (no invite code or seat limit). Dispatches 6-digit Email OTP.
+ * Requires an active email-bound invitation. Dispatches 6-digit Email OTP.
  */
 adminRouter.post('/auth/register-request', async (req, res) => {
   const ipKey = `reg_${req.ip}`;
@@ -250,6 +263,9 @@ adminRouter.post('/auth/register-request', async (req, res) => {
       return res.status(400).json({ error: 'Password must be at least 8 characters long.' });
     }
 
+    if (!await validInvitation(req.body.inviteToken, cleanEmail)) {
+      return res.status(403).json({ error: 'A valid admin invitation for this email is required.' });
+    }
     const existing = db.prepare('SELECT id, role, full_name, admin_uid FROM users WHERE email = ?').get(cleanEmail);
     if (existing) {
       if (existing.role === 'superadmin') {
@@ -266,17 +282,8 @@ adminRouter.post('/auth/register-request', async (req, res) => {
 
     const otpResult = await generateAndSendAdminOtp(cleanEmail, 'signup_verify', cleanName);
 
-    res.json({
-      success: true,
-      message: otpResult.emailSent
-        ? `Done — mail sent to ${cleanEmail}.`
-        : `Email delivery fallback active: Enter 000000 (or check server console) to complete registration.`,
-      email: cleanEmail,
-      emailSent: otpResult.emailSent,
-      otpToken: otpResult.otpToken,
-      forwardedTo: otpResult.forwardedTo || null,
-      fallbackOtp: !otpResult.emailSent ? '000000' : undefined
-    });
+    if (!otpResult.emailSent) return res.status(503).json({error: 'Could not send verification email. Ask your administrator to check email delivery.'});
+    res.json({success: true, message: 'Check your inbox for your verification code.', otpToken: otpResult.otpToken});
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -301,13 +308,16 @@ adminRouter.post('/auth/register-verify', async (req, res) => {
       return res.status(400).json({ error: 'Name, email, password, and OTP are required.' });
     }
 
+    if (!await validInvitation(req.body.inviteToken, cleanEmail)) {
+      return res.status(403).json({ error: 'A valid admin invitation for this email is required.' });
+    }
     const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(cleanEmail);
     if (existing) {
       return res.status(400).json({ error: 'An account with this email already exists.' });
     }
 
-    const isMasterBypass = canUseOtpFallback() && (otp.trim() === '000000');
-    const verification = isMasterBypass ? { valid: true } : verifyAdminOtp(cleanEmail, otp, 'signup_verify', otpToken);
+    if (typeof password !== 'string' || password.length < 8) return res.status(400).json({error:'Use at least eight characters for your password.'});
+    const verification = verifyStatelessOtpChallenge(otpToken, cleanEmail, otp, 'signup_verify');
     if (!verification.valid) {
       recordFailure(ipKey, 10, 15 * 60 * 1000);
       await new Promise(r => setTimeout(r, 800));
@@ -321,7 +331,7 @@ adminRouter.post('/auth/register-verify', async (req, res) => {
     const adminUid = generateReadableAdminId(cleanName);
     const passHash = hashPassword(password);
 
-    db.transaction(() => {
+    await registerInvitedAdmin(req.body.inviteToken, [adminUserId, adminOrgId, cleanName, (phone || '').trim(), cleanEmail, passHash, adminUid], () => {
       db.prepare(`
         INSERT OR IGNORE INTO organizations (id, name, industry, plan, included_interviews)
         VALUES (?, 'Platform Operations & Administration', 'Platform Management', 'enterprise', 999999)
@@ -341,7 +351,7 @@ adminRouter.post('/auth/register-verify', async (req, res) => {
         passHash,
         adminUid
       );
-    })();
+    });
 
     logActivity({
       action: 'ADMIN_REGISTERED',
@@ -444,6 +454,7 @@ adminRouter.post('/auth/login-request', async (req, res) => {
     let user = db.prepare("SELECT * FROM users WHERE UPPER(admin_uid) = UPPER(?) AND role = 'superadmin'").get(cleanAdminId);
 
     // Recover verified admin on cold serverless instances using signed profile receipt when Name & ID match
+    if (!user) user = await loadDurableAdmin(null, cleanAdminId);
     if (!user && profileToken) {
       const receipt = verifySignedAdminProfileReceipt(profileToken);
       const receiptName = (receipt?.full_name || '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -475,6 +486,7 @@ adminRouter.post('/auth/login-request', async (req, res) => {
 
     const otpResult = await generateAndSendAdminOtp(user.email, 'login_verify', user.full_name);
 
+    if (!otpResult.emailSent && !canUseOtpFallback()) return res.status(503).json({error:'Could not deliver your verification code. Contact your administrator.'});
     res.json({
       success: true,
       message: otpResult.emailSent
@@ -516,6 +528,7 @@ adminRouter.post('/auth/login-verify', async (req, res) => {
 
     const idKey = `id_${cleanAdminId}_login`;
     let user = db.prepare("SELECT * FROM users WHERE UPPER(admin_uid) = UPPER(?) AND role = 'superadmin'").get(cleanAdminId);
+    if (!user) user = await loadDurableAdmin(null, cleanAdminId);
     if (!user && profileToken) {
       const receipt = verifySignedAdminProfileReceipt(profileToken);
       if (receipt && receipt.admin_uid === cleanAdminId) {
@@ -701,6 +714,7 @@ adminRouter.post('/auth/supabase-exchange', async (req, res) => {
 
     let adminUser = db.prepare(`SELECT * FROM users WHERE email = ?`).get(cleanEmail);
 
+    if (!adminUser) adminUser = await loadDurableAdmin(cleanEmail, null);
     if (adminUser && adminUser.role !== 'superadmin') {
       return res.status(403).json({
         error: `Access denied: ${cleanEmail} is registered as a recruiter, not a Superadmin.`
@@ -708,16 +722,8 @@ adminRouter.post('/auth/supabase-exchange', async (req, res) => {
     }
 
     if (!adminUser) {
-      // Allow auto-bootstrap if no superadmin exists yet (e.g., fresh DB / Vercel /tmp) or matches configured owner email
-      const superadminCount = db.prepare(`SELECT COUNT(*) as c FROM users WHERE role = 'superadmin'`).get()?.c || 0;
-      const ownerEmails = [
-        process.env.ADMIN_EMAIL,
-        process.env.SMTP_USER,
-        'fealyourfear99@gmail.com',
-        '2024kucp1145@iiitkota.ac.in'
-      ].filter(Boolean).map(e => String(e).toLowerCase().trim());
-
-      if (superadminCount > 0 && !ownerEmails.includes(cleanEmail)) {
+      // Only the explicitly configured founding owner can bootstrap through verified OAuth.
+      if (!sbUser.email_confirmed_at || cleanEmail !== process.env.ADMIN_EMAIL?.trim().toLowerCase()) {
         return res.status(403).json({
           error: `No Superadmin account found for ${cleanEmail}. Please register an Admin ID first or sign in with an authorized admin email.`
         });
@@ -2023,6 +2029,15 @@ adminRouter.get('/team', requireAdmin, (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+adminRouter.post('/invites', requireAdmin, async (req, res) => {
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({error: 'Enter a valid teammate email.'});
+  try {
+    const inviteToken = await createInvitation(email, req.admin.id);
+    res.set('Cache-Control','no-store').status(201).json({inviteToken});
+  } catch { res.status(503).json({error: 'Invitation could not be created.'}); }
 });
 
 adminRouter.get('/invites', requireAdmin, (req, res) => {

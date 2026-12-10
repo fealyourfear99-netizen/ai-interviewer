@@ -41,18 +41,6 @@ export async function generateAndSendAdminOtp(email, purpose = 'signup_verify', 
   const emailResult = await sendAdminSecurityEmail(cleanEmail, otpCode, purposeTitle, adminName);
   const smtpConfig = getSmtpConfig();
 
-  // Always log to terminal console for local development awareness
-  console.log('\n======================================================');
-  console.log(`🔐 [ADMIN SECURITY OTP] For: ${cleanEmail}`);
-  console.log(`👉 CODE: ${otpCode} (Valid for 10 minutes)`);
-  console.log(`📌 PURPOSE: ${purpose}`);
-  if (emailResult.sent) {
-    console.log(`📨 Status: Successfully delivered via SMTP to ${cleanEmail}`);
-  } else {
-    console.log(`⚠️ Status: SMTP delivery notice (${emailResult.error || 'SMTP credentials needed in Settings'}).`);
-  }
-  console.log('======================================================\n');
-
   return {
     success: true,
     email: cleanEmail,

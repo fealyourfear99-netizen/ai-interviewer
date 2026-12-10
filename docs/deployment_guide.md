@@ -52,3 +52,9 @@ Candidates open `/portal/profile` and request a private link at the email addres
 | GET or PUT /api/candidate/reviews/:id | Read or publish the recruiting organization’s candidate-facing report |
 
 Published feedback and the optional AI score are stored in `candidate_reports`. Internal reviewer notes remain separate. On serverless deployments configure the native PostgreSQL connection for durable account and interview data. The schema in `backend/src/db/schema.postgres.sql` includes the additions for existing installations.
+
+## Invite platform administrators
+
+Sign in at `/admin`, open **Invite a superadmin**, enter an unused teammate email, and share the generated link privately. The teammate must verify that mailbox by email before the link expires in 48 hours. Registration requires working SMTP or Resend delivery. Workspace team invitations grant separate permissions.
+
+On a fresh installation with Supabase OAuth, set `ADMIN_EMAIL` to the founding administrator’s email in the server environment and sign in at `/admin` with that verified identity. Use a dedicated admin email. Existing administrators can continue using their usual sign-in.

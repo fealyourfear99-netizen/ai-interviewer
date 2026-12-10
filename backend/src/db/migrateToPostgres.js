@@ -278,8 +278,8 @@ export async function runMigration(explicitUrl) {
         INSERT INTO admin_invites (id, code_hash, label, created_by, used_by, is_used, created_at)
         VALUES ($1, $2, $3, $4, $5, $6, $7)
         ON CONFLICT (id) DO UPDATE SET
-          is_used = EXCLUDED.is_used,
-          used_by = EXCLUDED.used_by
+          is_used = GREATEST(admin_invites.is_used, EXCLUDED.is_used),
+          used_by = COALESCE(admin_invites.used_by, EXCLUDED.used_by)
       `,
       mapRow: (r) => [r.id, r.code_hash, r.label, r.created_by, r.used_by, r.is_used, r.created_at]
     },
