@@ -183,7 +183,7 @@ type AuthMode = 'provider' | 'login' | 'register' | 'reset';
 const AUTH_MODE_LABELS: Record<AuthMode, string> = {
   provider: 'Sign in',
   login: 'Admin ID',
-  register: 'Accept invite',
+  register: 'Use invitation code',
   reset: 'Reset',
 };
 
@@ -563,7 +563,7 @@ export function AdminPage() {
           setAuthMode((mode) => (mode === 'provider' ? 'login' : mode));
           return;
         }
-        if (adminToken) return;
+        if (adminToken || authMode === 'register') return;
 
         const { client } = await getSupabaseBrowserClient(false, true);
         if (!client || cancelled) return;
@@ -603,7 +603,7 @@ export function AdminPage() {
       cancelled = true;
       unsubscribe?.();
     };
-  }, [adminToken, exchangeAdminSupabaseToken]);
+  }, [adminToken, authMode, exchangeAdminSupabaseToken]);
 
   const loadConsoleTab = useCallback(
     async (activeTab: AdminTab, tok: string) => {
@@ -1396,6 +1396,7 @@ export function AdminPage() {
 
             {authMode === 'register' && authStep === 'request' && (
               <form onSubmit={handleRegisterRequest} className="mt-5 space-y-4">
+                <p className="text-sm text-[var(--muted)]">Enter the code and exact email from your invitation. We’ll email you a verification code.</p>
                 <label className="block">Invitation code<input className="r1-input w-full" required type="password" autoComplete="off" value={inviteToken} onChange={e=>setInviteToken(e.target.value.trim())} /></label>
                 <div>
                   <label className="mb-1.5 block text-[13px] font-medium">Full name</label>
@@ -1617,7 +1618,7 @@ export function AdminPage() {
           }}>
             <label>Teammate email<input type="email" required disabled={creatingInvite} className="r1-input block" value={inviteEmail} onChange={e=>{setInviteEmail(e.target.value);setInviteLink('');}} /></label>
             <button className="r1-btn-secondary justify-self-start" disabled={creatingInvite}>Create invitation link</button>
-            {inviteLink && <label>Share privately with {inviteEmail}. This link expires in 48 hours.<input className="r1-input block w-full" readOnly value={inviteLink} onFocus={e=>e.target.select()} /></label>}
+            {inviteLink && <><label>Invitation code<input className="r1-input block w-full" readOnly value={new URLSearchParams(new URL(inviteLink).hash.slice(1)).get('invite') || ''} onFocus={e=>e.target.select()} /></label><label>Share privately with {inviteEmail}. This link expires in 48 hours.<input className="r1-input block w-full" readOnly value={inviteLink} onFocus={e=>e.target.select()} /></label></>}
             {inviteMessage && <p role="alert">{inviteMessage}</p>}
           </form>
         </details>
