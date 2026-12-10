@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -318,7 +318,11 @@ export function AdminPage() {
   const [supabaseConfigured, setSupabaseConfigured] = useState(false);
   const [testEmailTarget, setTestEmailTarget] = useState('');
 
+  const [verifiedToken, setVerifiedToken] = useState<string | null>(null);
+  const suppressExchange = useRef(false);
   const clearAdminSession = useCallback(() => {
+    suppressExchange.current = true;
+    setVerifiedToken(null);
     setAdminToken(null);
     setAdminUser(null);
     try {
@@ -330,10 +334,33 @@ export function AdminPage() {
     }
     // Provider sessions live in Supabase's own storage. Without this, the bootstrap
     // effect would exchange the still-valid session and sign the admin straight back in.
-    void getSupabaseBrowserClient()
-      .then(({ client }) => client?.auth.signOut())
+    void getSupabaseBrowserClient(false, true)
+      .then(({ client }) => client?.auth.signOut({ scope: 'local' }))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!adminToken) return;
+    let active = true;
+    const denied = (event: Event) => {
+      if ((event as CustomEvent).detail !== adminToken) return;
+      clearAdminSession();
+      setAuthError('Admin access was denied. Sign in with an authorized administrator account.');
+    };
+    window.addEventListener('roundone:admin-denied', denied);
+    apiFetch<{user: AdminUser}>('/api/admin/auth/me', {tokenOverride: adminToken, signal: AbortSignal.timeout(12000)})
+      .then(({user}) => {
+        if (!active) return;
+        if (user?.role !== 'superadmin') throw new Error('Invalid administrator session.');
+        setAdminUser(user);
+        setVerifiedToken(adminToken);
+      }).catch(error => {
+        if (!active) return;
+        clearAdminSession();
+        setAuthError(error instanceof Error ? error.message : 'Could not verify administrator access.');
+      });
+    return () => { active = false; window.removeEventListener('roundone:admin-denied', denied); };
+  }, [adminToken, clearAdminSession]);
 
   const persistAdminSession = useCallback(
     (token: string, user: AdminUser, profileToken?: string) => {
@@ -372,7 +399,7 @@ export function AdminPage() {
     setProviderNotice('');
     setProviderBusy(true);
     try {
-      const { client, config } = await getSupabaseBrowserClient();
+      const { client, config } = await getSupabaseBrowserClient(false, true);
       if (!client) {
         setProviderError(
           'Supabase authentication is not configured on this server. Use Admin ID sign-in below.',
@@ -402,7 +429,7 @@ export function AdminPage() {
     setProviderNotice('');
     setProviderBusy(true);
     try {
-      const { client } = await getSupabaseBrowserClient();
+      const { client } = await getSupabaseBrowserClient(false, true);
       if (!client) {
         setProviderError(
           'Supabase authentication is not configured on this server. Use Admin ID sign-in below.',
@@ -430,7 +457,7 @@ export function AdminPage() {
     setProviderNotice('');
     setProviderBusy(true);
     try {
-      const { client, config } = await getSupabaseBrowserClient();
+      const { client, config } = await getSupabaseBrowserClient(false, true);
       if (!client) {
         setProviderError(
           'Supabase authentication is not configured on this server. Use Admin ID sign-in below.',
@@ -538,11 +565,11 @@ export function AdminPage() {
         }
         if (adminToken) return;
 
-        const { client } = await getSupabaseBrowserClient();
+        const { client } = await getSupabaseBrowserClient(false, true);
         if (!client || cancelled) return;
 
         const attemptExchange = async (accessToken: string) => {
-          if (cancelled || adminToken) return;
+          if (cancelled || adminToken || suppressExchange.current) return;
           try {
             await exchangeAdminSupabaseToken(accessToken);
           } catch (err) {
@@ -645,10 +672,10 @@ export function AdminPage() {
   );
 
   useEffect(() => {
-    if (adminToken) {
+    if (adminToken && verifiedToken === adminToken) {
       void loadConsoleTab(tab, adminToken);
     }
-  }, [adminToken, tab, loadConsoleTab]);
+  }, [adminToken, verifiedToken, tab, loadConsoleTab]);
 
   // Auth Handlers
   const handleLoginRequest = async (e: React.FormEvent) => {
@@ -1031,6 +1058,8 @@ export function AdminPage() {
   const githubEnabled = Boolean(
     supabaseRuntime?.enabledProviders?.github && supabaseRuntime?.verifiedOAuthProviders?.github,
   );
+
+  if (adminToken && verifiedToken !== adminToken) return <main className="r1-container py-12" role="status">Verifying admin access…</main>;
 
   if (!adminToken) {
     return (

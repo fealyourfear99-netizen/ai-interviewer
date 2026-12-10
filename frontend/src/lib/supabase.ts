@@ -23,9 +23,7 @@ export interface SupabaseRuntimeConfig {
 
 let cachedConfig: SupabaseRuntimeConfig | null = null;
 let configPromise: Promise<SupabaseRuntimeConfig> | null = null;
-let clientInstance: SupabaseClient | null = null;
-let clientUrl = '';
-let clientKey = '';
+const clients = new Map<string, SupabaseClient>();
 
 export async function fetchSupabaseConfig(forceRefresh = false): Promise<SupabaseRuntimeConfig> {
   if (cachedConfig && !forceRefresh) return cachedConfig;
@@ -61,28 +59,27 @@ export async function fetchSupabaseConfig(forceRefresh = false): Promise<Supabas
 
 export async function getSupabaseBrowserClient(
   forceRefresh = false,
+  admin = false,
 ): Promise<{ client: SupabaseClient | null; config: SupabaseRuntimeConfig }> {
   const config = await fetchSupabaseConfig(forceRefresh);
   if (!config.isConfigured || !config.supabaseUrl || !config.supabaseAnonKey) {
     return { client: null, config };
   }
 
-  if (clientInstance && clientUrl === config.supabaseUrl && clientKey === config.supabaseAnonKey) {
-    return { client: clientInstance, config };
-  }
-
-  clientUrl = config.supabaseUrl;
-  clientKey = config.supabaseAnonKey;
-  clientInstance = createClient(config.supabaseUrl, config.supabaseAnonKey, {
+  const key = JSON.stringify([config.supabaseUrl, config.supabaseAnonKey, admin]);
+  const existing = clients.get(key);
+  if (existing) return { client: existing, config };
+  const clientInstance = createClient(config.supabaseUrl, config.supabaseAnonKey, {
     auth: {
       flowType: 'pkce',
-      detectSessionInUrl: true,
+      detectSessionInUrl: admin === /^\/admin(?:\.html)?\/?$/.test(window.location.pathname),
       persistSession: true,
       autoRefreshToken: true,
-      storageKey: 'roundone_supabase_session',
+      storageKey: admin ? 'roundone_admin_provider_session' : 'roundone_supabase_session',
     },
   });
 
+  clients.set(key, clientInstance);
   return { client: clientInstance, config };
 }
 
