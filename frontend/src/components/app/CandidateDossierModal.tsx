@@ -1,3 +1,4 @@
+import { CandidateReportEditor } from './CandidateReportEditor';
 import { ModalDialog } from '@/components/ModalDialog';
 import { useState, type FormEvent } from 'react';
 import { Check, Download, FileText, Share2, Trash2, X } from 'lucide-react';
@@ -287,6 +288,9 @@ export function CandidateDossierModal({
             {savingDecision ? 'Saving...' : 'Save Review'}
           </button>
         </form>
+        {['completed', 'report_ready', 'disqualified'].includes(interview.state || '') &&
+          <CandidateReportEditor key={interview.id} interviewId={interview.id} />}
+
       </div>
     </ModalDialog>
   );

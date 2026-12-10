@@ -1052,7 +1052,7 @@ export function AdminPage() {
           <div className="r1-entry-sheet w-full max-w-md rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-7 sm:p-8">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--accent)]">
-                Platform Operations
+                Platform administration
               </span>
               <span className="font-mono text-[11px] text-[var(--muted)]">
                 {registeredAdmins} registered
@@ -1466,7 +1466,7 @@ export function AdminPage() {
     );
   }
 
-  // Authenticated SuperAdmin Console
+  // Authenticated SuperAdmin workspace
   const TABS: Array<{ id: AdminTab; label: string; icon: typeof Activity }> = [
     { id: 'overview', label: 'Overview', icon: Activity },
     { id: 'users', label: 'Users & Orgs', icon: Users },
@@ -1499,7 +1499,7 @@ export function AdminPage() {
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
                 R1
               </span>
-              <span className="font-display text-[21px]">Admin Console</span>
+              <span className="font-display text-[21px]">Admin workspace</span>
             </Link>
             {adminUser?.admin_uid && (
               <span className="hidden rounded-[6px] border border-[var(--border)] px-2 py-0.5 font-mono text-[11px] text-[var(--muted)] sm:inline">
@@ -1695,7 +1695,7 @@ export function AdminPage() {
               </MagicBentoPanel>
 
               <MagicBentoPanel bodyClassName="p-6" radius={12}>
-                <h2 className="font-sans text-[16px] font-semibold">Recent Audit Trail</h2>
+                <h2 className="font-sans text-[16px] font-semibold">Recent admin activity</h2>
                 <div className="mt-4 max-h-80 space-y-2.5 overflow-y-auto">
                   {activities.map((a, i) => (
                     <div

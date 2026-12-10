@@ -3,9 +3,9 @@ import { motion, useReducedMotion } from 'motion/react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 
 const stages = [
-  { label: 'Set the criteria', icon: BriefcaseBusiness },
-  { label: 'Invite candidates', icon: Link2 },
-  { label: 'Review evidence', icon: ChartNoAxesColumnIncreasing },
+  { label: 'Choose skills and questions', icon: BriefcaseBusiness },
+  { label: 'Send an interview link', icon: Link2 },
+  { label: 'Review the scorecard', icon: ChartNoAxesColumnIncreasing },
 ] as const;
 
 export function InterviewWorkflow({ compact = false }: { compact?: boolean }) {

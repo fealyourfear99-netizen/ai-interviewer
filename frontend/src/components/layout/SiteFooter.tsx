@@ -12,8 +12,7 @@ export function SiteFooter() {
               <Brand />
             </div>
             <p className="m-0 max-w-[30ch] text-[14px] leading-relaxed text-[var(--muted)]">
-              Friendly automated first-round interviews and clear scorecards for growing hiring
-              teams.
+              First-round interviews for candidates and scorecards for the teams reviewing them.
             </p>
           </div>
 
@@ -36,7 +35,7 @@ export function SiteFooter() {
                   to="/#inside-interview"
                   className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
                 >
-                  Inside a call
+                  Interview demo
                 </Link>
               </li>
               <li>
@@ -52,7 +51,7 @@ export function SiteFooter() {
                   to="/app"
                   className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
                 >
-                  Recruiter console
+                  Recruiter workspace
                 </Link>
               </li>
             </ul>
@@ -69,7 +68,7 @@ export function SiteFooter() {
                   to="/blog"
                   className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
                 >
-                  Hiring playbooks
+                  Hiring guides
                 </Link>
               </li>
               <li>
@@ -86,6 +85,14 @@ export function SiteFooter() {
                   className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
                 >
                   Careers portal
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/portal/profile"
+                  className="text-[var(--muted)] hover:underline"
+                >
+                  Candidate profile
                 </Link>
               </li>
               <li>

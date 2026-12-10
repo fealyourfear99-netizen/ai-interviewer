@@ -119,11 +119,10 @@ export function CareersPage() {
                   Company careers
                 </p>
                 <h1 className="mt-2 font-display text-[38px] leading-tight text-[var(--text)]">
-                  Find open roles
+                  Find a company’s open roles
                 </h1>
                 <p className="mt-2.5 text-[15px] text-[var(--muted)]">
-                  Enter an organization ID shared by a hiring team (or sign in to copy your own
-                  company careers URL).
+                  Enter the organization ID from the hiring team to see its open roles.
                 </p>
                 <form
                   onSubmit={(e) => {
@@ -141,7 +140,7 @@ export function CareersPage() {
                     className="h-[44px] flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 font-mono text-[14px] text-[var(--text)]"
                   />
                   <button type="submit" className="r1-btn-primary">
-                    Open portal
+                    View open roles
                   </button>
                 </form>
               </div>
@@ -216,7 +215,7 @@ export function CareersPage() {
 
               {jobs.length === 0 ? (
                 <p className="mt-8 text-[16px] text-[var(--muted)]">
-                  No open screening roles posted at this time.
+                  This company has no open roles listed here.
                 </p>
               ) : (
                 <MagicBento
@@ -274,7 +273,7 @@ export function CareersPage() {
                             className="r1-btn-primary w-full"
                           >
                             <Briefcase className="h-4 w-4" />
-                            Apply &amp; start AI screen
+                            Apply for this role
                             <ArrowRight className="h-4 w-4" />
                           </button>
                         </div>
@@ -295,7 +294,7 @@ export function CareersPage() {
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <p className="font-mono text-[11px] uppercase text-[var(--accent)]">
-                          Start First-Round Screen
+                          Start your application
                         </p>
                         <h3 className="mt-1 text-[20px] font-semibold text-[var(--text)]">
                           {selectedJob.title}

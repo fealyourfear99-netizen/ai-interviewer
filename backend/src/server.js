@@ -1,11 +1,12 @@
 import express from 'express';
 import cors from 'cors';
+import { candidateRouter } from './candidate/candidateRoutes.js';
 import crypto from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 
-import { db, initDatabase, isPostgresConfigured, checkPostgresConnection } from './db/database.js';
+import { db, initDatabase, isPostgresConfigured, checkPostgresConnection, pgExecute } from './db/database.js';
 import {
   hashPassword,
   comparePassword,
@@ -26,6 +27,7 @@ import multer from 'multer';
 import { extractTextFromBuffer, parseResumeText } from './services/resumeParser.js';
 import { getPlannedQuestions } from './interview/questionBank.js';
 import { DOMAIN_FIELDS, TOP_COMPANIES, COMPANY_QUESTION_CATALOG, getCatalogQuestions } from './interview/questionBankCatalog.js';
+import { recruiterSetupRouter } from './auth/recruiterSetup.js';
 import { billingRouter } from './billing/billingRoutes.js';
 import { dispatchCandidateNotification, buildInterviewRulesText } from './services/dispatchService.js';
 import { judgeLeetCodeSolution } from './services/leetcodeJudge.js';
@@ -123,6 +125,8 @@ app.use(express.json({
     req.rawBody = buf;
   }
 }));
+
+app.use('/api/candidate', candidateRouter);
 
 // Sliding-window rate limiters on sensitive auth, public, compiler & TTS routes
 const authLimiter = createRateLimiter({ windowMs: 15 * 60_000, max: 30, keyPrefix: 'auth', message: 'Too many authentication attempts. Please wait a few minutes.' });
@@ -761,6 +765,8 @@ app.post('/auth/resend-code', (req, res) => {
   return handleRecruiterResendCode(req, res);
 });
 
+app.use('/auth/recruiter-setup', requireAuth, recruiterSetupRouter);
+
 // Company profile update
 app.post('/auth/company-profile', requireAuth, (req, res) => {
   try {
@@ -1120,6 +1126,9 @@ app.post('/auth/reset-password-verify', (req, res) => {
 
 app.get('/auth/me', requireAuth, async (req, res) => {
   try {
+    if (isPostgresConfigured() && db.prepare("SELECT 1 FROM users WHERE id = ? AND password_hash = 'jwt_rehydrated'").get(req.user.id)) {
+      await hydrateUserFromPostgres({ id: req.user.id });
+    }
     let user = db.prepare("SELECT id, full_name, email, phone, job_title, role, COALESCE(org_role, role, 'owner') as org_role, is_verified, approval_status FROM users WHERE id = ?").get(req.user.id);
     if (!user) {
       await hydrateUserFromPostgres({ id: req.user.id, email: req.user.email });
@@ -1211,10 +1220,10 @@ app.post('/api/auth/supabase/sync', async (req, res) => {
       return res.status(401).json({ error: 'Invalid or expired Supabase authentication session' });
     }
 
-    const { role = 'recruiter', companyName } = req.body || {};
+    const { companyName } = req.body || {};
+    if (isPostgresConfigured()) await hydrateUserFromPostgres({ email: supabaseUser.email });
     const synced = syncSupabaseUser({
       supabaseUser,
-      role,
       orgName: companyName
     });
     const fullLocalUser = db.prepare('SELECT * FROM users WHERE id = ?').get(synced.user.id) || synced.user;
@@ -3265,8 +3274,7 @@ app.post('/i/:token/finish', async (req, res) => {
           email: interview.candidate_email,
           candidateName: interview.candidate_name || 'Candidate',
           jobTitle: interview.job_title || 'Interview Role',
-          companyName: interview.company_name || 'RoundOne AI Platform',
-          report
+          companyName: interview.company_name || 'RoundOne AI Platform'
         });
         emailSent = !!mailRes?.sent;
       } catch (mailErr) {
@@ -3274,7 +3282,7 @@ app.post('/i/:token/finish', async (req, res) => {
       }
     }
 
-    res.json({ success: true, message: emailSent ? 'Done — interview submitted. Mail sent.' : 'Done — interview submitted.', emailSent, report });
+    res.json({ success: true, message: emailSent ? 'Done — interview submitted. Mail sent.' : 'Done — interview submitted.', emailSent });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -3584,23 +3592,23 @@ app.get('/usage', requireAuth, (req, res) => {
 });
 
 // --- DPDP 2023 Candidate Erasure Endpoint (Section 5.4 & 9.2) ---
-app.delete('/candidates/:id', requireAuth, (req, res) => {
+app.delete('/candidates/:id', requireAuth, async (req, res) => {
   try {
-    const candidate = db.prepare('SELECT id FROM candidates WHERE id = ? AND org_id = ?').get(req.params.id, req.user.org_id);
-    if (!candidate) return res.status(404).json({ error: 'Candidate not found' });
-
-    // Anonymize/Delete personal data under Right to Erasure
-    db.prepare(`
-      UPDATE candidates 
-      SET name = '[DELETED_DPDP]', email = 'deleted@erased.dpdp', resume_text = NULL, deleted_at = CURRENT_TIMESTAMP
-      WHERE id = ?
-    `).run(candidate.id);
+    const anonymize = `UPDATE candidates SET name = '[DELETED_DPDP]', email = 'deleted@erased.dpdp',
+      phone = NULL, resume_text = NULL, deleted_at = CURRENT_TIMESTAMP`;
+    const { id } = req.params;
+    const orgId = req.user.org_id;
+    const remoteRows = isPostgresConfigured()
+      ? await pgExecute(anonymize + ' WHERE id = $1 AND org_id = $2', [id, orgId])
+      : 0;
+    const localRows = db.prepare(anonymize + ' WHERE id = ? AND org_id = ?').run(id, orgId).changes;
+    if (!remoteRows && !localRows) return res.status(404).json({ error: 'Candidate not found' });
 
     // Audit log
     db.prepare(`
       INSERT INTO audit_logs (id, org_id, actor, action, target)
       VALUES (?, ?, ?, 'DPDP_ERASURE', ?)
-    `).run('audit_' + crypto.randomUUID(), req.user.org_id, req.user.email, `Candidate ID ${candidate.id}`);
+    `).run('audit_' + crypto.randomUUID(), req.user.org_id, req.user.email, `Candidate ID ${id}`);
 
     res.json({ success: true, message: 'Candidate personal records erased in compliance with DPDP Act.' });
   } catch (err) {

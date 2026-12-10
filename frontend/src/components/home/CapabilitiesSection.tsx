@@ -16,8 +16,8 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
   {
     id: 'screening-pace',
     label: 'Screening Pace',
-    title: 'Screen on every schedule',
-    description: 'Candidates join on their own time — zero calendar chasing.',
+    title: 'Interview on your own schedule',
+    description: 'Candidates open their link and answer before the invitation expires.',
     icon: <HugeiconsIcon icon={Analytics01Icon} size={14} strokeWidth={1.9} />,
     visual: 'analytics',
     visualOptions: {
@@ -30,8 +30,8 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
   {
     id: 'clear-rankings',
     label: 'Clear Rankings',
-    title: 'Instant fit scores',
-    description: 'Clear 0–100 scorecards ready moments after every call.',
+    title: 'Scores with supporting answers',
+    description: 'Open a completed interview to review skill scores and transcript excerpts.',
     icon: <HugeiconsIcon icon={CheckmarkBadge02Icon} size={14} strokeWidth={1.9} />,
     visual: 'dashboard',
     visualOptions: {
@@ -57,9 +57,9 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
     id: 'automated-flow',
     textFirst: true,
     label: 'Interview workflow',
-    title: 'From invite link to shortlist automatically',
+    title: 'From invitation to team review',
     description:
-      'Pick any department template, send one browser link by email or WhatsApp, and let RoundOne conduct structured follow-ups.',
+      'Start from a role template. Send candidates an interview link, then review their answers with your hiring team.',
     icon: <HugeiconsIcon icon={Mic01Icon} size={14} strokeWidth={1.9} />,
     visual: 'automation',
     colSpan: 2,
@@ -68,18 +68,18 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
       triggerMeta: 'Role templates',
       triggerIcon: <HugeiconsIcon icon={Share08Icon} size={15} strokeWidth={1.9} />,
       steps: [
-        { label: 'Candidate opens link', time: 'Instant' },
+        { label: 'Candidate opens link', time: 'Start' },
         { label: 'Natural voice screen', time: '15m' },
-        { label: 'Quotes & skills verified', time: '18s' },
-        { label: 'Shortlist & verdict ready', time: 'Done' },
+        { label: 'Answers scored', time: 'Review' },
+        { label: 'Ready for team review', time: 'Done' },
       ],
     },
   },
   {
     id: 'team-sync',
     label: 'No App Downloads',
-    title: 'Works in any browser',
-    description: 'Candidates open one link on phone or laptop, and alerts sync to Slack or ATS.',
+    title: 'Join from a browser',
+    description: 'Candidates use their invitation link to open the interview on a phone or laptop.',
     icon: <HugeiconsIcon icon={Share08Icon} size={14} strokeWidth={1.9} />,
     visual: 'integration',
   },
@@ -97,7 +97,7 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
           icon: <HugeiconsIcon icon={ShieldCheckIcon} size={14} strokeWidth={1.9} />,
         },
         {
-          label: 'Verified session',
+          label: 'Activity log',
           icon: <HugeiconsIcon icon={FingerPrintIcon} size={14} strokeWidth={1.9} />,
         },
       ],
@@ -125,8 +125,7 @@ export function CapabilitiesSection() {
             </h2>
           </div>
           <p className="max-w-[42ch] text-[16px] leading-[1.6] text-[var(--muted)]">
-            Built so any founder, HR manager, or recruiter can get reliable hiring answers without
-            technical training.
+            Set interview questions, invite candidates, and compare their responses in one workspace.
           </p>
         </RevealBlock>
 

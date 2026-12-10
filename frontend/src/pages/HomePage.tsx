@@ -13,9 +13,9 @@ import { FinalCtaSection } from '@/components/home/FinalCtaSection';
 
 export function HomePage() {
   useDocumentHead({
-    title: 'RoundOne AI — Simple AI Interviews & Clear Hiring Scorecards',
+    title: 'RoundOne AI — First-round interviews and candidate scorecards',
     description:
-      'Skip repetitive screening calls. Send one RoundOne link and receive clear, quote-backed candidate scorecards.',
+      'Set up a role, invite candidates to interview by voice or text, and review their answers alongside skill scores.',
   });
 
   const navigate = useNavigate();

@@ -399,11 +399,11 @@ export function TemplatesPage() {
             radius={12}
           >
             <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-              Add Custom Rubric Prompt
+              Add a question
             </h2>
             <div>
               <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Question Prompt
+                Question
               </label>
               <textarea
                 rows={3}
@@ -444,7 +444,7 @@ export function TemplatesPage() {
             </div>
             <div>
               <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Expected Key Signal
+                What should a strong answer include?
               </label>
               <textarea
                 rows={2}
@@ -467,7 +467,7 @@ export function TemplatesPage() {
           >
             {customQs.length === 0 ? (
               <div className="p-4 text-[14px] text-[var(--muted)]">
-                No custom organization prompts saved yet.
+                Your team hasn’t saved any questions yet.
               </div>
             ) : (
               customQs.map((q) => (
@@ -523,9 +523,9 @@ export function TemplatesPage() {
         <MagicBentoPanel bodyClassName="p-6" radius={12}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
             <div>
-              <h2 className="font-sans text-[16px] font-semibold">Organization Custom Coding Problems</h2>
+              <h2 className="font-sans text-[16px] font-semibold">Your team’s coding questions</h2>
               <p className="text-[13px] text-[var(--muted)]">
-                Author or delete private problems under Team, Keys &amp; Settings.
+                Add or remove your team’s coding questions in Workspace settings.
               </p>
             </div>
             <button

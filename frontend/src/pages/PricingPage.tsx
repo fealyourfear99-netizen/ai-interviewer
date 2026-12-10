@@ -121,7 +121,7 @@ export function PricingPage() {
               <div className="space-y-6 lg:col-span-7">
                 <div>
                   <label className="block font-mono text-[12px] uppercase tracking-[0.06em] text-[var(--muted)]">
-                    Interview Duration Tier
+                    Interview length
                   </label>
                   <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                     {tiers.map((t) => {
@@ -159,7 +159,7 @@ export function PricingPage() {
 
                 <div>
                   <div className="flex items-center justify-between font-mono text-[12px] uppercase tracking-[0.06em]">
-                    <span className="text-[var(--muted)]">Candidate Screen Credits</span>
+                    <span className="text-[var(--muted)]">Number of interviews</span>
                     <span className="font-semibold text-[var(--text)]">{quantity} screens</span>
                   </div>
                   <input
@@ -189,7 +189,7 @@ export function PricingPage() {
               >
                 <div>
                   <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
-                    Estimated Pack Total
+                    Estimated bundle total
                   </span>
                   <div className="mt-2 flex items-baseline gap-2">
                     <span className="font-display text-[48px] leading-none text-[var(--text)] tabular-nums">
@@ -200,7 +200,7 @@ export function PricingPage() {
 
                   <dl className="mt-5 space-y-2 border-t border-[var(--border)] pt-4 font-mono text-[12px]">
                     <div className="flex justify-between">
-                      <dt className="text-[var(--muted)]">Total interviews unlocked</dt>
+                      <dt className="text-[var(--muted)]">Interviews in this bundle</dt>
                       <dd className="m-0 font-semibold text-[var(--text)]">{quantity}</dd>
                     </div>
                     <div className="flex justify-between">

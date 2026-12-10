@@ -36,9 +36,9 @@ const TIER_ORDER: Record<string, number> = {
 
 export function CandidatesPage() {
   useDocumentHead({
-    title: 'Candidates Roster — RoundOne AI Workspace',
+    title: 'Candidate roster — RoundOne AI Workspace',
     description:
-      'Merit-sorted candidate roster, assessment round blocks, side-by-side comparison, exports, and dossiers.',
+      'Find candidates by role, compare their interviews, and open their scorecards and transcripts.',
   });
 
   const [subtab, setSubtab] = useState<'roster' | 'rounds'>('roster');
@@ -198,7 +198,7 @@ export function CandidatesPage() {
               className="r1-btn-secondary h-[38px] px-3 text-[13px]"
             >
               <Download className="h-3.5 w-3.5" />
-              Export Round CSV
+              Export role as CSV
             </button>
           )}
           <button
@@ -242,7 +242,7 @@ export function CandidatesPage() {
           aria-label="Filter by interview round"
           className="h-[38px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] sm:w-72"
         >
-          <option value="">All Interview Rounds (Combined)</option>
+          <option value="">All interview roles</option>
           {jobs.map((j) => (
             <option key={j.id} value={j.id}>
               {j.title} ({j.total_candidates ?? 0})
@@ -415,7 +415,7 @@ export function CandidatesPage() {
             </p>
           ) : filtered.length === 0 ? (
             <MagicBentoPanel className="mt-6" bodyClassName="p-8 text-center text-[14px] text-[var(--muted)]" radius={12}>
-              No candidate evaluations match your current search.
+              No candidates match. Try another name or role.
             </MagicBentoPanel>
           ) : viewMode === 'cards' ? (
             <div className="mt-6 space-y-4">
@@ -550,7 +550,7 @@ export function CandidatesPage() {
                             className="r1-btn-primary h-[34px] px-3 text-[12px]"
                           >
                             <Eye className="h-3.5 w-3.5" />
-                            Full Report &amp; Transcript
+                            Report and transcript
                           </button>
                         ) : (
                           <>
@@ -569,7 +569,7 @@ export function CandidatesPage() {
                               className="r1-btn-primary h-[34px] px-3 text-[12px] no-underline"
                             >
                               <ExternalLink className="h-3.5 w-3.5" />
-                              Open Room
+                              Open interview
                             </a>
                           </>
                         )}

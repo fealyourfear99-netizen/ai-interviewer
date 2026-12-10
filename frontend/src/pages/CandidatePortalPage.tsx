@@ -796,7 +796,7 @@ export function CandidatePortalPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
-      {/* Focused Candidate Room Header */}
+      {/* Focused Your interview Header */}
       <header
         className="sticky top-0 z-30 border-b backdrop-blur-md"
         style={{ backgroundColor: 'var(--header-bg)', borderColor: 'var(--border)' }}
@@ -823,7 +823,7 @@ export function CandidatePortalPage() {
               </div>
             ) : (
               <span className="hidden font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] sm:inline">
-                Candidate Room
+                Your interview
               </span>
             )}
           </div>
@@ -907,13 +907,13 @@ export function CandidatePortalPage() {
         {stage === 'entry' && (
           <MagicBentoPanel className="mx-auto max-w-lg" bodyClassName="p-7 sm:p-9" radius={12}>
             <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              Candidate Room
+              Your interview
             </p>
             <h1 className="mt-2 font-display text-[36px] leading-[1.08] tracking-[-0.02em]">
-              Enter your interview link
+              Open your interview invitation
             </h1>
             <p className="mt-3 text-[15px] leading-[1.6] text-[var(--muted)]">
-              Paste the invite URL or session token emailed to you by the hiring team.
+              Paste the link or code from your interview invitation.
             </p>
             <form onSubmit={handleEntrySubmit} className="mt-6 space-y-4">
               <div>
@@ -921,7 +921,7 @@ export function CandidatePortalPage() {
                   htmlFor="candidate-token-input"
                   className="mb-1.5 block text-[13px] font-medium text-[var(--text)]"
                 >
-                  Invite URL or session token
+                  Invitation link or code
                 </label>
                 <input
                   id="candidate-token-input"
@@ -934,7 +934,7 @@ export function CandidatePortalPage() {
                 />
               </div>
               <button type="submit" className="r1-btn-primary w-full">
-                Open interview room
+                Open interview
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </form>
@@ -960,15 +960,15 @@ export function CandidatePortalPage() {
                 },
                 {
                   id: 'room-voice',
-                  label: 'Media Hygiene',
-                  title: 'Zero Audio Saved',
-                  description: 'Real-time voice turns stay ephemeral.',
+                  label: 'Microphone',
+                  title: 'Voice or text',
+                  description: 'Speak your answer or type it.',
                 },
                 {
                   id: 'room-rubric',
-                  label: 'Fair Review',
-                  title: 'Human Reviewed',
-                  description: 'Structured quotes for hiring teams.',
+                  label: 'After the interview',
+                  title: 'Hiring team review',
+                  description: 'The team reviews your answers.',
                 },
               ]}
             />
@@ -993,7 +993,7 @@ export function CandidatePortalPage() {
                     }}
                     className="r1-btn-secondary"
                   >
-                    Enter another token
+                    Try another invitation
                   </button>
                   <Link to="/" className="r1-btn-primary no-underline">
                     Back to RoundOne AI
@@ -1013,7 +1013,7 @@ export function CandidatePortalPage() {
               {session?.jobTitle || session?.job_title || 'Technical Interview'}
             </h1>
             <p className="mt-3 text-[15px] text-[var(--muted)]">
-              Confirm your details to generate your personal screening session.
+              Confirm your details before starting the interview.
             </p>
             {errorMsg && (
               <div
@@ -1082,7 +1082,7 @@ export function CandidatePortalPage() {
                   </>
                 ) : (
                   <>
-                    Continue to pre-flight check
+                    Review interview instructions
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </>
                 )}
@@ -1095,7 +1095,7 @@ export function CandidatePortalPage() {
           <div className="mx-auto max-w-2xl space-y-6">
             <MagicBentoPanel bodyClassName="p-7 sm:p-9" radius={12}>
               <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-                Step 1 of 2 · Briefing & Consent
+                Step 1 of 2 · Instructions and consent
               </p>
               <h1 className="mt-2 font-display text-[38px] leading-[1.06] tracking-[-0.02em]">
                 {session?.candidate_name
@@ -1189,7 +1189,7 @@ export function CandidatePortalPage() {
         {stage === 'preflight' && (
           <MagicBentoPanel className="mx-auto max-w-xl" bodyClassName="p-7 sm:p-9" radius={12}>
             <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              Step 2 of 2 · Audio Pre-flight
+              Step 2 of 2 · Microphone check
             </p>
             <h1 className="mt-2 font-display text-[36px] leading-[1.06] tracking-[-0.02em]">
               Verify your microphone
@@ -1597,8 +1597,9 @@ export function CandidatePortalPage() {
                     {stage === 'disqualified'
                       ? session?.disqualified_reason ||
                         'Your session was closed by room integrity rules and flagged for hiring review.'
-                      : 'Your responses, transcript quotes, and code submissions have been compiled into a structured dossier for the hiring team.'}
+                      : 'The hiring team can now review your answers and any code you submitted.'}
                   </p>
+                  <Link className="r1-btn-secondary mt-4" to="/portal/profile">View my interview profile</Link>
                 </div>
               </div>
             </MagicBentoPanel>
@@ -1631,7 +1632,7 @@ export function CandidatePortalPage() {
                   id: 'done-status',
                   label: 'Room Status',
                   title: stage === 'disqualified' ? 'Flagged for Review' : 'Submitted Cleanly',
-                  description: stage === 'disqualified' ? 'Integrity rule triggered' : 'Advisory dossier ready for recruiters',
+                  description: stage === 'disqualified' ? 'Integrity rule triggered' : 'Ready for the hiring team to review',
                 },
               ]}
             />

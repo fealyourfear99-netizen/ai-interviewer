@@ -15,13 +15,13 @@ const FAQ_ITEMS: FaqItem[] = [
     id: 'beginner',
     question: 'Do I need any technical skills to set up and run interviews?',
     answer:
-      'Not at all. Just pick a role template or type your job description in plain English, and RoundOne builds the interview for you.',
+      'Choose a role template, review the suggested skills and questions, then set the interview length and send an invitation.',
   },
   {
     id: 'candidate-setup',
     question: 'Do candidates need to download an app or create an account?',
     answer:
-      'No. Candidates simply click the link you send them, check their microphone in seconds, and talk normally right inside their web browser.',
+      'Candidates can take the interview from their invitation link in a browser. They can speak or type their answers.',
   },
   {
     id: 'roles',
@@ -31,21 +31,21 @@ const FAQ_ITEMS: FaqItem[] = [
   },
   {
     id: 'followups',
-    question: 'How does it know if someone really has the experience?',
+    question: 'Who reviews the interview answers?',
     answer:
-      'Instead of reading a rigid checklist, RoundOne listens to each answer and asks polite, natural follow-up questions so you see real stories and reasoning in the summary.',
+      'RoundOne suggests skill scores and highlights examples from the interview. The hiring team checks the evidence and makes the decision.',
   },
   {
     id: 'sharing',
     question: 'Can I share results with my manager or team?',
     answer:
-      'Yes. Every completed interview creates a clean summary report with one-click share links, so teammates can review scores and quotes without scheduling another meeting.',
+      'Open the report and create a share link so your team can review the scores and supporting answers.',
   },
   {
     id: 'disconnect',
     question: 'What happens if a candidate’s Wi-Fi drops mid-interview?',
     answer:
-      'Answers save automatically after every question. They can click the exact same link to pick up right where they left off without losing progress or costing extra credits.',
+      'Reconnect and reopen the original invitation link. If the interview has expired, ask the hiring team for help.',
   },
 ];
 
@@ -68,7 +68,7 @@ export function FaqSection() {
               Common questions
             </h2>
             <p className="mt-3 max-w-[36ch] text-[16px] leading-[1.6] text-[var(--muted)]">
-              Everything first-time HR teams and founders ask before sending their first invite.
+              What to expect before, during, and after a first-round interview.
             </p>
           </RevealBlock>
 

@@ -46,6 +46,7 @@ export interface AuthOrg {
   website?: string;
   industry?: string;
   company_size?: string;
+  discovery_source?: string | null;
   country?: string;
 }
 

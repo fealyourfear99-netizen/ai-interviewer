@@ -94,9 +94,9 @@ export function InterviewDetailPage() {
   const [showPreviewModal, setShowPreviewModal] = useState(false);
 
   useDocumentHead({
-    title: job ? `${job.title} — Configure Screen` : 'Configure Role Screen — RoundOne AI',
+    title: job ? `${job.title} — Interview setup` : 'Interview setup — RoundOne AI',
     description:
-      'Edit rubric weights, proctoring rules, coding judge benchmarks, parse resumes, and dispatch invites.',
+      'Choose the skills, questions and exercises for this role, then invite candidates.',
   });
 
   const refreshData = () => {
@@ -340,7 +340,7 @@ export function InterviewDetailPage() {
 
   return (
     <RecruiterShell
-      title={job?.title || 'Configure Interview'}
+      title={job?.title || 'Interview setup'}
       actions={
         <div className="flex flex-wrap gap-2">
           <Link to="/app/interviews" className="r1-btn-secondary h-[38px] text-[13px] no-underline">
@@ -362,14 +362,14 @@ export function InterviewDetailPage() {
               className="r1-btn-secondary h-[38px] text-[13px]"
             >
               <Share2 className="h-4 w-4 text-[var(--accent)]" />
-              Public Link
+              Share interview link
             </button>
           )}
           <Link
             to={`/app/interviews/${id}/results`}
             className="r1-btn-primary h-[38px] text-[13px] no-underline"
           >
-            Merit Ranking ({interviews.length}) <ArrowRight className="h-4 w-4" />
+            Interview results ({interviews.length}) <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       }
@@ -645,7 +645,7 @@ export function InterviewDetailPage() {
                   checked={wordEditorRequired}
                   onChange={(e) => setWordEditorRequired(e.target.checked)}
                 />
-                Word Scratchpad
+                Writing pad
               </label>
               <label className="inline-flex items-center gap-2">
                 <input

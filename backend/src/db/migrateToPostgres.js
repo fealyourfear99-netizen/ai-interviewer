@@ -69,9 +69,13 @@ export async function runMigration(explicitUrl) {
       name: 'organizations',
       sqliteSql: 'SELECT * FROM organizations',
       insertSql: `
-        INSERT INTO organizations (id, name, website, industry, company_size, country, plan, included_interviews, subscription_plan_id, subscription_expires_at, stripe_customer_id, stripe_subscription_id, stripe_subscription_status, created_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+        INSERT INTO organizations (id, name, website, industry, company_size, country, plan, included_interviews, subscription_plan_id, subscription_expires_at, stripe_customer_id, stripe_subscription_id, stripe_subscription_status, created_at, discovery_source)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
         ON CONFLICT (id) DO UPDATE SET
+          discovery_source = COALESCE(EXCLUDED.discovery_source, organizations.discovery_source),
+          industry = COALESCE(EXCLUDED.industry, organizations.industry),
+          company_size = COALESCE(EXCLUDED.company_size, organizations.company_size),
+          country = COALESCE(EXCLUDED.country, organizations.country),
           name = EXCLUDED.name,
           plan = EXCLUDED.plan,
           included_interviews = EXCLUDED.included_interviews,
@@ -81,7 +85,7 @@ export async function runMigration(explicitUrl) {
           stripe_subscription_id = EXCLUDED.stripe_subscription_id,
           stripe_subscription_status = EXCLUDED.stripe_subscription_status
       `,
-      mapRow: (r) => [r.id, r.name, r.website, r.industry, r.company_size, r.country, r.plan, r.included_interviews, r.subscription_plan_id, r.subscription_expires_at, r.stripe_customer_id || null, r.stripe_subscription_id || null, r.stripe_subscription_status || null, r.created_at]
+      mapRow: (r) => [r.id, r.name, r.website, r.industry, r.company_size, r.country, r.plan, r.included_interviews, r.subscription_plan_id, r.subscription_expires_at, r.stripe_customer_id || null, r.stripe_subscription_id || null, r.stripe_subscription_status || null, r.created_at, r.discovery_source || null]
     },
     {
       name: 'users',
@@ -178,14 +182,24 @@ export async function runMigration(explicitUrl) {
       name: 'reports',
       sqliteSql: 'SELECT * FROM reports',
       insertSql: `
-        INSERT INTO reports (id, interview_id, json, model, reviewed_by, reviewer_note, created_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        INSERT INTO reports (id, interview_id, json, model, reviewed_by, reviewer_note, created_at, manual_decision)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
         ON CONFLICT (id) DO UPDATE SET
           json = EXCLUDED.json,
           reviewed_by = EXCLUDED.reviewed_by,
-          reviewer_note = EXCLUDED.reviewer_note
+          reviewer_note = EXCLUDED.reviewer_note,
+          manual_decision = EXCLUDED.manual_decision
       `,
-      mapRow: (r) => [r.id, r.interview_id, safeJson(r.json), r.model, r.reviewed_by, r.reviewer_note, r.created_at]
+      mapRow: (r) => [r.id, r.interview_id, safeJson(r.json), r.model, r.reviewed_by, r.reviewer_note, r.created_at, r.manual_decision ?? null]
+    },
+    {
+      name: 'candidate_reports',
+      sqliteSql: 'SELECT * FROM candidate_reports',
+      insertSql: `INSERT INTO candidate_reports (interview_id, outcome, feedback, ai_score, published_at)
+        VALUES ($1,$2,$3,$4,$5) ON CONFLICT (interview_id) DO UPDATE SET outcome = excluded.outcome,
+        feedback = excluded.feedback, ai_score = excluded.ai_score, published_at = excluded.published_at
+        WHERE candidate_reports.published_at < excluded.published_at`,
+      mapRow: (r) => [r.interview_id, r.outcome, r.feedback, r.ai_score, r.published_at]
     },
     {
       name: 'billing_orders',

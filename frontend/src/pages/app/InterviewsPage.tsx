@@ -32,7 +32,7 @@ export function InterviewsPage() {
   useDocumentHead({
     title: 'Interviews — RoundOne AI Workspace',
     description:
-      'Create multi-step screening blueprints, browse 100+ role templates, preview AI questions, and share apply links.',
+      'Create an interview role from a template, preview its questions, and invite candidates.',
   });
 
   const navigate = useNavigate();
@@ -161,7 +161,7 @@ export function InterviewsPage() {
 
   return (
     <RecruiterShell
-      title="Role interviews"
+      title="Interview roles"
       actions={
         <div className="flex flex-wrap gap-2">
           <button
@@ -179,7 +179,7 @@ export function InterviewsPage() {
             className="r1-btn-secondary h-[38px] px-3 text-[13px]"
           >
             <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-            {sampleBusy ? 'Adding...' : 'Sample Role'}
+            {sampleBusy ? 'Adding...' : 'Add sample role'}
           </button>
           <button
             type="button"
@@ -191,7 +191,7 @@ export function InterviewsPage() {
             className="r1-btn-primary h-[38px] px-4 text-[13px]"
           >
             <Plus className="h-4 w-4" />
-            New role screen
+            Create interview role
           </button>
         </div>
       }
@@ -275,7 +275,7 @@ export function InterviewsPage() {
 
       {/* Configured Jobs Grid */}
       {loading ? (
-        <p className="mt-8 font-sans text-[13px] text-[var(--muted)]">Loading role screens...</p>
+        <p className="mt-8 font-sans text-[13px] text-[var(--muted)]">Loading interview roles…</p>
       ) : filteredJobs.length === 0 ? (
         <MagicBentoPanel className="mt-6" bodyClassName="p-8 text-center" radius={12}>
           <p className="text-[15px] text-[var(--muted)]">
@@ -442,7 +442,7 @@ export function InterviewsPage() {
                         to={`/app/interviews/${job.id}`}
                         className="r1-btn-secondary h-[36px] flex-1 px-3 text-[12px] no-underline"
                       >
-                        Configure &amp; Invite
+                        Edit and invite
                       </Link>
                       <Link
                         to={`/app/interviews/${job.id}/results`}
@@ -468,7 +468,7 @@ export function InterviewsPage() {
               Role Library — Instant Setup ({catalogMatches.length} Roles)
             </h2>
             <p className="mt-0.5 text-[13px] text-[var(--muted)]">
-              Pick any role across 11 industries to pre-fill skills, JD, and tools cleanly.
+              Choose a template to customize its skills, job description, and interview tools.
             </p>
           </div>
           <button
@@ -548,7 +548,7 @@ export function InterviewsPage() {
                       }}
                       className="r1-btn-secondary h-[30px] shrink-0 px-2.5 text-[13px]"
                     >
-                      + Use
+                      Use template
                     </button>
                   </div>
                 ),

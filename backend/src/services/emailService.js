@@ -96,12 +96,12 @@ export function createTransporter() {
 /**
  * Core unified email dispatcher
  */
-export async function sendPlatformEmail({ to, subject, html }) {
+export async function sendPlatformEmail({ to, subject, html, recipientOnly = false }) {
   const config = getEmailConfig();
   const cleanEmail = (to || '').toLowerCase().trim();
 
   // 1. Supabase Native Auth Delivery (non-blocking 5s timeout guard)
-  if (config.provider === 'supabase') {
+  if (config.provider === 'supabase' && !recipientOnly) {
     try {
       const sbRes = await Promise.race([
         sendSupabaseMagicLink(cleanEmail),
@@ -129,6 +129,7 @@ export async function sendPlatformEmail({ to, subject, html }) {
       const sender = config.fromName ? `${config.fromName} <${fromAddress}>` : fromAddress;
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
+        signal: AbortSignal.timeout(10000),
         headers: {
           'Authorization': `Bearer ${config.resendApiKey.trim()}`,
           'Content-Type': 'application/json'
@@ -162,7 +163,7 @@ export async function sendPlatformEmail({ to, subject, html }) {
           ownerEmail = 'fealyourfear99@gmail.com';
         }
 
-        if (isSandboxError && ownerEmail && cleanEmail !== ownerEmail) {
+        if (!recipientOnly && isSandboxError && ownerEmail && cleanEmail !== ownerEmail) {
           console.warn(`\n⚠️  [Resend Sandbox Notice] External recipient "${cleanEmail}" requires custom domain verification on resend.com.`);
           console.warn(`👉 Auto-forwarding email to your verified inbox: ${ownerEmail}\n`);
 
@@ -376,138 +377,14 @@ export async function sendFeedbackThankYouEmail({ email, name = 'Valued User', r
 /**
  * Send instant full evaluation report & score card to candidate after finishing a screening
  */
-export async function sendInterviewCompletionEmail({
-  email,
-  candidateName = 'Candidate',
-  jobTitle = 'Technical Screening',
-  companyName = 'Hiring Team',
-  report = null
-}) {
-  const cleanEmail = email.toLowerCase().trim();
-  const score = typeof report?.overall_score === 'number' ? Math.round(report.overall_score) : null;
-  const breakdown = report?.scoring_breakdown || null;
-  const skills = Array.isArray(report?.skills) ? report.skills : [];
-  const dsa = report?.dsa_evaluation || null;
-  const qEvals = Array.isArray(report?.question_evaluations) ? report.question_evaluations : [];
-
-  let standingLabel = 'Evaluation Recorded';
-  let scoreColor = '#2563eb';
-  let scoreBg = '#eff6ff';
-  let scoreBorder = '#bfdbfe';
-
-  if (score !== null) {
-    if (score >= 75) {
-      standingLabel = 'Strong Standing — Recommended';
-      scoreColor = '#059669';
-      scoreBg = '#ecfdf5';
-      scoreBorder = '#a7f3d0';
-    } else if (score >= 50) {
-      standingLabel = 'Moderate Standing — Borderline Review';
-      scoreColor = '#d97706';
-      scoreBg = '#fffbeb';
-      scoreBorder = '#fde68a';
-    } else {
-      standingLabel = 'Needs Improvement — Below Passing Threshold';
-      scoreColor = '#dc2626';
-      scoreBg = '#fef2f2';
-      scoreBorder = '#fecaca';
-    }
-  }
-
-  const skillsRowsHtml = skills.length > 0 ? `
-    <div style="margin-top: 16px;">
-      <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; margin-bottom: 8px;">Skill Breakdown</div>
-      <table style="width: 100%; border-collapse: collapse; font-size: 12px; border: 1px solid #e2e8f0;">
-        <thead>
-          <tr style="background: #f8fafc; text-align: left;">
-            <th style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; color: #334155;">Skill</th>
-            <th style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; color: #334155; text-align: right;">Rating</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${skills.map(s => `
-            <tr>
-              <td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; color: #0f172a; font-weight: 600;">${escapeEmailHtml(s.skill || 'Technical Skill')}</td>
-              <td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; text-align: right; font-weight: 700; color: ${Number(s.score) >= 4 ? '#059669' : (Number(s.score) >= 3 ? '#d97706' : '#dc2626')};">${Number(s.score || 1)} / 5</td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    </div>
-  ` : '';
-
-  const dsaHtml = dsa ? `
-    <div style="margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 12px; color: #334155;">
-      <strong>Coding Evaluation (${escapeEmailHtml(dsa.problem_title || 'DSA')}):</strong>
-      ${escapeEmailHtml(dsa.verdict || 'EVALUATED')} · ${dsa.passed_tests ?? 0}/${dsa.total_tests ?? 0} Test Cases Passed
-      (${dsa.runtime_ms ?? 0}ms · ${dsa.memory_mb ?? 0}MB)
-    </div>
-  ` : '';
-
-  const qEvalsHtml = qEvals.length > 0 ? `
-    <div style="margin-top: 16px;">
-      <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; margin-bottom: 8px;">Question-by-Question Performance</div>
-      ${qEvals.slice(0, 8).map((q, idx) => `
-        <div style="padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 6px; background: #ffffff; font-size: 12px;">
-          <div style="display: flex; justify-content: space-between; font-weight: 700; color: #0f172a;">
-            <span>Q${idx + 1}. ${escapeEmailHtml(q.skill || 'Technical')}</span>
-            <span style="color: ${Number(q.coverage_score) >= 70 ? '#059669' : (Number(q.coverage_score) >= 45 ? '#d97706' : '#dc2626')};">${q.coverage_score ?? 0}%</span>
-          </div>
-          <div style="color: #475569; margin-top: 3px;">${escapeEmailHtml((q.question || '').slice(0, 140))}${(q.question || '').length > 140 ? '...' : ''}</div>
-        </div>
-      `).join('')}
-    </div>
-  ` : '';
-
+export async function sendInterviewCompletionEmail({ email, candidateName, jobTitle, companyName }) {
   const html = buildLightEmailCard({
-    subtitle: `${companyName} — Your Instant Interview Report`,
-    bodyHtml: `
-      <p style="font-size: 14px; color: #334155; margin: 0 0 12px;">Hello <strong>${escapeEmailHtml(candidateName)}</strong>,</p>
-      <p style="font-size: 13px; color: #475569; line-height: 1.6; margin: 0 0 14px;">
-        Thank you for completing your AI technical screening for <strong>${escapeEmailHtml(jobTitle)}</strong> with <strong>${escapeEmailHtml(companyName)}</strong>. Here is your instant performance scorecard so you know exactly where you stand:
-      </p>
-
-      ${score !== null ? `
-        <div style="padding: 16px; border-radius: 10px; background: ${scoreBg}; border: 1.5px solid ${scoreBorder}; text-align: center; margin-bottom: 14px;">
-          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: ${scoreColor};">Overall Standardized Score</div>
-          <div style="font-size: 34px; font-weight: 800; color: ${scoreColor}; margin: 4px 0;">${score} / 100</div>
-          <div style="font-size: 13px; font-weight: 700; color: #0f172a;">${escapeEmailHtml(standingLabel)}</div>
-          ${breakdown ? `
-            <div style="font-size: 11px; color: #475569; margin-top: 6px;">
-              Questions Evaluated: ${breakdown.questions_evaluated} &bull; Avg Coverage: ${breakdown.average_coverage_pct}% &bull; Skipped/Unknown: ${breakdown.skipped_or_unknown_count} (-${breakdown.negative_penalty_points} pts)
-            </div>
-          ` : ''}
-        </div>
-      ` : ''}
-
-      ${report?.overall_summary || report?.hiring_clarification ? `
-        <div class="summary-box">
-          <strong>Evaluation Summary:</strong><br/>
-          ${escapeEmailHtml(report.overall_summary || report.hiring_clarification)}
-        </div>
-      ` : `
-        <div class="summary-box">
-          Your interview responses and verified transcript have been recorded and submitted to the recruiting team for review.
-        </div>
-      `}
-
-      ${dsaHtml}
-      ${skillsRowsHtml}
-      ${qEvalsHtml}
-
-      <p style="font-size: 12px; color: #64748b; margin: 16px 0 0;">
-        The ${escapeEmailHtml(companyName)} hiring team has also received this full report and will follow up regarding next steps.
-      </p>
-    `
+    subtitle: 'Interview submitted',
+    bodyHtml: `<p>Hello ${escapeEmailHtml(candidateName)},</p>
+      <p>Your interview for ${escapeEmailHtml(jobTitle)} at ${escapeEmailHtml(companyName)} has been submitted.</p>
+      <p>You can open your candidate profile with your invitation email to check for feedback published by the hiring team.</p>`
   });
-
-  return await sendPlatformEmail({
-    to: cleanEmail,
-    subject: score !== null
-      ? `Your Interview Report (${score}/100) — ${jobTitle} | ${companyName}`
-      : `Thank You for Completing Your Interview — ${jobTitle}`,
-    html
-  });
+  return sendPlatformEmail({to: email, subject: `Interview submitted — ${jobTitle}`, html, recipientOnly: true});
 }
 
 /**

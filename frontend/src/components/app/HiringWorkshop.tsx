@@ -27,21 +27,21 @@ export function HiringWorkshop({ jobs, loading, error, onRetry, onCreate, onInvi
             <div role="alert"><p>{error}</p><button className="r1-btn-secondary" onClick={onRetry}>Retry</button></div>
           ) : role ? (
             <>
-              <label htmlFor="workshop-role">Working role</label>
+              <label htmlFor="workshop-role">Choose a role</label>
               <select id="workshop-role" value={role.id} onChange={event => setRoleId(event.target.value)}>
                 {jobs.map(job => <option key={job.id} value={job.id}>{job.title}</option>)}
               </select>
               <p>{[role.max_minutes && `${role.max_minutes} min`, role.max_questions && `${role.max_questions} questions`].filter(Boolean).join(' · ')}</p>
             </>
           ) : <p>Create your first role to start inviting candidates.</p>}
-          <button type="button" className="r1-btn-primary" onClick={onCreate}>Create a role</button>
+          <button type="button" className="r1-btn-primary" onClick={onCreate}>Create interview role</button>
           <Link to="/app/templates">Browse templates</Link>
         </div>
         <div className="r1-workbench-tasks">
           <h2>Hiring workflow</h2>
           <ol>
             <li><SlidersHorizontal aria-hidden="true" /><div><h3>Prepare the interview</h3><p>Set the skills and questions.</p></div>
-              {role && !loading && !error && <Link to={path} className="r1-btn-secondary">Open setup</Link>}
+              {role && !loading && !error && <Link to={path} className="r1-btn-secondary">Edit interview</Link>}
             </li>
             <li><Send aria-hidden="true" /><div><h3>Invite candidates</h3><p>Share a link or send an invitation.</p></div>
               {role && !loading && !error && <button type="button" className="r1-btn-secondary" onClick={() => onInvite(role)}>Invite</button>}

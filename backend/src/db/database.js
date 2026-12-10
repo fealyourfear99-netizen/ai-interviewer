@@ -107,6 +107,15 @@ export function initDatabase() {
       FOREIGN KEY (interview_id) REFERENCES interviews(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS candidate_reports (
+      interview_id VARCHAR(64) PRIMARY KEY REFERENCES interviews(id) ON DELETE CASCADE,
+      outcome TEXT NOT NULL CHECK (outcome IN ('selected','borderline','rejected')),
+      feedback TEXT NOT NULL,
+      ai_score INTEGER CHECK (ai_score BETWEEN 0 AND 100),
+      published_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
+
     CREATE TABLE IF NOT EXISTS reports (
       id TEXT PRIMARY KEY,
       interview_id TEXT UNIQUE NOT NULL,
@@ -429,6 +438,7 @@ export function initDatabase() {
   addColumn('users', 'verification_code', 'TEXT');
 
   addColumn('organizations', 'website', 'TEXT');
+  addColumn('organizations', 'discovery_source', 'TEXT');
   addColumn('organizations', 'industry', 'TEXT');
   addColumn('organizations', 'company_size', 'TEXT');
   addColumn('organizations', 'country', 'TEXT');

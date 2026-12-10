@@ -55,15 +55,11 @@ export function LegalPage({ doc }: LegalPageProps) {
             <p className="text-[15px] leading-[1.65] text-[var(--text)]">
               {isPrivacy ? (
                 <>
-                  <strong>Executive Summary:</strong> We adhere strictly to data minimization. Audio
-                  files are <em>never</em> recorded or saved on our servers. Final hiring decisions
-                  rest strictly with human recruiters.
+                  RoundOne keeps a transcript of your answers for review. The hiring team makes the final decision.
                 </>
               ) : (
                 <>
-                  <strong>Key Principle:</strong> RoundOne AI supplies structured screening data,
-                  adaptive follow-up transcripts, and test verification signals. It is{' '}
-                  <strong>strictly advisory</strong>—all hiring decisions are made by human teams.
+                  RoundOne provides interview scores and supporting answers. Hiring teams review the evidence and make all hiring decisions.
                 </>
               )}
             </p>
@@ -106,13 +102,13 @@ export function LegalPage({ doc }: LegalPageProps) {
                     {
                       id: 'terms-advisory',
                       label: 'Decisioning',
-                      title: 'Advisory Rubric Signals',
+                      title: 'Interview scores',
                       description: 'Automated scores organize evidence without replacing human hiring judgement.',
                     },
                     {
                       id: 'terms-integrity',
                       label: 'Proctoring',
-                      title: 'Explicit Session Rules',
+                      title: 'Interview rules',
                       description: 'Candidates acknowledge room guidelines and integrity telemetry before starting.',
                     },
                     {
@@ -144,16 +140,21 @@ export function LegalPage({ doc }: LegalPageProps) {
                 <ul className="mt-2 list-disc space-y-1.5 pl-6 text-[var(--muted)]">
                   <li>Candidate identity (full name and contact email) provided by recruiters or self-registration.</li>
                   <li>Resume summaries, project experience, and skills statements.</li>
-                  <li>Interview text transcripts and submitted coding exercise snapshots.</li>
+                  <li>Interview transcripts, submitted code, and interview activity recorded during the session.</li>
+                  <li>Recruiter decisions and feedback shared with the candidate.</li>
                 </ul>
               </section>
               <section>
                 <h2 className="font-sans text-[20px] font-semibold">
-                  3. Zero Audio Storage Policy
+                  3. Voice answers and interview reports
                 </h2>
                 <p className="mt-2 text-[var(--muted)]">
                   We do not permanently store raw audio recordings. Speech transcription converts
-                  spoken answers directly into transcript turns associated with the session.
+                  spoken answers into text that the hiring team can review.
+                </p>
+                <p className="mt-2 text-[var(--muted)]">
+                  Verify the email address used for your interview to see your interview history.
+                  Your hiring team chooses which results and written feedback to publish to your profile.
                 </p>
               </section>
               <section>

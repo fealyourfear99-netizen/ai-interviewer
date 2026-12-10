@@ -12,9 +12,9 @@ interface SiteHeaderProps {
 
 const NAV_LINKS = [
   { label: 'How it works', to: '/#how-it-works' },
-  { label: 'Inside a call', to: '/#inside-interview' },
+  { label: 'Interview demo', to: '/#inside-interview' },
   { label: 'Pricing', to: '/pricing' },
-  { label: 'Blog', to: '/blog' },
+  { label: 'Candidate profile', to: '/portal/profile' },
   { label: 'About', to: '/about' },
 ];
 
@@ -52,7 +52,7 @@ export function SiteHeader(_props: SiteHeaderProps) {
         </Link>
 
         {/* Desktop Nav */}
-        <div className="hidden min-w-0 flex-1 justify-center md:flex">
+        <div className="hidden min-w-0 flex-1 justify-center lg:flex">
           <PillNav
             ariaLabel="Primary navigation"
             theme="auto"
@@ -99,7 +99,10 @@ export function SiteHeader(_props: SiteHeaderProps) {
           </button>
 
           {isAuthenticated ? (
-            <><Link to="/app" className="r1-header-account-link r1-btn-primary">Workspace</Link><Link to="/app/profile" className="r1-btn-secondary">My profile</Link></>
+            <div className="hidden items-center gap-2 lg:flex">
+              <Link to="/app" className="r1-btn-primary">Workspace</Link>
+              <Link to="/app/profile" className="r1-btn-secondary">My profile</Link>
+            </div>
           ) : (
             <Link
               to="/signin"
@@ -115,7 +118,7 @@ export function SiteHeader(_props: SiteHeaderProps) {
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-panel"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] md:hidden"
+            className="inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] lg:hidden"
           >
             {mobileOpen ? <X size={18} strokeWidth={1.75} /> : <Menu size={18} strokeWidth={1.75} />}
           </button>
@@ -126,7 +129,7 @@ export function SiteHeader(_props: SiteHeaderProps) {
       {mobileOpen && (
         <div
           id="mobile-nav-panel"
-          className="border-t border-[var(--border)] bg-[var(--surface)] md:hidden"
+          className="border-t border-[var(--border)] bg-[var(--surface)] lg:hidden"
         >
           <div className="r1-container flex flex-col gap-1 py-4">
             {NAV_LINKS.map((item) => (
@@ -141,6 +144,7 @@ export function SiteHeader(_props: SiteHeaderProps) {
             ))}
             <div className="mt-2 flex flex-col gap-2 border-t border-[var(--border)] pt-3">
               {isAuthenticated ? (
+                <>
                 <Link
                   to="/app"
                   onClick={() => setMobileOpen(false)}
@@ -148,6 +152,10 @@ export function SiteHeader(_props: SiteHeaderProps) {
                 >
                   Open workspace
                 </Link>
+                <Link to="/app/profile" onClick={() => setMobileOpen(false)} className="r1-btn-secondary w-full no-underline">
+                  My profile
+                </Link>
+                </>
               ) : (
                 <>
                   <Link

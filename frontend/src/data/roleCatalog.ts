@@ -369,9 +369,9 @@ export const DEFAULT_DURATION_TIERS: DurationTier[] = [
 ];
 
 export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
-  { id: 'monthly_1', label: '1 Month', months: 1, priceUsd: 49, includedInterviews: 150, popular: false, savingsLabel: null, subtitle: 'Individual hiring' },
+  { id: 'monthly_1', label: 'Plus', months: 1, priceUsd: 49, includedInterviews: 150, popular: false, savingsLabel: null, subtitle: 'Individual hiring' },
   { id: 'monthly_2', label: '2 Months', months: 2, priceUsd: 79, includedInterviews: 280, popular: false, savingsLabel: 'Save $19', subtitle: 'Growing startup' },
-  { id: 'quarterly', label: '3 Months', months: 3, priceUsd: 109, includedInterviews: 420, popular: false, savingsLabel: 'Save $38', subtitle: 'Quarterly hiring' },
+  { id: 'quarterly', label: 'Pro', months: 3, priceUsd: 109, includedInterviews: 420, popular: false, savingsLabel: 'Save $38', subtitle: 'Quarterly hiring' },
   { id: 'biannual', label: '6 Months', months: 6, priceUsd: 219, includedInterviews: 900, popular: true, savingsLabel: 'Save $75 (Popular)', subtitle: 'Recruiting agency' },
   { id: 'annual', label: '1 Year', months: 12, priceUsd: 399, includedInterviews: 1800, popular: false, savingsLabel: 'Save $189 (Best Value)', subtitle: 'Enterprise scale' },
 ];

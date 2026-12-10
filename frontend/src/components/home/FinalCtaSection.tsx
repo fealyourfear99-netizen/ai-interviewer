@@ -34,7 +34,7 @@ export function FinalCtaSection({ onStartTrial }: FinalCtaSectionProps) {
 
             <div className="flex shrink-0 flex-wrap items-center gap-3">
               <button type="button" onClick={onStartTrial} className="r1-btn-primary">
-                Try 10 interviews free
+                Start free trial
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
               <a

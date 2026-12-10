@@ -236,7 +236,7 @@ export function BlogPage() {
               className="inline-flex items-center gap-2 font-mono text-[12px] uppercase text-[var(--muted)] no-underline hover:text-[var(--text)]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              All playbooks
+              All hiring guides
             </Link>
 
             {loading ? (
@@ -278,7 +278,7 @@ export function BlogPage() {
                 {related.length > 0 && (
                   <div className="mt-14 border-t border-[var(--border)] pt-10">
                     <h2 className="font-display text-[28px] text-[var(--text)]">
-                      More hiring playbooks
+                      More hiring guides
                     </h2>
                     <MagicBento
                       className="mt-5"
@@ -323,7 +323,7 @@ export function BlogPage() {
       <section className="r1-section">
         <div className="r1-container">
           <h1 className="mt-2.5 max-w-[18ch] font-display text-[44px] leading-[1.03] tracking-[-0.02em] text-[var(--text)] md:text-[60px]">
-            Hiring guides and interview notes
+            Hiring guides
           </h1>
 
           {/* Filters */}
@@ -369,7 +369,7 @@ export function BlogPage() {
             <p className="mt-10 font-mono text-[14px] text-[var(--muted)]">Loading articles...</p>
           ) : articles.length === 0 ? (
             <p className="mt-10 text-[16px] text-[var(--muted)]">
-              No articles match your current filter.
+              No guides match this search. Try another category or search term.
             </p>
           ) : (
             <MagicBento

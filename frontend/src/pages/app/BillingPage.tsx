@@ -100,10 +100,12 @@ export function BillingPage() {
   useDocumentHead({
     title: 'Usage & Billing — RoundOne AI Workspace',
     description:
-      'Live token/cost usage telemetry, duration pricing tiers, subscription plans, UPI/Stripe checkout, and PDF invoices.',
+      'View remaining interview credits, compare plans, and find your workspace orders.',
   });
 
-  const [tab, setTab] = useState<'ppu' | 'sub' | 'history'>('ppu');
+  const [params] = useSearchParams();
+  const requestedPlanId = params.get('plan');
+  const [tab, setTab] = useState<'ppu' | 'sub' | 'history'>(requestedPlanId ? 'sub' : 'ppu');
   const [credits, setCredits] = useState(0);
   const [plan, setPlan] = useState('free_trial');
   const [expiryAt, setExpiryAt] = useState<string | null>(null);
@@ -111,7 +113,6 @@ export function BillingPage() {
 
   const [durationTiers, setDurationTiers] = useState<DurationTier[]>(DEFAULT_DURATION_TIERS);
   const [subPlans, setSubPlans] = useState<SubscriptionPlan[]>(DEFAULT_SUBSCRIPTION_PLANS);
-  const [params] = useSearchParams();
   const [selectedMinutes, setSelectedMinutes] = useState(() => Number(params.get('minutes')) || 10);
   const [quantity, setQuantity] = useState(() => Math.min(9999, Math.max(1, Math.floor(Number(params.get('quantity'))) || 10)));
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null);
@@ -126,7 +127,7 @@ export function BillingPage() {
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
-  const loadBilling = () => {
+  const loadBilling = (openRequestedPlan = false) => {
     setLoading(true);
     Promise.all([
       apiFetch<{
@@ -159,6 +160,14 @@ export function BillingPage() {
           setSubPlans(pricing.subscriptionPlans);
         }
         if (meth) setMethods(meth);
+        const requestedPlan = pricing?.subscriptionPlans?.find(p => p.id === requestedPlanId);
+        if (openRequestedPlan && requestedPlanId && requestedPlan && meth?.usdToInrRate) {
+          setSelectedPlan(requestedPlan);
+          setCheckoutMode('subscription');
+          setCheckoutOpen(true);
+        } else if (openRequestedPlan && requestedPlanId) {
+          setErrorMsg('That checkout is unavailable. Review the available subscriptions below.');
+        }
         setOrders(hist?.orders || bal?.recentOrders || []);
         setEvents(hist?.events || []);
       })
@@ -166,8 +175,8 @@ export function BillingPage() {
   };
 
   useEffect(() => {
-    loadBilling();
-  }, []);
+    loadBilling(true);
+  }, [requestedPlanId]);
 
   const activeTier =
     durationTiers.find((t) => t.minutes === selectedMinutes) ||
@@ -298,11 +307,11 @@ export function BillingPage() {
           },
           {
             id: 'bill-calls',
-            title: 'Completed Calls',
+            title: 'Completed interviews',
             content: (
               <div className="flex h-full flex-col justify-between">
                 <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                  <span>Completed Calls</span>
+                  <span>Completed interviews</span>
                   <Activity className="h-4 w-4 text-[var(--accent)]" />
                 </div>
                 <p className="mt-2 font-display text-[40px] leading-none text-[var(--text)] tabular-nums">
@@ -316,11 +325,11 @@ export function BillingPage() {
           },
           {
             id: 'bill-usage',
-            title: 'Estimated AI Usage',
+            title: 'Estimated AI usage',
             content: (
               <div className="flex h-full flex-col justify-between">
                 <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                  <span>Estimated AI Usage</span>
+                  <span>Estimated AI usage</span>
                   <Receipt className="h-4 w-4 text-[var(--accent)]" />
                 </div>
                 <p className="mt-2 font-display text-[40px] leading-none text-[var(--text)] tabular-nums">
@@ -366,7 +375,7 @@ export function BillingPage() {
             {/* Step 1: Duration Tier Cards */}
             <MagicBentoPanel bodyClassName="p-5" radius={12}>
               <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-                1. Choose Interview Duration Tier
+                1. Choose interview length
               </h2>
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {durationTiers.map((tier) => {
@@ -402,7 +411,7 @@ export function BillingPage() {
             <MagicBentoPanel bodyClassName="p-5" radius={12}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-                  2. Select Quantity (Every 10 Gets +1 Free)
+                  2. Choose how many interviews
                 </h2>
                 <div className="flex items-center gap-2">
                   <button
@@ -507,7 +516,7 @@ export function BillingPage() {
               className="p-6"
             >
               <h2 className="font-display text-[26px] leading-none text-[var(--text)]">
-                Order Quote
+                Order summary
               </h2>
               <div className="mt-4 space-y-2.5 text-[14px]">
                 <div className="flex justify-between">
@@ -666,7 +675,7 @@ export function BillingPage() {
             <div className="flex items-center gap-2 border-b border-[var(--border)] px-5 py-4">
               <Receipt className="h-4 w-4 text-[var(--accent)]" />
               <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-                Order &amp; Invoice History
+                Orders and invoices
               </h2>
             </div>
 

@@ -33,7 +33,7 @@ export function ShareScorecardPage() {
 
   useDocumentHead({
     title: data?.interview?.candidate_name
-      ? `${data.interview.candidate_name} Shared Dossier — RoundOne AI`
+      ? `${data.interview.candidate_name} Shared scorecard — RoundOne AI`
       : 'Shared Evaluation Dossier — RoundOne AI',
     description: 'Expiring read-only technical evaluation dossier.',
   });
@@ -61,13 +61,13 @@ export function ShareScorecardPage() {
         <div className="r1-container">
           {loading ? (
             <p className="font-mono text-[14px] text-[var(--muted)]">
-              Loading shared candidate dossier...
+              Opening the shared scorecard…
             </p>
           ) : error || !data ? (
             <MagicBentoPanel className="mx-auto max-w-[520px]" bodyClassName="p-8 text-center" radius={12}>
               <Lock className="mx-auto h-7 w-7 text-[var(--accent)]" />
               <h1 className="mt-4 font-display text-[34px] text-[var(--text)]">
-                Shared dossier unavailable
+                This scorecard is unavailable
               </h1>
               <p className="mt-2 text-[15px] text-[var(--muted)]">{error}</p>
               <Link to="/" className="mt-6 inline-flex r1-btn-secondary no-underline">

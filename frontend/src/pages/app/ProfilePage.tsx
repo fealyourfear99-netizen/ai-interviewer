@@ -111,7 +111,7 @@ function WorkspaceBilling({ orgId }: { orgId?: string }) {
       {billing && <>
         <dl className="r1-credit-summary">
           <div><dt>Available credits</dt><dd>{billing.creditsRemaining?.toLocaleString() ?? '—'}</dd></div>
-          <div><dt>Used on completions</dt><dd>{billing.creditsUsed?.toLocaleString() ?? '—'}</dd></div>
+          <div><dt>Used for completed interviews</dt><dd>{billing.creditsUsed?.toLocaleString() ?? '—'}</dd></div>
         </dl>
         <Details rows={[
           ['Workspace plan', billing.subscriptionPlan?.label || readable(billing.plan)],
@@ -137,7 +137,7 @@ function WorkspaceBilling({ orgId }: { orgId?: string }) {
 }
 
 export function ProfilePage() {
-  useDocumentHead({ title: 'My profile — RoundOne AI', description: 'Your contact details, organization, and workspace billing.' });
+  useDocumentHead({ title: 'Recruiter profile — RoundOne AI', description: 'Your contact details, organization, and workspace billing.' });
   const { user, org } = useAuth();
   const name = (user?.full_name || user?.fullName || '').trim();
   const initials = name.split(/\s+/).slice(0, 2).map(word => word.charAt(0)).join('') || user?.email?.charAt(0);
@@ -145,7 +145,7 @@ export function ProfilePage() {
   const job = user?.job_title || user?.jobTitle;
 
   return (
-    <RecruiterShell title="My profile">
+    <RecruiterShell title="Recruiter profile">
       <div className="r1-account-identity">
         <span className="r1-account-avatar" aria-hidden="true">{initials?.toUpperCase() || '?'}</span>
         <div><h2>{name || user?.email || 'Recruiter'}</h2>

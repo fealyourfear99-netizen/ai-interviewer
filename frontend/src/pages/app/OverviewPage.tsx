@@ -48,7 +48,7 @@ interface BillingBalanceResponse {
 export function OverviewPage() {
   useDocumentHead({
     title: 'Hiring workshop — RoundOne AI',
-    description: 'Overview of active role interviews, candidate scores, usage telemetry, and screening credits.',
+    description: 'Set up a role, invite candidates, and review completed interviews in your hiring workspace.',
   });
 
   const navigate = useNavigate();
@@ -220,7 +220,7 @@ export function OverviewPage() {
             className="r1-btn-secondary h-[38px] px-3 text-[13px]"
           >
             <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-            {sampleBusy ? 'Adding...' : 'Sample Role'}
+            {sampleBusy ? 'Adding...' : 'Add sample role'}
           </button>
 
         </div>
@@ -273,29 +273,29 @@ export function OverviewPage() {
           },
           {
             id: 'kpi-roles',
-            title: 'Role Screens',
+            title: 'Interview roles',
             content: (
               <div className="flex h-full flex-col justify-between">
                 <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                  <span>Role Screens</span>
+                  <span>Interview roles</span>
                   <Briefcase className="h-4 w-4 text-[var(--accent)]" />
                 </div>
                 <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
                   {jobs.length || usage?.totalJobs || 0}
                 </p>
                 <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                  Active &amp; draft blueprints
+                  Roles in this workspace
                 </p>
               </div>
             ),
           },
           {
             id: 'kpi-calls',
-            title: 'Completed Calls',
+            title: 'Completed interviews',
             content: (
               <div className="flex h-full flex-col justify-between">
                 <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                  <span>Completed Calls</span>
+                  <span>Completed interviews</span>
                   <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />
                 </div>
                 <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
@@ -401,11 +401,11 @@ export function OverviewPage() {
         </div>
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
-          {/* Active Role Screens */}
+          {/* Active Interview roles */}
           <MagicBentoPanel as="section" className="xl:col-span-6" radius={12}>
             <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
               <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-                Recent Role Screens
+                Recent interview roles
               </h2>
               <Link
                 to="/app/interviews"
@@ -423,7 +423,7 @@ export function OverviewPage() {
                   onClick={() => setWizardOpen(true)}
                   className="text-[var(--accent)] underline"
                 >
-                  Launch 7-step setup wizard
+                  Set up an interview
                 </button>{' '}
                 or pick a role below.
               </div>
@@ -497,7 +497,7 @@ export function OverviewPage() {
           <MagicBentoPanel as="section" className="xl:col-span-6" radius={12}>
             <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
               <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-                Recent Candidate Dossiers
+                Recent candidate reports
               </h2>
               <Link
                 to="/app/candidates"
@@ -509,7 +509,7 @@ export function OverviewPage() {
 
             {responses.length === 0 ? (
               <div className="p-6 text-[14px] text-[var(--muted)]">
-                No candidates have been invited yet. Invite candidates inside any role blueprint.
+                Open an interview role to invite your first candidate.
               </div>
             ) : (
               <div className="space-y-2 p-3">

@@ -36,3 +36,19 @@ Agar aap chahte ho ki laptop band hone ke baad bhi SaaS 24/7 chalta rahe:
    * `ENCRYPTION_MASTER_KEY`: `e83a9f1b4c7d0e2f5a6b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f`
 6. Click **"Deploy Web Service"**.
 7. 2 minute mein aapko ek permanent free URL mil jayega: `https://your-app.onrender.com`.
+
+## Recruiter setup and candidate profiles
+
+Google and GitHub workspace owners and admins complete company setup at `/app/setup`. The current plan keeps the existing subscription. Plus and Pro open checkout for the monthly and quarterly catalog entries respectively. Checkout uses the configured catalog prices and INR conversion rate.
+
+Candidates open `/portal/profile` and request a private link at the email address used for their interview. Configure the public site origin with `PUBLIC_APP_URL`, a strong `JWT_SECRET`, and working SMTP or Resend delivery to external recipients. Candidate links expire after 30 minutes. Supabase OAuth serves the recruiter sign-in flow.
+
+| Endpoint | Purpose |
+| --- | --- |
+| GET /auth/recruiter-setup | Load setup options and available plans |
+| POST /auth/recruiter-setup | Save the authorized workspace’s company details |
+| POST /api/candidate/sign-in | Send a private candidate sign-in link |
+| GET /api/candidate/profile | Read interview history for the verified mailbox |
+| GET or PUT /api/candidate/reviews/:id | Read or publish the recruiting organization’s candidate-facing report |
+
+Published feedback and the optional AI score are stored in `candidate_reports`. Internal reviewer notes remain separate. On serverless deployments configure the native PostgreSQL connection for durable account and interview data. The schema in `backend/src/db/schema.postgres.sql` includes the additions for existing installations.

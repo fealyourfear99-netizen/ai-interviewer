@@ -6,6 +6,7 @@ import { PageShell } from '@/components/layout/PageShell';
 import { CaptchaField } from '@/components/auth/CaptchaField';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import PillNav from '@/components/reactbits/PillNav';
+import { workspaceDestination } from '@/lib/recruiterSetup';
 import { ApiError, apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 
@@ -78,7 +79,7 @@ export function AuthPage() {
   const [errorMsg, setErrorMsg] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
 
-  const nextPath = searchParams.get('next') || '/app';
+  const nextPath = workspaceDestination(searchParams.get('next'));
   const inviteToken = searchParams.get('inviteToken') || '';
 
   useEffect(() => {
@@ -114,6 +115,7 @@ export function AuthPage() {
     setErrorMsg('');
     setOauthBusy(provider);
     try {
+      sessionStorage.setItem('r1.oauth.destination', nextPath);
       await signInWithOAuth(provider);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'OAuth connection failed.');
@@ -357,6 +359,7 @@ export function AuthPage() {
                     ? 'Set up a role, invite candidates, and review your first ten interviews free.'
                     : 'Open your interviews, read candidate scorecards, and share evidence with your team.'}
                 </p>
+                <Link to="/portal/profile" className="r1-btn-secondary mt-5">Open my candidate profile</Link>
               </div>
             </div>
 
@@ -395,7 +398,7 @@ export function AuthPage() {
                 {!otpStep && (googleEnabled || githubEnabled) && (
                   <div className="mt-5">
                     <div className="mb-2 text-[14px] font-medium text-[var(--muted)]">
-                      <span>Sign in with a provider</span>
+                      <span>Continue with Google or GitHub</span>
                     </div>
                     <div
                       className={`grid gap-2.5 ${googleEnabled && githubEnabled ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}
@@ -635,7 +638,7 @@ export function AuthPage() {
                         {mode === 'signup' && (
                           <div>
                             <label htmlFor="auth-role-title" className="block font-sans text-[14px] font-medium text-[var(--text)]">
-                              Role / Title
+                              Job title
                             </label>
                             <input id="auth-role-title"
                               type="text"
@@ -703,7 +706,7 @@ export function AuthPage() {
                   </Link>{' '}
                   and{' '}
                   <Link to="/privacy" className="text-[var(--text)] underline">
-                    DPDP Privacy Notice
+                    Privacy notice
                   </Link>
                   .
                 </p>

@@ -5,6 +5,7 @@ import { PageShell } from '@/components/layout/PageShell';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { useAuth } from '@/contexts/AuthContext';
 import { getSupabaseBrowserClient } from '@/lib/supabase';
+import { shouldSetUpRecruiter, workspaceDestination } from '@/lib/recruiterSetup';
 import { useDocumentHead } from '@/lib/seo';
 
 export function AuthCallbackPage() {
@@ -17,7 +18,7 @@ export function AuthCallbackPage() {
   const [searchParams] = useSearchParams();
   const { syncSupabaseAccessToken } = useAuth();
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState('Verifying Supabase authentication session...');
+  const [status, setStatus] = useState('Checking your sign-in…');
 
   useEffect(() => {
     let active = true;
@@ -59,11 +60,13 @@ export function AuthCallbackPage() {
         }
 
         setStatus('Syncing workspace organization and permissions...');
-        await syncSupabaseAccessToken(accessToken);
+        const synced = await syncSupabaseAccessToken(accessToken);
 
         if (active) {
-          const next = searchParams.get('next') || '/app';
-          navigate(next, { replace: true });
+          const next = workspaceDestination(searchParams.get('next') || sessionStorage.getItem('r1.oauth.destination'));
+          sessionStorage.removeItem('r1.oauth.destination');
+          const needsSetup = shouldSetUpRecruiter(synced.user, synced.org, session?.user.app_metadata.provider);
+          navigate(needsSetup ? `/app/setup?next=${encodeURIComponent(next)}` : next, { replace: true });
         }
       } catch (err) {
         if (active) {
@@ -110,7 +113,7 @@ export function AuthCallbackPage() {
                   style={{ color: 'var(--accent)' }}
                 />
                 <h1 className="mt-4 font-display text-[32px] leading-tight text-[var(--text)]">
-                  Opening your workspace
+                  Finishing sign-in
                 </h1>
                 <p className="mt-2 font-mono text-[13px] text-[var(--muted)]">{status}</p>
               </>

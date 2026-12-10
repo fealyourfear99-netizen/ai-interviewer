@@ -17,7 +17,7 @@ interface HealthStatus {
 
 export function AboutPage() {
   useDocumentHead({
-    title: 'About & Security Architecture — RoundOne AI',
+    title: 'How interview scoring works — RoundOne AI',
     description:
       'Learn how RoundOne AI enforces quote-verified AI scoring, zero audio storage privacy, AES-256-GCM BYOK encryption, and human-in-the-loop accountability.',
   });
@@ -38,9 +38,7 @@ export function AboutPage() {
             How RoundOne scores interviews
           </h1>
           <p className="mt-4 max-w-[60ch] text-[17px] leading-[1.6] text-[var(--muted)]">
-            RoundOne AI treats automated interviews as structured evidence collection—not autonomous
-            hiring judgment. Every claim inside a candidate dossier links straight back to verbatim
-            turns and executed tests.
+            RoundOne organizes interview answers by skill and suggests scores. Recruiters review the transcript and any completed exercises before deciding who moves forward.
           </p>
 
           <MagicBento
@@ -60,17 +58,17 @@ export function AboutPage() {
                 id: 'zero-audio',
                 label: 'Privacy-First Media',
                 icon: <MicOff className="h-4 w-4 text-[var(--accent)]" />,
-                title: 'Zero raw audio retention',
+                title: 'How voice answers are stored',
                 description:
-                  'Live transcription turns speech into structured text without archiving candidate voice recordings on third-party media servers.',
+                  'RoundOne keeps the interview transcript so the hiring team can review spoken answers.',
               },
               {
                 id: 'byok-vault',
                 label: 'Enterprise Security',
                 icon: <KeyRound className="h-4 w-4 text-[var(--accent)]" />,
-                title: 'AES-256-GCM BYOK vault',
+                title: 'Your organization’s AI key',
                 description:
-                  'Organizations can supply customer-owned Gemini credentials stored encrypted at rest and revocable on demand inside workspace settings.',
+                  'Workspace owners can add or remove an encrypted Gemini API key in Settings.',
               },
               {
                 id: 'quote-verified',
@@ -78,7 +76,7 @@ export function AboutPage() {
                 icon: <Lock className="h-4 w-4 text-[var(--accent)]" />,
                 title: 'Quote-verified scoring',
                 description:
-                  'Our server-side verification gate inspects model citations against recorded turn transcripts before finalizing confidence scores.',
+                  'RoundOne checks quoted passages against the transcript so reviewers can find the answers behind a score.',
               },
             ]}
           />
@@ -88,10 +86,10 @@ export function AboutPage() {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="font-sans text-[18px] font-semibold text-[var(--text)]">
-                  Live backend telemetry
+                  Service status
                 </h2>
                 <p className="mt-1 text-[14px] text-[var(--muted)]">
-                  Real-time health check from the running Express + Supabase API cluster.
+                  Connection status when you opened this page.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3 font-mono text-[12px]">
@@ -118,7 +116,7 @@ export function AboutPage() {
                 Start free trial <ArrowRight className="h-4 w-4" />
               </Link>
               <Link to="/privacy" className="r1-btn-secondary no-underline">
-                Read DPDP Privacy Policy
+                Read the privacy notice
               </Link>
             </div>
           </MagicBentoPanel>

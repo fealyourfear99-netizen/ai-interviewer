@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS organizations (
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE organizations ADD COLUMN IF NOT EXISTS discovery_source VARCHAR(64);
+
 -- 2. Users (Recruiters & Platform Admins)
 CREATE TABLE IF NOT EXISTS users (
   id VARCHAR(64) PRIMARY KEY,
@@ -153,6 +155,17 @@ CREATE TABLE IF NOT EXISTS reports (
   reviewer_note TEXT,
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS manual_decision TEXT;
+
+CREATE TABLE IF NOT EXISTS candidate_reports (
+  interview_id VARCHAR(64) PRIMARY KEY REFERENCES interviews(id) ON DELETE CASCADE,
+  outcome TEXT NOT NULL CHECK (outcome IN ('selected','borderline','rejected')),
+  feedback TEXT NOT NULL,
+  ai_score INTEGER CHECK (ai_score BETWEEN 0 AND 100),
+  published_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+ALTER TABLE candidate_reports ENABLE ROW LEVEL SECURITY;
 
 -- 9. Usage Events (Token Consumption & Telemetry)
 CREATE TABLE IF NOT EXISTS usage_events (

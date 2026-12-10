@@ -94,7 +94,7 @@ export function calcBulkPack(quantity, minutes) {
 export const SUBSCRIPTION_PLANS = [
   {
     id: 'monthly_1',
-    label: '1 Month',
+    label: 'Plus',
     months: 1,
     priceUsd: 49,
     includedInterviews: 150,
@@ -116,7 +116,7 @@ export const SUBSCRIPTION_PLANS = [
   },
   {
     id: 'quarterly',
-    label: '3 Months',
+    label: 'Pro',
     months: 3,
     priceUsd: 109,
     includedInterviews: 420,
