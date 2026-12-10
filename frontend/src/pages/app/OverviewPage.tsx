@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChartBarLineIcon, Share08Icon, ViewIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -57,6 +57,8 @@ export function OverviewPage() {
   const [jobs, setJobs] = useState<JobRecord[]>([]);
   const [responses, setResponses] = useState<EnrichedInterviewRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [rolesLoading, setRolesLoading] = useState(true);
+  const requestNumber = useRef(0);
   const [rolesError, setRolesError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -67,24 +69,25 @@ export function OverviewPage() {
   const [sampleBusy, setSampleBusy] = useState(false);
 
   const loadOverview = () => {
+    const request = ++requestNumber.current;
     setLoading(true);
     setRolesError('');
+    apiFetch<JobRecord[]>('/jobs')
+      .then(rows => { if (request === requestNumber.current) setJobs(rows); })
+      .catch(() => { if (request === requestNumber.current) setRolesError('Your roles could not be loaded.'); })
+      .finally(() => { if (request === requestNumber.current) setRolesLoading(false); });
+
     Promise.all([
       apiFetch<UsageResponse>('/usage').catch(() => null),
       apiFetch<BillingBalanceResponse>('/billing/balance').catch(() => null),
-      apiFetch<JobRecord[]>('/jobs').catch(() => {
-        setRolesError('Your roles could not be loaded.');
-        return [];
-      }),
       apiFetch<EnrichedInterviewRow[]>('/org/responses').catch(() => []),
-    ])
-      .then(([u, b, j, r]) => {
-        setUsage(u);
-        setBalance(b);
-        setJobs(Array.isArray(j) ? j : []);
-        setResponses(Array.isArray(r) ? r : []);
-      })
-      .finally(() => setLoading(false));
+    ]).then(([usage, balance, responses]) => {
+      if (request !== requestNumber.current) return;
+      setUsage(usage);
+      setBalance(balance);
+      setResponses(Array.isArray(responses) ? responses : []);
+      setLoading(false);
+    });
   };
 
   useEffect(() => {
@@ -226,7 +229,7 @@ export function OverviewPage() {
         </div>
       }
     >
-      <HiringWorkshop jobs={jobs} loading={loading} error={rolesError} onRetry={loadOverview}
+      <HiringWorkshop jobs={jobs} loading={rolesLoading} error={rolesError} onRetry={loadOverview}
         onInvite={setShareJob} onCreate={() => setWizardOpen(true)} />
       {notice && (
         <div
@@ -395,7 +398,7 @@ export function OverviewPage() {
         )}
       </MagicBentoPanel>
 
-      {loading ? (
+      {loading || rolesLoading ? (
         <div className="mt-8 font-mono text-[13px] text-[var(--muted)]">
           Loading workspace records...
         </div>

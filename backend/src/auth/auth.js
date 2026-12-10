@@ -121,8 +121,10 @@ export async function requireAuth(req, res, next) {
 
   const token = authHeader.split(' ')[1];
 
-  // 1. Check Supabase Auth verification if Supabase is configured
-  if (isSupabaseConfigured()) {
+  // Workspace JWTs are issued by this application, including after OAuth sign-in.
+  const decoded = verifyToken(token);
+  const isWorkspaceToken = decoded?.id && decoded?.org_id && !decoded.iss && !decoded.type;
+  if (!isWorkspaceToken && isSupabaseConfigured()) {
     try {
       const supabaseUser = await verifySupabaseToken(token);
       if (supabaseUser) {
@@ -142,8 +144,7 @@ export async function requireAuth(req, res, next) {
     }
   }
 
-  // 2. Fall back to native JWT token verification
-  const decoded = verifyToken(token);
+
   if (!decoded) {
     return res.status(401).json({ error: 'Token expired or invalid' });
   }
