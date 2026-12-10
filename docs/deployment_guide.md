@@ -39,7 +39,7 @@ Agar aap chahte ho ki laptop band hone ke baad bhi SaaS 24/7 chalta rahe:
 
 ## Recruiter setup and candidate profiles
 
-Google and GitHub workspace owners and admins complete company setup at `/app/setup`. The current plan keeps the existing subscription. Plus and Pro open checkout for the monthly and quarterly catalog entries respectively. Checkout uses the configured catalog prices and INR conversion rate.
+Google and GitHub workspace owners and admins complete company setup in a dismissible workspace dialog. The current plan keeps the existing subscription. Plus and Pro open checkout for the monthly and quarterly catalog entries respectively. Checkout uses the configured catalog prices and INR conversion rate.
 
 Candidates open `/portal/profile` and request a private link at the email address used for their interview. Configure the public site origin with `PUBLIC_APP_URL`, a strong `JWT_SECRET`, and working SMTP or Resend delivery to external recipients. Candidate links expire after 30 minutes. Supabase OAuth serves the recruiter sign-in flow.
 

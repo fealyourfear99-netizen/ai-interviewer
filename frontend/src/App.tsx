@@ -1,8 +1,8 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
-import { shouldSetUpRecruiter } from '@/lib/recruiterSetup';
+import { shouldSetUpRecruiter, workspaceDestination } from '@/lib/recruiterSetup';
 const CandidateProfilePage = lazy(() => import('@/pages/CandidateProfilePage').then(m => ({ default: m.CandidateProfilePage })));
 const RecruiterSetupPage = lazy(() => import('@/pages/app/RecruiterSetupPage').then(m => ({ default: m.RecruiterSetupPage })));
 const HomePage = lazy(() => import('@/pages/HomePage').then(m => ({ default: m.HomePage })));
@@ -66,6 +66,7 @@ function RouteFallback() {
 function RequireAuth() {
   const { isAuthenticated, loading, org, user, supabaseSession } = useAuth();
   const location = useLocation();
+  const [dismissed, setDismissed] = useState('');
 
   if (loading) {
     return (
@@ -86,11 +87,12 @@ function RequireAuth() {
     return <Navigate to={`/signin?next=${next}`} replace />;
   }
 
-  if (location.pathname !== '/app/setup' && shouldSetUpRecruiter(user, org, supabaseSession?.user.app_metadata?.provider)) {
-    const next = encodeURIComponent(location.pathname + location.search);
-    return <Navigate to={`/app/setup?next=${next}`} replace />;
+  if (location.pathname === '/app/setup') {
+    return <Navigate to={workspaceDestination(new URLSearchParams(location.search).get('next'))} replace />;
   }
-  return <Outlet />;
+  const key = JSON.stringify([user?.id, org?.id]);
+  return <><Outlet />{dismissed !== key && shouldSetUpRecruiter(user, org, supabaseSession?.user.app_metadata?.provider) &&
+    <Suspense fallback={null}><RecruiterSetupPage key={key} onDismiss={() => setDismissed(key)} /></Suspense>}</>;
 }
 
 export function App() {
@@ -139,7 +141,7 @@ export function App() {
 
               {/* Recruiter App */}
               <Route element={<RequireAuth />}>
-                <Route path="/app/setup" element={<RecruiterSetupPage />} />
+                <Route path="/app/setup" element={null} />
                 <Route path="/app" element={<OverviewPage />} />
                 <Route path="/app/interviews" element={<InterviewsPage />} />
                 <Route path="/app/interviews/:id" element={<InterviewDetailPage />} />

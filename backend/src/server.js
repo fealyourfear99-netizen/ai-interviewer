@@ -6,7 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 
-import { db, initDatabase, isPostgresConfigured, checkPostgresConnection, pgExecute } from './db/database.js';
+import { db, initDatabase, isPostgresConfigured, checkPostgresConnection, pgExecute, pgQueryOne } from './db/database.js';
 import {
   hashPassword,
   comparePassword,
@@ -1229,17 +1229,19 @@ app.post('/api/auth/supabase/sync', async (req, res) => {
     const fullLocalUser = db.prepare('SELECT * FROM users WHERE id = ?').get(synced.user.id) || synced.user;
     await persistOrgAndUserToPostgres(synced.org, fullLocalUser);
 
+    // Existing workspaces may predate OAuth and use a different durable user id.
+    const account = isPostgresConfigured()
+      ? await pgQueryOne('SELECT id, org_id, org_role, role FROM users WHERE LOWER(email) = LOWER($1)', [supabaseUser.email])
+      : null;
+    const sessionUser = account?.org_id === synced.org.id ? { ...synced.user, ...account } : synced.user;
     const jwtToken = signToken({
-      id: synced.user.id,
-      org_id: synced.user.org_id,
-      email: synced.user.email,
-      role: synced.user.role
+      id: sessionUser.id, org_id: sessionUser.org_id, email: sessionUser.email, role: sessionUser.role
     });
 
     res.json({
       success: true,
       token: jwtToken,
-      user: synced.user,
+      user: sessionUser,
       org: synced.org,
       supabaseUser: {
         id: supabaseUser.id,

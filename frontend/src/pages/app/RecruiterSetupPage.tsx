@@ -1,13 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Building2, Check, Wallet } from 'lucide-react';
-import { PageShell } from '@/components/layout/PageShell';
+import { ModalDialog } from '@/components/ModalDialog';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiFetch } from '@/lib/api';
 import { priceInRupees } from '@/lib/money';
-import { workspaceDestination } from '@/lib/recruiterSetup';
-import { useDocumentHead } from '@/lib/seo';
 import type { SubscriptionPlan } from '@/data/roleCatalog';
 
 const fields = [
@@ -19,6 +17,7 @@ const fields = [
 
 type Field = typeof fields[number][0];
 interface SetupOptions {
+  eligible: boolean;
   choices: Record<Field, string[]>;
   plans: SubscriptionPlan[];
   usdToInrRate: number;
@@ -26,11 +25,9 @@ interface SetupOptions {
 
 const control = 'mt-2 block min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--text)]';
 
-export function RecruiterSetupPage() {
-  useDocumentHead({ title: 'Set up your hiring workspace — RoundOne AI', description: 'Choose your company details and interview plan.' });
+export function RecruiterSetupPage({ onDismiss }: { onDismiss: () => void }) {
   const { org, user, refreshMe } = useAuth();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
   const [step, setStep] = useState(1);
   const [options, setOptions] = useState<SetupOptions | null>(null);
   const [error, setError] = useState('');
@@ -52,6 +49,7 @@ export function RecruiterSetupPage() {
       .then(result => {
         if (!active) return;
         setOptions(result);
+        if (!result.eligible) return;
         setAnswers(previous => {
           const next = { ...previous };
           for (const [field] of fields) {
@@ -65,7 +63,7 @@ export function RecruiterSetupPage() {
   }, [attempt]);
 
   const current = org?.plan || 'free_trial';
-  const currentPlan = options?.plans.find(p => p.id === current);
+  const currentPlan = options?.plans?.find(p => p.id === current);
   const currentLabel = currentPlan
     ? `${currentPlan.label} · ${priceInRupees(currentPlan.priceUsd, options?.usdToInrRate)} for ${currentPlan.months} ${currentPlan.months === 1 ? 'month' : 'months'}`
     : current === 'free_trial' ? 'Free trial · ₹0' : current.replace(/_/g, ' ');
@@ -85,8 +83,8 @@ export function RecruiterSetupPage() {
       await apiFetch('/auth/recruiter-setup', { method: 'POST', signal: AbortSignal.timeout(20000),
         body: JSON.stringify({ ...answers, companyName: company === '__custom__' ? customName.trim() : company }) });
       await refreshMe();
-      navigate(planId === 'current' ? workspaceDestination(params.get('next')) :
-        `/app/billing?plan=${encodeURIComponent(planId)}`, { replace: true });
+      onDismiss();
+      if (planId !== 'current') navigate(`/app/billing?plan=${encodeURIComponent(planId)}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save your workspace details.');
     } finally {
@@ -94,13 +92,14 @@ export function RecruiterSetupPage() {
     }
   }
 
-  const plans = options?.plans.filter(p => p.id !== current) || [];
+  if ((!options && !error) || options?.eligible === false) return null;
+  const plans = options?.plans?.filter(p => p.id !== current) || [];
   return (
-    <PageShell hideFooter>
-      <section className="r1-container mx-auto max-w-3xl py-10 sm:py-16">
+    <ModalDialog aria-label="Workspace setup" className="r1-setup-modal" onCloseRequest={onDismiss}>
+      <section className="p-5 sm:p-8">
         <div className="mb-4 flex items-center gap-3 text-sm text-[var(--muted)]">
           {step === 1 ? <Building2 aria-hidden size={18} /> : <Wallet aria-hidden size={18} />}
-          <span>Workspace setup · {step} of 2</span>
+          <span>Workspace setup · {step} of 2</span><button type="button" className="r1-btn-secondary ml-auto" onClick={onDismiss}>Set up later</button>
         </div>
         <h1 className="font-display text-3xl leading-tight sm:text-4xl">{step === 1 ? 'Set up your company' : 'Choose your interview plan'}</h1>
         <MagicBentoPanel className="mt-6" bodyClassName="p-5 sm:p-8">
@@ -145,6 +144,6 @@ export function RecruiterSetupPage() {
           </form>}
         </MagicBentoPanel>
       </section>
-    </PageShell>
+    </ModalDialog>
   );
 }

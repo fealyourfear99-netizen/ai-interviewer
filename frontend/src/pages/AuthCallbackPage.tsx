@@ -5,7 +5,7 @@ import { PageShell } from '@/components/layout/PageShell';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { useAuth } from '@/contexts/AuthContext';
 import { getSupabaseBrowserClient } from '@/lib/supabase';
-import { shouldSetUpRecruiter, workspaceDestination } from '@/lib/recruiterSetup';
+import { workspaceDestination } from '@/lib/recruiterSetup';
 import { useDocumentHead } from '@/lib/seo';
 
 export function AuthCallbackPage() {
@@ -60,13 +60,12 @@ export function AuthCallbackPage() {
         }
 
         setStatus('Syncing workspace organization and permissions...');
-        const synced = await syncSupabaseAccessToken(accessToken);
+        await syncSupabaseAccessToken(accessToken);
 
         if (active) {
           const next = workspaceDestination(searchParams.get('next') || sessionStorage.getItem('r1.oauth.destination'));
           sessionStorage.removeItem('r1.oauth.destination');
-          const needsSetup = shouldSetUpRecruiter(synced.user, synced.org, session?.user.app_metadata.provider);
-          navigate(needsSetup ? `/app/setup?next=${encodeURIComponent(next)}` : next, { replace: true });
+          navigate(next, { replace: true });
         }
       } catch (err) {
         if (active) {
