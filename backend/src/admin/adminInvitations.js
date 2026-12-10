@@ -11,9 +11,9 @@ async function prepareInvites() {
   if (pg()) await (ready ??= getPostgresPool().query('ALTER TABLE admin_invites ENABLE ROW LEVEL SECURITY').catch(err => { ready = undefined; throw err; }));
 }
 
-export async function createInvitation(email, issuer) {
+export async function createInvitation(email, issuer, { emailCode = false } = {}) {
   await prepareInvites();
-  const token = crypto.randomBytes(32).toString('hex');
+  const token = emailCode ? crypto.randomBytes(8).toString('hex').toUpperCase().match(/.{4}/g).join('-') : crypto.randomBytes(32).toString('hex');
   const values = [crypto.randomUUID(), digest(token), email, issuer];
   const insert = 'INSERT INTO admin_invites(id,code_hash,label,created_by) VALUES ';
   if (pg()) await getPostgresPool().query(insert + '($1,$2,$3,$4)', values);
@@ -22,7 +22,7 @@ export async function createInvitation(email, issuer) {
 }
 
 export async function validInvitation(token, email) {
-  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) return false;
+  if (typeof token !== 'string' || !/^(?:[a-f0-9]{64}|[A-F0-9]{4}(?:-[A-F0-9]{4}){3})$/.test(token)) return false;
   await prepareInvites();
   const values = [digest(token), email];
   const sql = 'SELECT id FROM admin_invites WHERE ';

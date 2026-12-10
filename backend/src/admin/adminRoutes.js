@@ -2035,7 +2035,25 @@ adminRouter.post('/invites', requireAdmin, async (req, res) => {
   const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({error: 'Enter a valid teammate email.'});
   try {
-    const inviteToken = await createInvitation(email, req.admin.id);
+    const emailCode = req.body.delivery === 'email';
+    if (emailCode && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)) {
+      return res.status(400).json({error: 'Enter one teammate email address.'});
+    }
+    const inviteToken = await createInvitation(email, req.admin.id, { emailCode });
+    if (emailCode) {
+      const adminUrl = new URL('/admin', getSupabasePublicConfig().publicAppUrl).href;
+      const delivery = await sendPlatformEmail({
+        to: email,
+        recipientOnly: true,
+        subject: 'Your RoundOne platform admin invitation',
+        html: `<p>You have been invited to administer RoundOne across all company workspaces.</p>
+          <p>Open the RoundOne admin sign-in page at <strong>${adminUrl}</strong> and choose <strong>Join with a code</strong>.</p>
+          <p>Your invitation code is <strong>${inviteToken}</strong>.</p>
+          <p>Register using this email address within 48 hours. You will receive a separate verification code to finish signup.</p>`
+      });
+      if (!delivery.sent) return res.status(503).json({error: 'The invitation email could not be sent. Check email delivery and try again.'});
+      return res.set('Cache-Control','no-store').status(201).json({sent: true});
+    }
     res.set('Cache-Control','no-store').status(201).json({inviteToken});
   } catch { res.status(503).json({error: 'Invitation could not be created.'}); }
 });

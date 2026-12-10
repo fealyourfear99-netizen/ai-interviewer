@@ -183,7 +183,7 @@ type AuthMode = 'provider' | 'login' | 'register' | 'reset';
 const AUTH_MODE_LABELS: Record<AuthMode, string> = {
   provider: 'Sign in',
   login: 'Admin ID',
-  register: 'Use invitation code',
+  register: 'Join with a code',
   reset: 'Reset',
 };
 
@@ -245,7 +245,7 @@ export function AdminPage() {
   const [inviteToken, setInviteToken] = useState(() => new URLSearchParams(location.hash.slice(1)).get('invite') || '');
   const [authMode, setAuthMode] = useState<AuthMode>(inviteToken ? 'register' : 'provider');
   const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteLink, setInviteLink] = useState('');
+  const [sentTo, setSentTo] = useState('');
   const [inviteMessage, setInviteMessage] = useState('');
   const [creatingInvite, setCreatingInvite] = useState(false);
   useEffect(() => {
@@ -1397,7 +1397,7 @@ export function AdminPage() {
             {authMode === 'register' && authStep === 'request' && (
               <form onSubmit={handleRegisterRequest} className="mt-5 space-y-4">
                 <p className="text-sm text-[var(--muted)]">Enter the code and exact email from your invitation. We’ll email you a verification code.</p>
-                <label className="block">Invitation code<input className="r1-input w-full" required type="password" autoComplete="off" value={inviteToken} onChange={e=>setInviteToken(e.target.value.trim())} /></label>
+                <label className="block">Invitation code<input className="r1-input w-full" required type="password" autoComplete="off" value={inviteToken} onChange={e=>setInviteToken(e.target.value.includes('-') ? e.target.value.trim().toUpperCase() : e.target.value.trim())} /></label>
                 <div>
                   <label className="mb-1.5 block text-[13px] font-medium">Full name</label>
                   <input
@@ -1607,18 +1607,19 @@ export function AdminPage() {
 
       <main className="r1-container flex-1 py-8">
         <details className="r1-card mb-5 p-4">
-          <summary className="cursor-pointer font-semibold">Invite a superadmin</summary>
+          <summary className="cursor-pointer font-semibold">Invite a platform admin</summary>
           <form className="mt-4 grid gap-3" onSubmit={async event => {
-            event.preventDefault(); setCreatingInvite(true); setInviteLink(''); setInviteMessage('');
+            event.preventDefault(); setCreatingInvite(true); setSentTo(''); setInviteMessage('');
             try {
-              const result = await apiFetch<{inviteToken:string}>('/api/admin/invites', {method:'POST',tokenOverride:adminToken,body:JSON.stringify({email:inviteEmail})});
-              setInviteLink(location.origin + '/admin#invite=' + result.inviteToken);
+              await apiFetch<{sent:boolean}>('/api/admin/invites', {method:'POST',tokenOverride:adminToken,body:JSON.stringify({email:inviteEmail, delivery:'email'})});
+              setSentTo(inviteEmail.trim());
             } catch (err) { setInviteMessage(err instanceof Error ? err.message : 'Could not create invitation.'); }
             finally { setCreatingInvite(false); }
           }}>
-            <label>Teammate email<input type="email" required disabled={creatingInvite} className="r1-input block" value={inviteEmail} onChange={e=>{setInviteEmail(e.target.value);setInviteLink('');}} /></label>
-            <button className="r1-btn-secondary justify-self-start" disabled={creatingInvite}>Create invitation link</button>
-            {inviteLink && <><label>Invitation code<input className="r1-input block w-full" readOnly value={new URLSearchParams(new URL(inviteLink).hash.slice(1)).get('invite') || ''} onFocus={e=>e.target.select()} /></label><label>Share privately with {inviteEmail}. This link expires in 48 hours.<input className="r1-input block w-full" readOnly value={inviteLink} onFocus={e=>e.target.select()} /></label></>}
+            <p>This person will be able to manage all company workspaces, users, and billing.</p>
+            <label>Teammate email<input type="email" required disabled={creatingInvite} className="r1-input block" value={inviteEmail} onChange={e=>{setInviteEmail(e.target.value);setSentTo('');}} /></label>
+            <button className="r1-btn-secondary justify-self-start" disabled={creatingInvite}>{creatingInvite ? 'Sending…' : 'Send invitation code'}</button>
+            {sentTo && <p role="status">Invitation sent to {sentTo}. The code expires in 48 hours.</p>}
             {inviteMessage && <p role="alert">{inviteMessage}</p>}
           </form>
         </details>
