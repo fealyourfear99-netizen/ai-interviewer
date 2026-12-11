@@ -53,7 +53,7 @@ interface WebhookDelivery {
 
 export function SettingsPage() {
   useDocumentHead({
-    title: 'Team, Keys & Settings — RoundOne AI',
+    title: 'Team, Keys & Settings — FlexHire',
     description:
       'Manage organization profile, BYOK Gemini key vault, team roles, ATS webhooks, and custom coding problems.',
   });

@@ -3276,7 +3276,7 @@ app.post('/i/:token/finish', async (req, res) => {
           email: interview.candidate_email,
           candidateName: interview.candidate_name || 'Candidate',
           jobTitle: interview.job_title || 'Interview Role',
-          companyName: interview.company_name || 'RoundOne AI Platform'
+          companyName: interview.company_name || 'FlexHire Platform'
         });
         emailSent = !!mailRes?.sent;
       } catch (mailErr) {
@@ -4220,7 +4220,7 @@ app.post('/org/webhooks/:id/test', requireAuth, async (req, res) => {
     if (!webhook) return res.status(404).json({ error: 'Webhook not found' });
 
     const delivery = await deliverWebhook(webhook, 'webhook.test', {
-      message: 'RoundOne AI test webhook delivery',
+      message: 'FlexHire test webhook delivery',
       triggeredBy: req.user.email,
     });
     res.json({ success: delivery.success, delivery });
@@ -4443,7 +4443,7 @@ app.use((err, req, res, next) => {
 if (!process.env.VERCEL) {
   app.listen(PORT, () => {
     console.log(`=======================================================`);
-    console.log(`🚀 RoundOne AI running at http://localhost:${PORT}`);
+    console.log(`🚀 FlexHire running at http://localhost:${PORT}`);
     console.log(`   - Recruiter Dashboard: http://localhost:${PORT}`);
     console.log(`   - Candidate Interview: http://localhost:${PORT}/interview.html?token=<token>`);
     console.log(`   - Health check:        http://localhost:${PORT}/health`);

@@ -271,7 +271,7 @@ export function initDatabase() {
       summary TEXT DEFAULT '',
       content TEXT DEFAULT '',
       category TEXT DEFAULT 'Guides',
-      author_name TEXT DEFAULT 'RoundOne Team',
+      author_name TEXT DEFAULT 'FlexHire Team',
       author_role TEXT DEFAULT 'Technical Recruitment',
       read_time TEXT DEFAULT '5 min read',
       cover_image TEXT DEFAULT '',
@@ -664,7 +664,7 @@ By combining continuous proctoring with automated LeetCode testcase execution, t
         {
           id: 'res_roundone_vs_hackerrank',
           slug: 'roundone-ai-vs-hackerrank-technical-interview-comparison',
-          title: 'RoundOne AI vs HackerRank: Technical Hiring Platform Comparison for High-Growth Startups',
+          title: 'FlexHire vs HackerRank: Technical Hiring Platform Comparison for High-Growth Startups',
           summary: 'Comparing pricing models, automated multi-turn voice interviews, live anti-cheat proctoring, and recruiter time-to-hire across leading assessment tools.',
           category: 'Comparisons',
           author_name: 'Aditya Verma',
@@ -676,11 +676,11 @@ By combining continuous proctoring with automated LeetCode testcase execution, t
           sort_order: 2,
           content: `## Choosing the Right Engineering Assessment Platform
 
-When choosing a technical hiring platform, startup founders and engineering managers are often torn between legacy assessment tools (like HackerRank or Codility) and modern conversational AI platforms like **RoundOne AI**.
+When choosing a technical hiring platform, startup founders and engineering managers are often torn between legacy assessment tools (like HackerRank or Codility) and modern conversational AI platforms like **FlexHire**.
 
 Let's break down the tangible differences across costs, candidate engagement, and evaluation depth.
 
-| Feature | Legacy Code Testing (HackerRank/Codility) | RoundOne AI Interactive Screening |
+| Feature | Legacy Code Testing (HackerRank/Codility) | FlexHire Interactive Screening |
 | :--- | :--- | :--- |
 | **Pricing Model** | $3,500 – $8,000 / year upfront license | Pay-as-you-go ($0.50 / ₹42 per interview) |
 | **Interview Mode** | Static text quiz & unit test suite | Conversational AI Voice + Monaco Code Studio |
@@ -697,7 +697,7 @@ A static automated test can verify that a candidate's code passes 5 test cases. 
 2. Can they explain edge cases to another developer?
 3. What would they change if the data stream scaled to 10 million events per second?
 
-With RoundOne AI, the conversational AI interviewer listens to candidate explanations in real-time and asks dynamic technical probes—replicating a senior staff engineer's evaluation for less than the cost of a coffee.`
+With FlexHire, the conversational AI interviewer listens to candidate explanations in real-time and asks dynamic technical probes—replicating a senior staff engineer's evaluation for less than the cost of a coffee.`
         },
         {
           id: 'res_scaling_tech_hiring_2026',

@@ -76,7 +76,7 @@ export function SiteFooter() {
                   to="/about"
                   className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
                 >
-                  About RoundOne
+                  About FlexHire
                 </Link>
               </li>
               <li>
@@ -149,7 +149,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-[var(--border)] pt-6 text-[13px] text-[var(--muted)] sm:flex-row sm:items-center">
-          <span>&copy; 2026 RoundOne AI. All rights reserved.</span>
+          <span>&copy; 2026 FlexHire. All rights reserved.</span>
           <span className="text-[12px]">
             Landscape by <a href="https://commons.wikimedia.org/wiki/File:Vallee-brouillard.jpg" className="underline">Thomas Bresson</a>
             {' '}(<a href="https://creativecommons.org/licenses/by/3.0/" className="underline">CC BY 3.0</a>), cropped.

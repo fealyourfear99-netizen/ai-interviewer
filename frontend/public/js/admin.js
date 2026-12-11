@@ -61,7 +61,7 @@ function saveLocalSmtpProfile(payload) {
     smtp_host: payload.smtp_host || 'smtp.gmail.com',
     smtp_port: payload.smtp_port || '587',
     smtp_user: payload.smtp_user || '',
-    smtp_from_name: payload.smtp_from_name || 'RoundOne AI Platform',
+    smtp_from_name: payload.smtp_from_name || 'FlexHire Platform',
     smtp_from_email: payload.smtp_from_email || '',
     smtp_secure: payload.smtp_secure || '0'
   };
@@ -3454,7 +3454,7 @@ window.loadPlatformSettings = async function() {
     setVal('pay-rzp-whsec', s.razorpay_webhook_secret || (payStatus.hasRazorpayWebhookSecret ? '••••••••' : ''));
 
     // Website & Maintenance Controls
-    setVal('site-brand-name', s.site_brand_name ?? siteCfg.brandName ?? 'RoundOne AI');
+    setVal('site-brand-name', s.site_brand_name ?? siteCfg.brandName ?? 'FlexHire');
     setVal('site-tagline', s.site_tagline ?? siteCfg.tagline ?? 'Technical Screening & Hiring Platform');
     setVal('site-support-email', s.site_support_email ?? siteCfg.supportEmail ?? '');
     setChk('site-announcement-enabled', siteCfg.announcement?.enabled);
@@ -3471,7 +3471,7 @@ window.loadPlatformSettings = async function() {
     setVal('setting-smtp-port', s.smtp_port || (emailStatus.port ? String(emailStatus.port) : '') || localSmtp.smtp_port || '587');
     setVal('setting-smtp-user', s.smtp_user || emailStatus.user || localSmtp.smtp_user || '');
     setVal('setting-smtp-pass', s.smtp_pass || (emailStatus.hasPass ? '••••••••' : ''));
-    setVal('setting-smtp-from-name', s.smtp_from_name || emailStatus.fromName || localSmtp.smtp_from_name || 'RoundOne AI Platform');
+    setVal('setting-smtp-from-name', s.smtp_from_name || emailStatus.fromName || localSmtp.smtp_from_name || 'FlexHire Platform');
     setVal('setting-smtp-from-email', s.smtp_from_email || emailStatus.fromEmail || localSmtp.smtp_from_email || emailStatus.user || '');
 
     const chkSecure = document.getElementById('setting-smtp-secure');
@@ -3611,7 +3611,7 @@ window.saveWebsiteControlSettings = async function() {
       },
       body: JSON.stringify({
         settings: {
-          site_brand_name: getV('site-brand-name') || 'RoundOne AI',
+          site_brand_name: getV('site-brand-name') || 'FlexHire',
           site_tagline: getV('site-tagline') || 'Technical Screening & Hiring Platform',
           site_support_email: getV('site-support-email'),
           site_announcement_enabled: getC('site-announcement-enabled'),
@@ -4404,7 +4404,7 @@ function renderAdminResourcesTable(list) {
           <span class="badge ${catClass}">${escapeHtml(r.category || 'Guides')}</span>
         </td>
         <td>
-          <div style="font-weight:600; font-size:0.8rem; color:var(--text);">${escapeHtml(r.author_name || 'RoundOne Team')}</div>
+          <div style="font-weight:600; font-size:0.8rem; color:var(--text);">${escapeHtml(r.author_name || 'FlexHire Team')}</div>
           <div style="font-size:0.7rem; color:var(--text-muted);">${escapeHtml(r.author_role || 'Staff')}</div>
         </td>
         <td style="font-size:0.78rem; color:var(--text-muted);">
@@ -4476,7 +4476,7 @@ window.openResourceEditorModal = async function(resourceId = null) {
       if (elSlug) elSlug.value = r.slug || '';
       if (elCat) elCat.value = r.category || 'Guides';
       if (elRead) elRead.value = r.read_time || '5 min read';
-      if (elAuthor) elAuthor.value = r.author_name || 'RoundOne Team';
+      if (elAuthor) elAuthor.value = r.author_name || 'FlexHire Team';
       if (elRole) elRole.value = r.author_role || 'Technical Recruitment';
       if (elSort) elSort.value = r.sort_order || 0;
       if (elImage) elImage.value = r.cover_image || '';
@@ -4492,7 +4492,7 @@ window.openResourceEditorModal = async function(resourceId = null) {
     if (elSlug) elSlug.value = '';
     if (elCat) elCat.value = 'Guides';
     if (elRead) elRead.value = '5 min read';
-    if (elAuthor) elAuthor.value = 'RoundOne Team';
+    if (elAuthor) elAuthor.value = 'FlexHire Team';
     if (elRole) elRole.value = 'Technical Recruitment';
     if (elSort) elSort.value = 0;
     if (elImage) elImage.value = '';
@@ -4572,7 +4572,7 @@ window.submitResourceForm = async function(forcePublish = null) {
     slug,
     category: document.getElementById('res-input-category')?.value || 'Guides',
     read_time: document.getElementById('res-input-readtime')?.value.trim() || '5 min read',
-    author_name: document.getElementById('res-input-author')?.value.trim() || 'RoundOne Team',
+    author_name: document.getElementById('res-input-author')?.value.trim() || 'FlexHire Team',
     author_role: document.getElementById('res-input-role')?.value.trim() || 'Technical Recruitment',
     sort_order: parseInt(document.getElementById('res-input-sort')?.value, 10) || 0,
     cover_image: document.getElementById('res-input-image')?.value.trim() || '',

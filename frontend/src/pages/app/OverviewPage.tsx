@@ -47,7 +47,7 @@ interface BillingBalanceResponse {
 
 export function OverviewPage() {
   useDocumentHead({
-    title: 'Hiring workshop — RoundOne AI',
+    title: 'Hiring workshop — FlexHire',
     description: 'Set up a role, invite candidates, and review completed interviews in your hiring workspace.',
   });
 

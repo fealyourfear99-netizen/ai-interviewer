@@ -27,7 +27,7 @@ export function getEmailConfig() {
   const user = map.smtp_user || process.env.SMTP_USER || '';
   const pass = map.smtp_pass || process.env.SMTP_PASS || '';
   const secure = (map.smtp_secure === '1' || port === 465);
-  const fromName = map.smtp_from_name || process.env.SMTP_FROM_NAME || 'RoundOne AI Platform';
+  const fromName = map.smtp_from_name || process.env.SMTP_FROM_NAME || 'FlexHire Platform';
   const fromEmail = map.smtp_from_email || process.env.SMTP_FROM_EMAIL || user || 'onboarding@resend.dev';
 
   const isResendConfigured = Boolean(resendApiKey && resendApiKey.trim().length > 5);
@@ -266,7 +266,7 @@ function escapeEmailHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-function buildLightEmailCard({ subtitle, bodyHtml, footerText = 'Secured with RoundOne AI &middot; Automated Technical Screening' }) {
+function buildLightEmailCard({ subtitle, bodyHtml, footerText = 'Secured with FlexHire &middot; Automated Technical Screening' }) {
   return `
 <!DOCTYPE html>
 <html>
@@ -287,7 +287,7 @@ function buildLightEmailCard({ subtitle, bodyHtml, footerText = 'Secured with Ro
 <body>
   <div class="card">
     <div class="header">
-      <h2>RoundOne AI Platform</h2>
+      <h2>FlexHire Platform</h2>
       <p style="margin: 4px 0 0; font-size: 13px; color: #94a3b8;">${escapeEmailHtml(subtitle)}</p>
     </div>
     <div class="body">${bodyHtml}</div>
@@ -306,17 +306,17 @@ export async function sendRecruiterVerificationEmail(email, verificationCode, fu
     login: {
       subtitle: 'Account Sign-In Verification',
       introText: 'Please enter the following 6-digit One-Time Password (OTP) on the login screen to confirm your sign-in:',
-      subject: `[Login OTP] ${verificationCode} — Verify Your Sign-In to RoundOne AI`
+      subject: `[Login OTP] ${verificationCode} — Verify Your Sign-In to FlexHire`
     },
     reset: {
       subtitle: 'Password Reset Verification',
-      introText: 'We received a request to reset the password for your RoundOne AI account. Enter this 6-digit verification code to confirm your password update:',
+      introText: 'We received a request to reset the password for your FlexHire account. Enter this 6-digit verification code to confirm your password update:',
       subject: `[Password Reset OTP] ${verificationCode} — Verify Password Change`
     },
     signup: {
       subtitle: 'Work Email Verification',
-      introText: 'Thank you for creating your account on RoundOne AI. Please enter the following 6-digit verification code to activate your workspace:',
-      subject: `[Verification Code] ${verificationCode} — Verify Your RoundOne AI Account`
+      introText: 'Thank you for creating your account on FlexHire. Please enter the following 6-digit verification code to activate your workspace:',
+      subject: `[Verification Code] ${verificationCode} — Verify Your FlexHire Account`
     }
   };
   const cfg = modeConfig[mode] || modeConfig.signup;
@@ -347,14 +347,14 @@ export async function sendFeedbackThankYouEmail({ email, name = 'Valued User', r
   const cleanEmail = email.toLowerCase().trim();
   const safeRating = Math.max(1, Math.min(5, parseInt(rating, 10) || 5));
   const stars = '★'.repeat(safeRating) + '☆'.repeat(5 - safeRating);
-  const preview = message ? escapeEmailHtml(message.slice(0, 400)) : 'Submitted via RoundOne AI';
+  const preview = message ? escapeEmailHtml(message.slice(0, 400)) : 'Submitted via FlexHire';
 
   const html = buildLightEmailCard({
     subtitle: 'Feedback Confirmation & Thank You',
     bodyHtml: `
       <p style="font-size: 14px; color: #334155; margin: 0 0 12px;">Hello <strong>${escapeEmailHtml(name)}</strong>,</p>
       <p style="font-size: 13px; color: #475569; line-height: 1.6; margin: 0;">
-        Thank you for sharing your feedback with the <strong>RoundOne AI</strong> team! We genuinely appreciate your time and review every submission to make the platform better.
+        Thank you for sharing your feedback with the <strong>FlexHire</strong> team! We genuinely appreciate your time and review every submission to make the platform better.
       </p>
       <div class="summary-box">
         <div><strong>Category:</strong> ${escapeEmailHtml(category)}</div>
@@ -369,7 +369,7 @@ export async function sendFeedbackThankYouEmail({ email, name = 'Valued User', r
 
   return await sendPlatformEmail({
     to: cleanEmail,
-    subject: `Thank You for Your Feedback — RoundOne AI`,
+    subject: `Thank You for Your Feedback — FlexHire`,
     html
   });
 }
@@ -397,7 +397,7 @@ export async function sendWaitlistConfirmationEmail({ email, name = 'Applicant',
     bodyHtml: `
       <p style="font-size: 14px; color: #334155; margin: 0 0 12px;">Hello <strong>${escapeEmailHtml(name)}</strong>,</p>
       <p style="font-size: 13px; color: #475569; line-height: 1.6; margin: 0;">
-        Thank you for applying for the <strong>RoundOne AI 20 Free Pilot Interviews</strong> program. We have received your request!
+        Thank you for applying for the <strong>FlexHire 20 Free Pilot Interviews</strong> program. We have received your request!
       </p>
       <div class="summary-box">
         <div><strong>Company:</strong> ${escapeEmailHtml(company || 'N/A')}</div>
@@ -411,7 +411,7 @@ export async function sendWaitlistConfirmationEmail({ email, name = 'Applicant',
 
   return await sendPlatformEmail({
     to: cleanEmail,
-    subject: `Pilot Access Application Received — RoundOne AI`,
+    subject: `Pilot Access Application Received — FlexHire`,
     html
   });
 }
@@ -486,7 +486,7 @@ export async function sendTestEmail(recipientEmail) {
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 24px; background: #f8fafc; color: #0f172a; border-radius: 10px; max-width: 500px; margin: 0 auto; border: 1px solid #e2e8f0;">
       <h2 style="color: #059669; margin-top: 0;">✓ Email Delivery Test Successful!</h2>
-      <p style="font-size: 14px; line-height: 1.5;">Your email configuration on RoundOne AI is working and delivering directly to inboxes.</p>
+      <p style="font-size: 14px; line-height: 1.5;">Your email configuration on FlexHire is working and delivering directly to inboxes.</p>
       <div style="background: #ffffff; padding: 12px 16px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 13px; margin: 16px 0;">
         <div><strong>Provider:</strong> ${config.provider.toUpperCase()}</div>
         ${config.provider === 'smtp' ? `<div><strong>SMTP Host:</strong> ${config.host}:${config.port}</div>` : ''}
@@ -494,13 +494,13 @@ export async function sendTestEmail(recipientEmail) {
         <div><strong>Recipient:</strong> ${recipientEmail}</div>
         <div><strong>Timestamp:</strong> ${new Date().toISOString()}</div>
       </div>
-      <p style="color: #64748b; font-size: 11px; margin-bottom: 0;">Automated test notification from RoundOne AI Platform Control Center.</p>
+      <p style="color: #64748b; font-size: 11px; margin-bottom: 0;">Automated test notification from FlexHire Platform Control Center.</p>
     </div>
   `;
 
   const result = await sendPlatformEmail({
     to: recipientEmail,
-    subject: `[Test Successful] RoundOne AI Email Delivery Test (${testId})`,
+    subject: `[Test Successful] FlexHire Email Delivery Test (${testId})`,
     html
   });
 

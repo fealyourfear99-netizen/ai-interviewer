@@ -29,7 +29,7 @@ export function SiteFooter() {
               <span className="site-footer-brand-mark">
                 <i className="bi bi-cpu-fill" aria-hidden="true" />
               </span>
-              <strong>RoundOne AI</strong>
+              <strong>FlexHire</strong>
               <span className="site-footer-pill">Autonomous</span>
             </div>
             <p className="site-footer-tagline">
@@ -76,7 +76,7 @@ export function SiteFooter() {
         </div>
 
         <div className="site-footer-bottom">
-          <div>&copy; 2026 RoundOne AI &middot; All Rights Reserved &middot; AES-256-GCM Encrypted</div>
+          <div>&copy; 2026 FlexHire &middot; All Rights Reserved &middot; AES-256-GCM Encrypted</div>
           <div>4,111+ LeetCode Bank &middot; USD &amp; INR</div>
         </div>
       </div>

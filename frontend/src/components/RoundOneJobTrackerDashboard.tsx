@@ -489,13 +489,13 @@ function R1TopNavbar({
 
   const PageIcon = meta.icon;
   const userName = snapshot.user?.full_name || snapshot.user?.fullName || snapshot.user?.email || 'Recruiter';
-  const userEmail = snapshot.user?.email || 'recruiter@roundone.ai';
+  const userEmail = snapshot.user?.email || 'recruiter@example.com';
   const initials = userName
     .split(/\s+/)
     .map((p) => p[0])
     .join('')
     .slice(0, 2)
-    .toUpperCase() || 'R1';
+    .toUpperCase() || 'FH';
   const credits =
     snapshot.org?.credits !== undefined
       ? snapshot.org.credits

@@ -50,7 +50,7 @@ interface QuotePayload {
 
 export function PricingPage() {
   useDocumentHead({
-    title: 'Pricing & Per-Interview Estimator — RoundOne AI',
+    title: 'Pricing & Per-Interview Estimator — FlexHire',
     description:
       'Transparent pay-as-you-go bundles and monthly hiring workspace plans with live per-interview estimation.',
   });

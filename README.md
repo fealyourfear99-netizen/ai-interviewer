@@ -1,12 +1,12 @@
 <div align="center">
 
-# RoundOne AI
+# FlexHire
 
 **Autonomous Technical Screening Platform for High-Velocity Engineering Teams**
 
 *Conversational Voice AI • 4,111+ Sandboxed Coding Problems • Multi-Factor Proctoring • Evidence-Backed Reports*
 
-[![Live Website](https://img.shields.io/badge/Live_Website-adivy.tech-2563eb?style=for-the-badge)](https://www.adivy.tech)
+[![Live Website](https://img.shields.io/badge/Live_Website-flexhire.live-2563eb?style=for-the-badge)](https://www.flexhire.live)
 [![Node.js](https://img.shields.io/badge/Node.js-22+-10b981?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Database](https://img.shields.io/badge/SQLite_%2B_PostgreSQL-Supabase-3b82f6?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
 [![MCP](https://img.shields.io/badge/MCP-Server_Ready-8b5cf6?style=for-the-badge)](./mcp)
@@ -17,9 +17,9 @@
 
 ## 🌐 Overview
 
-**RoundOne AI** automates first-round technical screening for software engineering teams. Companies can register their organization, create custom interview rounds, invite candidates via email/WhatsApp/QR or a branded Careers Portal, and receive **evidence-backed evaluation reports** with zero bias.
+**FlexHire** automates first-round technical screening for software engineering teams. Companies can register their organization, create custom interview rounds, invite candidates via email/WhatsApp/QR or a branded Careers Portal, and receive **evidence-backed evaluation reports** with zero bias.
 
-- **Live Platform**: [https://www.adivy.tech](https://www.adivy.tech)
+- **Live Platform**: [https://www.flexhire.live](https://www.flexhire.live)
 - **Recruiter Dashboard & Landing**: `/` ([`index.html`](frontend/public/index.html))
 - **Candidate Interview Room**: `/interview.html?token=<token>` ([`interview.html`](frontend/public/interview.html))
 - **Results & Merit Rankings**: `/results.html?job=<jobId>` ([`results.html`](frontend/public/results.html))

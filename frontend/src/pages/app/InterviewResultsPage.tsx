@@ -66,7 +66,7 @@ export function InterviewResultsPage() {
   const [toast, setToast] = useState('');
 
   useDocumentHead({
-    title: job ? `${job.title} Interview results — RoundOne AI` : 'Interview results — RoundOne AI',
+    title: job ? `${job.title} Interview results — FlexHire` : 'Interview results — FlexHire',
     description:
       'Compare interview scores, review the supporting evidence, and record your hiring decision.',
   });

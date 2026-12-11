@@ -202,7 +202,7 @@ export function WatermelonDashboardDock() {
         <div className="wm-dash-identity">
           <div className="wm-dash-kicker">
             <Sparkles size={13} />
-            <span>RoundOne Command Workspace</span>
+            <span>FlexHire Command Workspace</span>
           </div>
           <h2 className="wm-dash-heading">
             Welcome back, <span>{stats.name}</span>

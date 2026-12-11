@@ -128,7 +128,7 @@ export function getEffectiveSiteConfig() {
   }
 
   return {
-    brandName: (s.site_brand_name || 'RoundOne AI').trim(),
+    brandName: (s.site_brand_name || 'FlexHire').trim(),
     tagline: (s.site_tagline || 'Technical Screening & Hiring Platform').trim(),
     supportEmail: (s.site_support_email || '').trim(),
     announcement: {

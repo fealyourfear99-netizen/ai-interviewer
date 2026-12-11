@@ -5,7 +5,7 @@ import { execSync } from 'node:child_process';
 const rootDir = path.resolve(import.meta.dirname, '..');
 const publicDir = path.join(rootDir, 'frontend', 'public');
 
-console.log('Building RoundOne AI unified React frontend with Vite...');
+console.log('Building FlexHire unified React frontend with Vite...');
 fs.rmSync(path.join(publicDir, 'assets'), { recursive: true, force: true });
 execSync('npx vite build', { cwd: rootDir, stdio: 'inherit' });
 

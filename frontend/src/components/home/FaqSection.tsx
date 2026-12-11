@@ -25,7 +25,7 @@ const FAQ_ITEMS: FaqItem[] = [
   },
   {
     id: 'roles',
-    question: 'Which types of jobs work with RoundOne?',
+    question: 'Which types of jobs work with FlexHire?',
     answer:
       'Any role that starts with a screening conversation — customer support, sales, operations, marketing, finance, management, as well as software and engineering jobs.',
   },
@@ -33,7 +33,7 @@ const FAQ_ITEMS: FaqItem[] = [
     id: 'followups',
     question: 'Who reviews the interview answers?',
     answer:
-      'RoundOne suggests skill scores and highlights examples from the interview. The hiring team checks the evidence and makes the decision.',
+      'FlexHire suggests skill scores and highlights examples from the interview. The hiring team checks the evidence and makes the decision.',
   },
   {
     id: 'sharing',

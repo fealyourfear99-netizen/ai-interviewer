@@ -1074,7 +1074,7 @@ export function AdminPage() {
               className="inline-flex items-center gap-2 text-[14px] text-[var(--muted)] no-underline hover:text-[var(--text)]"
             >
               <ArrowLeft className="h-4 w-4" />
-              Back to RoundOne AI
+              Back to FlexHire
             </Link>
             <button
               type="button"

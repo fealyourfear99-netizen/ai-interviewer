@@ -33,7 +33,7 @@ export default function WatermelonHeroStudio() {
           </div>
           <span className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-0.5 font-mono text-[11px] text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
             <i className="bi bi-lock-fill text-[#e8551a] dark:text-[#ff6a2b]" />
-            <span>roundone.ai/live/sr-backend-409</span>
+            <span>flexhire.live/live/sr-backend-409</span>
           </span>
         </div>
 

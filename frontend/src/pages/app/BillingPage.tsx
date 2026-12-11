@@ -98,7 +98,7 @@ const QTY_PRESETS = [
 
 export function BillingPage() {
   useDocumentHead({
-    title: 'Usage & Billing — RoundOne AI Workspace',
+    title: 'Usage & Billing — FlexHire Workspace',
     description:
       'View remaining interview credits, compare plans, and find your workspace orders.',
   });

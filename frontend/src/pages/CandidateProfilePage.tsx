@@ -24,7 +24,7 @@ const finished = (i: Interview) => ['completed', 'report_ready', 'disqualified']
 const date = (value: string) => new Date(value).toLocaleDateString(undefined, {year: 'numeric', month: 'short', day: 'numeric'});
 
 export function CandidateProfilePage() {
-  useDocumentHead({title: 'My interview profile — RoundOne AI', description: 'Your interview history and feedback from hiring teams.'});
+  useDocumentHead({title: 'My interview profile — FlexHire', description: 'Your interview history and feedback from hiring teams.'});
   const [token, setToken] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('session') || sessionStorage.getItem(sessionKey) || '');
   const [data, setData] = useState<Profile | null>(null);
   const [error, setError] = useState('');
@@ -64,7 +64,7 @@ export function CandidateProfilePage() {
   return <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
     <header className="border-b border-[var(--border)] bg-[var(--surface)]">
       <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 py-4">
-        <Link to="/" aria-label="RoundOne home"><Brand /></Link>
+        <Link to="/" aria-label="FlexHire home"><Brand /></Link>
         {token && <button className="r1-btn-secondary" onClick={() => {
           sessionStorage.removeItem(sessionKey); setToken(''); setData(null); setError(''); setSentTo(''); setEmail('');
         }}>Sign out</button>}

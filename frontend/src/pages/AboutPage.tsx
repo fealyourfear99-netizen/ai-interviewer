@@ -17,9 +17,9 @@ interface HealthStatus {
 
 export function AboutPage() {
   useDocumentHead({
-    title: 'How interview scoring works — RoundOne AI',
+    title: 'How interview scoring works — FlexHire',
     description:
-      'Learn how RoundOne AI enforces quote-verified AI scoring, zero audio storage privacy, AES-256-GCM BYOK encryption, and human-in-the-loop accountability.',
+      'Learn how FlexHire enforces quote-verified AI scoring, zero audio storage privacy, AES-256-GCM BYOK encryption, and human-in-the-loop accountability.',
   });
 
   const [health, setHealth] = useState<HealthStatus | null>(null);
@@ -35,10 +35,10 @@ export function AboutPage() {
       <section className="r1-section border-b border-[var(--border)]">
         <div className="r1-container">
           <h1 className="mt-2.5 max-w-[18ch] font-display text-[44px] leading-[1.03] tracking-[-0.02em] text-[var(--text)] md:text-[60px]">
-            How RoundOne scores interviews
+            How FlexHire scores interviews
           </h1>
           <p className="mt-4 max-w-[60ch] text-[17px] leading-[1.6] text-[var(--muted)]">
-            RoundOne organizes interview answers by skill and suggests scores. Recruiters review the transcript and any completed exercises before deciding who moves forward.
+            FlexHire organizes interview answers by skill and suggests scores. Recruiters review the transcript and any completed exercises before deciding who moves forward.
           </p>
 
           <MagicBento
@@ -60,7 +60,7 @@ export function AboutPage() {
                 icon: <MicOff className="h-4 w-4 text-[var(--accent)]" />,
                 title: 'How voice answers are stored',
                 description:
-                  'RoundOne keeps the interview transcript so the hiring team can review spoken answers.',
+                  'FlexHire keeps the interview transcript so the hiring team can review spoken answers.',
               },
               {
                 id: 'byok-vault',
@@ -76,7 +76,7 @@ export function AboutPage() {
                 icon: <Lock className="h-4 w-4 text-[var(--accent)]" />,
                 title: 'Quote-verified scoring',
                 description:
-                  'RoundOne checks quoted passages against the transcript so reviewers can find the answers behind a score.',
+                  'FlexHire checks quoted passages against the transcript so reviewers can find the answers behind a score.',
               },
             ]}
           />

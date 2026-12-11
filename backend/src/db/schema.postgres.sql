@@ -258,7 +258,7 @@ CREATE TABLE IF NOT EXISTS resources (
   summary TEXT DEFAULT '',
   content TEXT DEFAULT '',
   category VARCHAR(64) DEFAULT 'Guides',
-  author_name VARCHAR(128) DEFAULT 'RoundOne Team',
+  author_name VARCHAR(128) DEFAULT 'FlexHire Team',
   author_role VARCHAR(128) DEFAULT 'Technical Recruitment',
   read_time VARCHAR(64) DEFAULT '5 min read',
   cover_image TEXT DEFAULT '',

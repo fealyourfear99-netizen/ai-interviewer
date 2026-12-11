@@ -996,7 +996,7 @@ export function CandidatePortalPage() {
                     Try another invitation
                   </button>
                   <Link to="/" className="r1-btn-primary no-underline">
-                    Back to RoundOne AI
+                    Back to FlexHire
                   </Link>
                 </div>
               </div>
@@ -1648,7 +1648,7 @@ export function CandidatePortalPage() {
                 How was your screening experience?
               </h2>
               <p className="mt-1 text-[13px] text-[var(--muted)]">
-                Optional product feedback goes to the RoundOne reliability team, not your evaluation
+                Optional product feedback goes to the FlexHire reliability team, not your evaluation
                 score.
               </p>
 

@@ -12,7 +12,7 @@ const fields = [
   ['companySize', 'How many people work at your company?'],
   ['industry', 'What does your company do?'],
   ['country', 'Where is your company based?'],
-  ['discoverySource', 'How did you hear about RoundOne?'],
+  ['discoverySource', 'How did you hear about FlexHire?'],
 ] as const;
 
 type Field = typeof fields[number][0];

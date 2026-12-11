@@ -6,7 +6,7 @@ import { FONTS } from "@/data/fonts";
 import { PendulumHero } from "@/components/PendulumHero";
 import { DemoTools } from "@/components/DemoTools";
 
-/** Main Pendulum Hero integrated above the RoundOne AI Live Sandbox & Studio. */
+/** Main Pendulum Hero integrated above the FlexHire Live Sandbox & Studio. */
 export function Site() {
   const [site, setSite] = useState<SiteData>(SITE);
   const { tagline, font, questions, answer, answerLink, colors, wipe, speed, tileScale, letters, logo, uppercase } = site;

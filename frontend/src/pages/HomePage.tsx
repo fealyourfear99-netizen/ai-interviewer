@@ -13,7 +13,7 @@ import { FinalCtaSection } from '@/components/home/FinalCtaSection';
 
 export function HomePage() {
   useDocumentHead({
-    title: 'RoundOne AI — First-round interviews and candidate scorecards',
+    title: 'FlexHire — First-round interviews and candidate scorecards',
     description:
       'Set up a role, invite candidates to interview by voice or text, and review their answers alongside skill scores.',
   });

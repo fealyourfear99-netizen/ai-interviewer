@@ -273,7 +273,7 @@ export function CheckoutModal({
           order_id: res.providerSession.razorpayOrderId,
           currency: 'INR',
           amount: Math.round(res.amountInr * 100),
-          name: 'RoundOne AI',
+          name: 'FlexHire',
           description: `Order ${res.orderId}`,
           handler: async (rzpResp: Record<string, unknown>) => {
             await apiFetch(`/billing/order/${encodeURIComponent(res.orderId)}/verify-razorpay`, {

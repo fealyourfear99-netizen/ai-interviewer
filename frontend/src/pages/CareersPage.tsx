@@ -49,7 +49,7 @@ export function CareersPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useDocumentHead({
-    title: org ? `${org.name} Open Roles — RoundOne AI` : 'Company Careers Portal — RoundOne AI',
+    title: org ? `${org.name} Open Roles — FlexHire` : 'Company Careers Portal — FlexHire',
     description: org
       ? `Apply directly for engineering and technical positions at ${org.name}. Complete your first-round voice screen anytime.`
       : 'Open an organization careers portal to inspect open technical roles and start a screen.',
@@ -185,7 +185,7 @@ export function CareersPage() {
               <h1 className="font-display text-[36px] text-[var(--text)]">Portal unavailable</h1>
               <p className="mt-2 text-[var(--muted)]">{error}</p>
               <Link to="/" className="mt-5 inline-flex r1-btn-secondary no-underline">
-                Back to RoundOne AI
+                Back to FlexHire
               </Link>
             </div>
           ) : (

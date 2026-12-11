@@ -257,8 +257,8 @@ window.toggleAuthMode = function(mode) {
 
   if (titleEl) {
     titleEl.textContent = mode === 'signup'
-      ? 'Create Your RoundOne Account'
-      : 'Sign In to RoundOne AI';
+      ? 'Create Your FlexHire Account'
+      : 'Sign In to FlexHire';
   }
 
   window.dispatchEvent(new CustomEvent('roundone:auth-mode', { detail: { mode } }));
@@ -7490,7 +7490,7 @@ window.startUpiCheckout = async function() {
       const rzp = new window.Razorpay({
         key: data.providerSession.keyId,
         order_id: data.providerSession.razorpayOrderId,
-        name: 'RoundOne AI',
+        name: 'FlexHire',
         description: `Order ${data.orderId}`,
         handler: async (rzpResp) => {
           const vRes = await fetch(`/billing/order/${data.orderId}/verify-razorpay`, {

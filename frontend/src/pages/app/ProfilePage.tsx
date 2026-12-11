@@ -137,7 +137,7 @@ function WorkspaceBilling({ orgId }: { orgId?: string }) {
 }
 
 export function ProfilePage() {
-  useDocumentHead({ title: 'Recruiter profile — RoundOne AI', description: 'Your contact details, organization, and workspace billing.' });
+  useDocumentHead({ title: 'Recruiter profile — FlexHire', description: 'Your contact details, organization, and workspace billing.' });
   const { user, org } = useAuth();
   const name = (user?.full_name || user?.fullName || '').trim();
   const initials = name.split(/\s+/).slice(0, 2).map(word => word.charAt(0)).join('') || user?.email?.charAt(0);

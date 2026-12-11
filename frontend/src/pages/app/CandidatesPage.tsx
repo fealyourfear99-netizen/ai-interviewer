@@ -36,7 +36,7 @@ const TIER_ORDER: Record<string, number> = {
 
 export function CandidatesPage() {
   useDocumentHead({
-    title: 'Candidate roster — RoundOne AI Workspace',
+    title: 'Candidate roster — FlexHire Workspace',
     description:
       'Find candidates by role, compare their interviews, and open their scorecards and transcripts.',
   });

@@ -2,7 +2,7 @@ import type { PendulumOptions } from "@/lib/pendulum/engine";
 import type { FontKey } from "@/data/fonts";
 
 /**
- * RoundOne AI Pendulum Hero configuration.
+ * FlexHire Pendulum Hero configuration.
  * Preserves the exact Pendulum colours, swing physics and proportions with AI interviewer copy.
  */
 export type Site = PendulumOptions & {
@@ -17,10 +17,10 @@ export type Site = PendulumOptions & {
 };
 
 export const SITE: Site = {
-  title: "RoundOne AI — We got you",
+  title: "FlexHire — We got you",
   description: "Autonomous AI technical interviews, live code grading across 4,111+ LeetCode problems, and verified 30-second scorecards.",
 
-  brand: "roundone",
+  brand: "FlexHire",
   brandSub: "ai",
   cta: { label: "Start Free Trial", href: "#auth" },
 
@@ -35,7 +35,7 @@ export const SITE: Site = {
   answerLink: "#pricing",
 
   tagline: "Voice AI · 4,111+ LeetCode Bank · 30-Sec Scorecards",
-  link: { label: "roundone.ai", href: "#home" },
+  link: { label: "flexhire.live", href: "#home" },
 
   colors: { bg: "#ff6a2b", ink: "#3a1306", paper: "#fff8f1", tile: "#2a0c03", bg2: "#241008" },
   wipe: false,

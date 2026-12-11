@@ -33,8 +33,8 @@ export function ShareScorecardPage() {
 
   useDocumentHead({
     title: data?.interview?.candidate_name
-      ? `${data.interview.candidate_name} Shared scorecard — RoundOne AI`
-      : 'Shared Evaluation Dossier — RoundOne AI',
+      ? `${data.interview.candidate_name} Shared scorecard — FlexHire`
+      : 'Shared Evaluation Dossier — FlexHire',
     description: 'Expiring read-only technical evaluation dossier.',
   });
 

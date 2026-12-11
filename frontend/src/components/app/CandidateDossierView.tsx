@@ -892,7 +892,7 @@ export function CandidateDossierView({
                     >
                       <div className="mb-1 flex items-center justify-between font-mono text-[11px] text-[var(--muted)]">
                         <span className="font-semibold text-[var(--text)]">
-                          {isCandidate ? interview.candidate_name || 'Candidate' : 'RoundOne AI'}
+                          {isCandidate ? interview.candidate_name || 'Candidate' : 'FlexHire'}
                         </span>
                         <span>
                           Turn {turn.idx ?? idx + 1}

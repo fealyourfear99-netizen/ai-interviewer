@@ -92,10 +92,10 @@ export function AuthPage() {
   useDocumentHead({
     title:
       mode === 'signup'
-        ? 'Create Workspace — RoundOne AI'
-        : 'Sign In — RoundOne AI',
+        ? 'Create Workspace — FlexHire'
+        : 'Sign In — FlexHire',
     description:
-      'Sign in or create a RoundOne AI hiring workspace using Supabase Auth (Google, GitHub, Magic Link) or email verification.',
+      'Sign in or create a FlexHire hiring workspace using Supabase Auth (Google, GitHub, Magic Link) or email verification.',
   });
 
   if (!loading && isAuthenticated) {

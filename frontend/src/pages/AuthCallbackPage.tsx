@@ -10,7 +10,7 @@ import { useDocumentHead } from '@/lib/seo';
 
 export function AuthCallbackPage() {
   useDocumentHead({
-    title: 'Completing Sign-In — RoundOne AI',
+    title: 'Completing Sign-In — FlexHire',
     description: 'Verifying Supabase authentication session and syncing organization workspace.',
   });
 

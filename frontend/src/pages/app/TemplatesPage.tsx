@@ -30,7 +30,7 @@ interface CatalogQuestion {
 
 export function TemplatesPage() {
   useDocumentHead({
-    title: 'Templates & Question Bank — RoundOne AI Workspace',
+    title: 'Templates & Question Bank — FlexHire Workspace',
     description:
       'Browse 100+ industry roles, 120+ domain questions, 4,000+ LeetCode exercises, and organization custom banks.',
   });

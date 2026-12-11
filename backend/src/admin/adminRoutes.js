@@ -368,11 +368,11 @@ adminRouter.post('/auth/register-verify', async (req, res) => {
     try {
       await sendPlatformEmail({
         to: cleanEmail,
-        subject: `Welcome to RoundOne AI Admin — Your Unique ID: ${adminUid}`,
+        subject: `Welcome to FlexHire Admin — Your Unique ID: ${adminUid}`,
         html: `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; background: #0f172a; color: #f8fafc; border-radius: 12px;">
             <h2 style="margin: 0 0 8px; color: #ffffff;">Welcome, ${cleanName}!</h2>
-            <p style="color: #94a3b8; font-size: 14px; margin: 0 0 18px;">Your RoundOne AI Superadmin portal account is active.</p>
+            <p style="color: #94a3b8; font-size: 14px; margin: 0 0 18px;">Your FlexHire Superadmin portal account is active.</p>
             <div style="background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 16px; margin-bottom: 18px;">
               <div style="font-size: 12px; color: #94a3b8; margin-bottom: 4px;">Your Unique Admin ID (Required for Login):</div>
               <div style="font-family: 'Courier New', monospace; font-size: 22px; font-weight: 800; color: #818cf8; letter-spacing: 1px;">${adminUid}</div>
@@ -2045,9 +2045,9 @@ adminRouter.post('/invites', requireAdmin, async (req, res) => {
       const delivery = await sendPlatformEmail({
         to: email,
         recipientOnly: true,
-        subject: 'Your RoundOne platform admin invitation',
-        html: `<p>You have been invited to administer RoundOne across all company workspaces.</p>
-          <p>Open the RoundOne admin sign-in page at <strong>${adminUrl}</strong> and choose <strong>Join with a code</strong>.</p>
+        subject: 'Your FlexHire platform admin invitation',
+        html: `<p>You have been invited to administer FlexHire across all company workspaces.</p>
+          <p>Open the FlexHire admin sign-in page at <strong>${adminUrl}</strong> and choose <strong>Join with a code</strong>.</p>
           <p>Your invitation code is <strong>${inviteToken}</strong>.</p>
           <p>Register using this email address within 48 hours. You will receive a separate verification code to finish signup.</p>`
       });
@@ -2877,7 +2877,7 @@ adminRouter.post('/resources', requireAdmin, (req, res) => {
     const summary = String(req.body?.summary || '').trim();
     const content = String(req.body?.content || '');
     const category = String(req.body?.category || 'Guides').trim();
-    const authorName = String(req.body?.author_name || req.body?.authorName || 'RoundOne Team').trim();
+    const authorName = String(req.body?.author_name || req.body?.authorName || 'FlexHire Team').trim();
     const authorRole = String(req.body?.author_role || req.body?.authorRole || 'Technical Recruitment').trim();
     const readTime = String(req.body?.read_time || req.body?.readTime || '5 min read').trim();
     const coverImage = String(req.body?.cover_image || req.body?.coverImage || '').trim();

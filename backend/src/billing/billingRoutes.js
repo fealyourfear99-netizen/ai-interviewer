@@ -90,7 +90,7 @@ async function ensureStripeCustomer(stripe, orgId, actorEmail) {
   if (org.stripe_customer_id) return org.stripe_customer_id;
 
   const customer = await stripe.customers.create({
-    name: org.name || 'RoundOne AI Customer',
+    name: org.name || 'FlexHire Customer',
     email: actorEmail || undefined,
     metadata: { orgId },
   });
@@ -228,8 +228,8 @@ async function createStripeCheckoutSession({ orderId, type, quote, amountInr, us
     unit_amount: unitAmount,
     product_data: {
       name: isSubscription
-        ? `RoundOne AI — ${quote.label || 'Subscription'} (${quote.includedInterviews || 0} interviews)`
-        : `RoundOne AI — ${quote.quantity} interviews · ${quote.durationMinutes} min`,
+        ? `FlexHire — ${quote.label || 'Subscription'} (${quote.includedInterviews || 0} interviews)`
+        : `FlexHire — ${quote.quantity} interviews · ${quote.durationMinutes} min`,
     },
   };
   if (isSubscription) {
@@ -1132,16 +1132,16 @@ billingRouter.get('/checkout', async (req, res) => {
     ? `₹${Number(order.amount_inr).toFixed(2)}`
     : `$${Number(order?.amount_usd || 0).toFixed(2)} USD`;
   const subtitle = isPaid
-    ? 'Your RoundOne AI credits and subscription benefits are now active.'
+    ? 'Your FlexHire credits and subscription benefits are now active.'
     : (order ? `Order ${order.id} · ${displayedAmount} (${order.status})` : 'No active order selected.');
 
   res.status(200).type('html').send(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title} — RoundOne AI</title>
+<title>${title} — FlexHire</title>
 <style>body{font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;color:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:1rem;}.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;max-width:460px;width:100%;padding:2rem;box-shadow:0 10px 25px rgba(15,23,42,.06);text-align:center;}.btn{display:inline-block;margin-top:1.25rem;padding:.65rem 1.25rem;border-radius:8px;background:#0f172a;color:#fff;text-decoration:none;font-weight:600;font-size:.875rem;}</style>
 </head><body><div class="card">
 <h2 style="margin:0 0 .5rem;">${title}</h2>
 <p style="color:#475569;font-size:.9rem;margin:0;">${subtitle}</p>
-<a class="btn" href="/#metrics">Return to RoundOne Dashboard</a>
+<a class="btn" href="/#metrics">Return to FlexHire Dashboard</a>
 </div></body></html>`);
 });
