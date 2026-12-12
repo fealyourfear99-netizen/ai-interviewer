@@ -10,7 +10,7 @@
     "build": "node scripts/build-frontend.mjs",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "vercel-build": "node scripts/build-vercel.mjs",
-    "test": "node tests/run_tests.js",
+    "test": "node tests/run_tests.js && node tests/test_interview_turns.js",
     "mcp": "node mcp/server.js",
     "mcp:http": "node mcp/server.js --http",
     "mcp:test": "node tests/test_mcp_server.js",

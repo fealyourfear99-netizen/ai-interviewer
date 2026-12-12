@@ -50,16 +50,37 @@ export function trackUsage(orgId, interviewId, kind, inputTokens, outputTokens) 
 /**
  * Process a candidate turn or initialize the interview
  */
-export async function processInterviewTurn({ interviewId, candidateText = null }) {
-  const interview = db.prepare('SELECT * FROM interviews WHERE id = ?').get(interviewId);
+export async function processInterviewTurn({ interviewId, candidateText = null, session, questionIndex }) {
+  const interview = session?.interview ?? db.prepare('SELECT * FROM interviews WHERE id = ?').get(interviewId);
   if (!interview) throw new Error('Interview not found');
 
   const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(interview.job_id);
   const candidate = db.prepare('SELECT * FROM candidates WHERE id = ?').get(interview.candidate_id);
 
   // Fetch turns
-  const turns = db.prepare('SELECT * FROM turns WHERE interview_id = ? ORDER BY idx ASC').all(interviewId);
+  const turns = session?.turns ?? db.prepare('SELECT * FROM turns WHERE interview_id = ? ORDER BY idx ASC').all(interviewId);
 
+  const last = turns.at(-1);
+  const client = session?.client;
+  if (['completed','report_ready'].includes(interview.state)) return {isCompleted: true};
+  if (interview.state === 'disqualified') throw Object.assign(new Error('Interview closed.'), {status: 409});
+  if ((!candidateText && last?.role === 'ai') || (candidateText && questionIndex != null && last?.idx !== questionIndex)) {
+    if (last?.role === 'ai' && (!candidateText || turns.some(t => t.idx === questionIndex + 1 && t.role === 'candidate' && t.text === candidateText.trim()))) {
+      return {question: last.text, skill: last.skill, level: last.level, turnIndex: last.idx, isCompleted: false};
+    }
+    throw Object.assign(new Error('Reload the current question before answering.'), {status: 409});
+  }
+  const insertTurn = async (id, idx, role, text, skill, level) => {
+    const values = [id, interviewId, idx, role, text, skill, level];
+    const sql = 'INSERT INTO turns(id, interview_id, idx, role, text, skill, level) VALUES ';
+    if (client) await client.query(sql + '($1,$2,$3,$4,$5,$6,$7)', values);
+    else db.prepare(sql + '(?,?,?,?,?,?,?)').run(...values);
+  };
+  const finish = async () => {
+    if (client) await client.query("UPDATE interviews SET state='completed',ended_at=CURRENT_TIMESTAMP WHERE id=$1", [interviewId]);
+    else db.prepare("UPDATE interviews SET state='completed',ended_at=CURRENT_TIMESTAMP WHERE id=?").run(interviewId);
+    return {isCompleted: true, state: 'completed', message: 'Interview completed.'};
+  };
   // Detect if candidate does not know / wants to skip / gave a non-answer
   const unknownOrSkipRegex = /^(no|nope|na|nahi|nahi aata|nhi aata|pata nahi|idk|i don'?t know|don'?t know|do not know|no idea|not sure|skip|pass|next|next question|move on|nothing|none|nil|n\/a|\s*|\.)$/i;
   const trimmedCandidateText = (candidateText || '').trim();
@@ -72,14 +93,11 @@ export async function processInterviewTurn({ interviewId, candidateText = null }
 
   // If candidateText is provided, save candidate turn first
   if (trimmedCandidateText) {
-    const nextIdx = turns.length + 1;
+    const nextIdx = (last?.idx || 0) + 1;
     const turnId = 'turn_' + crypto.randomUUID();
     const turnSkill = isUnknownOrSkip ? 'Answer (Skipped/Unknown)' : 'Answer';
     const turnLevel = isUnknownOrSkip ? 0 : 1;
-    db.prepare(`
-      INSERT INTO turns (id, interview_id, idx, role, text, skill, level)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(turnId, interviewId, nextIdx, 'candidate', trimmedCandidateText, turnSkill, turnLevel);
+    await insertTurn(turnId, nextIdx, 'candidate', trimmedCandidateText, turnSkill, turnLevel);
 
     turns.push({
       id: turnId,
@@ -96,14 +114,7 @@ export async function processInterviewTurn({ interviewId, candidateText = null }
   const aiTurnsCount = turns.filter(t => t.role === 'ai').length;
 
   // Check if max questions reached
-  if (aiTurnsCount >= (job.max_questions || 10)) {
-    db.prepare(`UPDATE interviews SET state = 'completed', ended_at = CURRENT_TIMESTAMP WHERE id = ?`).run(interviewId);
-    return {
-      isCompleted: true,
-      message: 'Interview completed. Thank you for your time!',
-      state: 'completed'
-    };
-  }
+  if (aiTurnsCount >= Math.min(job.max_questions || 6, 6)) return finish();
 
   // Check if recruiter defined custom / inserted questions
   const customQuestionsList = (job.custom_questions || '')
@@ -122,12 +133,7 @@ export async function processInterviewTurn({ interviewId, candidateText = null }
       };
     } else {
       // Completed all inserted questions — automatically conclude before timer expires
-      db.prepare(`UPDATE interviews SET state = 'completed', ended_at = CURRENT_TIMESTAMP WHERE id = ?`).run(interviewId);
-      return {
-        isCompleted: true,
-        message: 'All interview questions answered. Interview concluded automatically.',
-        state: 'completed'
-      };
+      return finish();
     }
   }
 
@@ -264,17 +270,13 @@ export async function processInterviewTurn({ interviewId, candidateText = null }
 
   // Save AI Turn
   const aiTurnId = 'turn_' + crypto.randomUUID();
-  const aiIdx = turns.length + 1;
-  db.prepare(`
-    INSERT INTO turns (id, interview_id, idx, role, text, skill, level)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).run(aiTurnId, interviewId, aiIdx, 'ai', parsedQuestion.question, parsedQuestion.skill || 'General', parsedQuestion.level || 1);
-
-  // Update interview state to in_progress
+  const aiIdx = (turns.at(-1)?.idx || 0) + 1;
+  await insertTurn(aiTurnId, aiIdx, 'ai', parsedQuestion.question, parsedQuestion.skill || 'General', parsedQuestion.level || 1);
   if (interview.state !== 'in_progress') {
-    db.prepare(`UPDATE interviews SET state = 'in_progress', started_at = COALESCE(started_at, CURRENT_TIMESTAMP) WHERE id = ?`).run(interviewId);
+    const sql = "UPDATE interviews SET state='in_progress', started_at=COALESCE(started_at,CURRENT_TIMESTAMP) WHERE id=";
+    if (client) await client.query(sql + '$1', [interviewId]);
+    else db.prepare(sql + '?').run(interviewId);
   }
-
   return {
     isCompleted: false,
     question: parsedQuestion.question,

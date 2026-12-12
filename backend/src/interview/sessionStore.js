@@ -1,0 +1,54 @@
+// Serialize mutations against the durable interview row across Vercel instances.
+import crypto from 'node:crypto';
+import { db, isPostgresConfigured } from '../db/database.js';
+import { getPostgresPool, withTransaction } from '../db/postgres.js';
+
+const localLocks = new Map();
+const tokenHash = token => crypto.createHash('sha256').update(token).digest('hex');
+
+async function readSession(token, client, lock = false) {
+  const hash = tokenHash(token);
+  const sql = 'SELECT * FROM interviews WHERE token_hash = ';
+  const interview = client
+    ? (await client.query(sql + '$1' + (lock ? ' FOR UPDATE' : ''), [hash])).rows[0]
+    : db.prepare(sql + '?').get(hash);
+  if (!interview) throw Object.assign(new Error('Invalid interview invitation.'), {status: 404});
+  const turnsSql = 'SELECT * FROM turns WHERE interview_id = ';
+  const order = ' ORDER BY idx, created_at, id';
+  const turns = client
+    ? (await client.query(turnsSql + '$1' + order, [interview.id])).rows
+    : db.prepare(turnsSql + '?' + order).all(interview.id);
+  return {interview, turns, client};
+}
+
+export function readInterviewSession(token) {
+  return readSession(token, isPostgresConfigured() ? getPostgresPool() : null);
+}
+
+export async function changeInterviewSession(token, change) {
+  if (isPostgresConfigured()) return withTransaction(async client => change(await readSession(token, client, true)));
+  const previous = localLocks.get(token) || Promise.resolve();
+  const task = previous.catch(() => {}).then(async () => change(await readSession(token, null)));
+  localLocks.set(token, task);
+  try { return await task; } finally { if (localLocks.get(token) === task) localLocks.delete(token); }
+}
+
+export function candidateScorecard(raw) {
+  if (!raw) return null;
+  const report = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  return {
+    score: report.overall_score,
+    questions: (report.question_evaluations || []).map(q => ({
+      question: q.question, answer: q.candidate_answer, score: q.coverage_score,
+      covered: q.covered_points || [], missing: q.missing_points || []
+    }))
+  };
+}
+
+export async function savedReport(session) {
+  const sql = 'SELECT json FROM reports WHERE interview_id = ';
+  const row = session.client
+    ? (await session.client.query(sql + '$1', [session.interview.id])).rows[0]
+    : db.prepare(sql + '?').get(session.interview.id);
+  return candidateScorecard(row?.json);
+}

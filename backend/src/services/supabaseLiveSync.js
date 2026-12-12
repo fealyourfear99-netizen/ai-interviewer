@@ -903,7 +903,10 @@ export async function persistInterviewToPostgres(interviewId) {
            proctor_logs, dispatch_status, dispatch_channel, source, dsa_result, code_draft, code_lang, code_history
          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
          ON CONFLICT (id) DO UPDATE SET
-           state = COALESCE(EXCLUDED.state, interviews.state),
+           state = CASE WHEN interviews.state IN ('report_ready','disqualified') THEN interviews.state
+             WHEN interviews.state='completed' AND EXCLUDED.state <> 'report_ready' THEN interviews.state
+             WHEN interviews.state='in_progress' AND EXCLUDED.state='created' THEN interviews.state
+             ELSE COALESCE(EXCLUDED.state, interviews.state) END,
            started_at = COALESCE(EXCLUDED.started_at, interviews.started_at),
            ended_at = COALESCE(EXCLUDED.ended_at, interviews.ended_at),
            expires_at = COALESCE(EXCLUDED.expires_at, interviews.expires_at),

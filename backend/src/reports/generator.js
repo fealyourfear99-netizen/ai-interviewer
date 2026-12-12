@@ -197,13 +197,13 @@ export function validateEvidenceQuotes(reportJson, transcriptTurns) {
 /**
  * Generate evidence-backed structured hiring report
  */
-export async function generateReport(interviewId) {
+export async function generateReport(interviewId, transcript) {
   const interview = db.prepare('SELECT * FROM interviews WHERE id = ?').get(interviewId);
   if (!interview) throw new Error('Interview not found');
 
   const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(interview.job_id);
   const candidate = db.prepare('SELECT * FROM candidates WHERE id = ?').get(interview.candidate_id);
-  const turns = db.prepare('SELECT * FROM turns WHERE interview_id = ? ORDER BY idx ASC').all(interviewId);
+  const turns = transcript ?? db.prepare('SELECT * FROM turns WHERE interview_id = ? ORDER BY idx ASC').all(interviewId);
 
   // Format full transcript
   const transcriptFormatted = turns.map(t => `[Turn ${t.idx}] ${t.role.toUpperCase()}: ${t.text}`).join('\n\n');
