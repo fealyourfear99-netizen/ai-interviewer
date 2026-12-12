@@ -101,7 +101,8 @@ export function RecruiterSetupPage({ onDismiss }: { onDismiss: () => void }) {
           {step === 1 ? <Building2 aria-hidden size={18} /> : <Wallet aria-hidden size={18} />}
           <span>Workspace setup · {step} of 2</span><button type="button" className="r1-btn-secondary ml-auto" onClick={onDismiss}>Set up later</button>
         </div>
-        <h1 className="font-display text-3xl leading-tight sm:text-4xl">{step === 1 ? 'Set up your company' : 'Choose your interview plan'}</h1>
+        <h1 className="font-display text-3xl leading-tight sm:text-4xl">{step === 1 ? 'Tell us about your company' : 'Choose a workspace plan'}</h1>
+        {step === 2 && <p className="mt-2 text-sm text-[var(--muted)]">Keep your current access or review a paid plan at checkout. You can review the price and payment method before paying.</p>}
         <MagicBentoPanel className="mt-6" bodyClassName="p-5 sm:p-8">
           {error && <p role="alert" className="mb-4 text-sm text-[var(--status-red-text)]">{error}</p>}
           {!options ? (error ? <button className="r1-btn-secondary" onClick={() => setAttempt(n => n + 1)}>Retry</button> :

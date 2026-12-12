@@ -19,10 +19,10 @@ candidateRouter.post('/sign-in', mailLimit, mailboxLimit, async (req, res) => {
   }
   try {
     const origin = process.env.PUBLIC_APP_URL || process.env.APP_URL ||
-      (process.env.NODE_ENV === 'production' || process.env.VERCEL ? 'https://ai-interviewer-omega-topaz.vercel.app' : 'http://localhost:5173');
+      (process.env.NODE_ENV === 'production' || process.env.VERCEL ? 'https://flexhire.live' : 'http://localhost:5173');
     const link = new URL('/portal/profile', origin);
     link.hash = new URLSearchParams({session: issueCandidateSession(email)}).toString();
-    const delivery = await sendPlatformEmail({to: email, subject: 'Open your RoundOne candidate profile',
+    const delivery = await sendPlatformEmail({to: email, subject: 'Open your FlexHire candidate profile',
       html: `<p>Open your candidate profile to see your interview history and published reports.</p>
         <p><a href="${link.href}">View my candidate profile</a></p><p>This private link expires in 30 minutes. If you did not request it, you may ignore this email.</p>`,
       recipientOnly: true});

@@ -83,7 +83,7 @@ export function LegalPage({ doc }: LegalPageProps) {
                       id: 'privacy-audio',
                       label: 'Media Hygiene',
                       title: 'Zero Audio Recordings',
-                      description: 'Voice streams process in volatile memory; only structured turn text is persisted.',
+                      description: 'Audio is processed in memory. The interview record stores the text of your questions and answers.',
                     },
                     {
                       id: 'privacy-human',

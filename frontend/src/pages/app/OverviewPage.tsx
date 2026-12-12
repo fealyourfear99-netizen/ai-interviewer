@@ -47,7 +47,7 @@ interface BillingBalanceResponse {
 
 export function OverviewPage() {
   useDocumentHead({
-    title: 'Hiring workshop — FlexHire',
+    title: 'Hiring overview — FlexHire',
     description: 'Set up a role, invite candidates, and review completed interviews in your hiring workspace.',
   });
 
@@ -213,7 +213,7 @@ export function OverviewPage() {
 
   return (
     <RecruiterShell
-      title="Hiring workshop"
+      title="Hiring overview"
       actions={
         <div className="flex flex-wrap gap-2">
           <button

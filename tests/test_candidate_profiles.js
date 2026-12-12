@@ -20,6 +20,7 @@ test('candidate mailbox, tenant scope and final-report publication', async t => 
   const { db, initDatabase } = await load('db/database.js');
   initDatabase();
   t.after(() => db.close());
+  const { billingRouter } = await load('billing/billingRoutes.js');
   const { candidateRouter } = await load('candidate/candidateRoutes.js');
   const { requireAuth, signToken } = await load('auth/auth.js');
   const { issueCandidateSession } = await load('candidate/candidateSession.js');
@@ -31,7 +32,9 @@ test('candidate mailbox, tenant scope and final-report publication', async t => 
     INSERT INTO reports (id,interview_id,json,model,reviewer_note) VALUES ('rep','iv','{"overall_score":65,"internal":"private"}','gemini','PRIVATE NOTE');`);
 
   const app = express();
-  app.use(express.json(), candidateRouter);
+  app.use(express.json());
+  app.use('/billing', billingRouter);
+  app.use(candidateRouter);
   app.get('/recruiter', requireAuth, (_req, res) => res.json({ok:true}));
   const server = await new Promise(resolve => { const instance = app.listen(0, '127.0.0.1', () => resolve(instance)); });
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -59,12 +62,27 @@ test('candidate mailbox, tenant scope and final-report publication', async t => 
   assert.equal((await call('/profile', signToken({email:'sam@example.org',org_id:'org-a'}))).status, 401);
   const before = await (await call('/profile', session)).json();
   assert.equal(before.profile.name, 'Sam');
+  assert.deepEqual(before.interviews[0].scorecard, {score:65, questions:[]});
+  assert.equal(JSON.stringify(before).includes('"internal"'), false);
   assert.equal(before.interviews[0].ai_score, null);
   assert.equal(before.interviews[0].outcome, null);
   assert.equal(JSON.stringify(before).includes('PRIVATE NOTE'), false);
   assert.equal((await (await call('/profile',issueCandidateSession('other@example.org'))).json()).interviews.length,0);
 
   const owner = signToken({org_id:'org-a',role:'recruiter'});
+  const catalog = await (await call('/billing/pricing')).json();
+  assert.deepEqual(catalog.subscriptionPlans.map(p => p.label), ['Plus', 'Pro']);
+  for (const plan of catalog.subscriptionPlans) {
+    const selection = {type:'subscription', planId:plan.id};
+    const quote = await (await call('/billing/quote', null, selection, 'POST')).json();
+    assert.equal(quote.totalInr, plan.totalInr);
+    const orderResponse = await call('/billing/order', owner, {...selection, gateway:'demo', expectedAmountInr:plan.totalInr}, 'POST');
+    assert.equal(orderResponse.status, 200);
+    const {orderId} = await orderResponse.json();
+    const order = db.prepare('SELECT plan_id,status FROM billing_orders WHERE id = ?').get(orderId);
+    assert.equal(order.plan_id, plan.id);
+    assert.equal(order.status, 'pending');
+  }
   const wrongOrg = signToken({org_id:'org-b',role:'recruiter'});
   const review = {outcome:'rejected',feedback:'Practice joining tables with duplicate keys.',includeScore:false};
   assert.equal((await call('/reviews/iv', wrongOrg, review)).status,404);

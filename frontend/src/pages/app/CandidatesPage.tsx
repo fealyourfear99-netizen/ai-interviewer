@@ -36,7 +36,7 @@ const TIER_ORDER: Record<string, number> = {
 
 export function CandidatesPage() {
   useDocumentHead({
-    title: 'Candidate roster — FlexHire Workspace',
+    title: 'Candidates and results — FlexHire Workspace',
     description:
       'Find candidates by role, compare their interviews, and open their scorecards and transcripts.',
   });
@@ -175,7 +175,7 @@ export function CandidatesPage() {
 
   return (
     <RecruiterShell
-      title="Candidate roster"
+      title="Candidates and results"
       actions={
         <div className="flex flex-wrap gap-2">
           <button
@@ -411,7 +411,7 @@ export function CandidatesPage() {
 
           {loading ? (
             <p className="mt-6 font-mono text-[13px] text-[var(--muted)]">
-              Loading candidate roster...
+              Loading candidates…
             </p>
           ) : filtered.length === 0 ? (
             <MagicBentoPanel className="mt-6" bodyClassName="p-8 text-center text-[14px] text-[var(--muted)]" radius={12}>

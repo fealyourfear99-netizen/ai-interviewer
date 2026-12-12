@@ -18,6 +18,8 @@ import offers from '../../../../backend/src/billing/interviewOffers.json';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 
+interface WorkspacePlan { id: string; label: string; months: number; includedInterviews: number; totalInr: number }
+
 interface BillingOrder {
   id: string;
   type: string;
@@ -100,13 +102,22 @@ export function BillingPage() {
   const [methods, setMethods] = useState<BillingMethods | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const [checkoutOpen, setCheckoutOpen] = useState(offers.some(item => item.quantity === requested));
+  const [planChoice, setPlanChoice] = useState(params.get('plan') || '');
+  const [plans, setPlans] = useState<WorkspacePlan[]>([]);
+  const selectedPlan = plans.find(p => p.id === planChoice);
+  const [checkoutOpen, setCheckoutOpen] = useState(!!planChoice || offers.some(item => item.quantity === requested));
+  const requestedPlan = params.get('plan');
+  useEffect(() => {
+    if (requestedPlan) { setPlanChoice(requestedPlan); setCheckoutOpen(true); }
+  }, [requestedPlan]);
+
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   const loadBilling = () => {
     setLoading(true);
     Promise.all([
+      apiFetch<{subscriptionPlans: WorkspacePlan[]}>('/billing/pricing').then(r => setPlans(r.subscriptionPlans)).catch(() => setErrorMsg('Could not load subscription plans. Refresh to try again.')),
       apiFetch<{
         creditsRemaining: number;
         plan: string;
@@ -119,7 +130,7 @@ export function BillingPage() {
         () => null,
       ),
     ])
-      .then(([bal, usg, meth, hist]) => {
+      .then(([, bal, usg, meth, hist]) => {
         if (bal) {
           setCredits(bal.creditsRemaining ?? 0);
           setPlan(bal.plan || 'free_trial');
@@ -308,7 +319,7 @@ export function BillingPage() {
           ariaLabel="Billing sections"
           activeValue={tab}
           items={[
-            { value: 'ppu', label: 'Interview packs' },
+            { value: 'ppu', label: 'Packs and plans' },
             { value: 'history', label: `Orders & Invoices (${orders.length})` },
           ]}
           onValueChange={(nextTab) => setTab(nextTab as typeof tab)}
@@ -316,7 +327,17 @@ export function BillingPage() {
       </div>
 
       {tab === 'ppu' && (
-        <InterviewOffers onChoose={selected => { setOffer(selected); setCheckoutOpen(true); }} />
+        <>
+          <h2 className="mt-6 text-xl font-semibold">Interview packs</h2>
+          <InterviewOffers onChoose={selected => { setPlanChoice(''); setOffer(selected); setCheckoutOpen(true); }} />
+          <h2 className="mt-8 text-xl font-semibold">Workspace plans</h2>
+          {planChoice && !loading && !selectedPlan && <p role="status">This plan is unavailable. Choose an available option below.</p>}
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">{plans.map(p => <MagicBentoPanel key={p.id} bodyClassName="space-y-3 p-5">
+            <h3 className="font-semibold">{p.label}</h3>
+            <p>{formatInr(p.totalInr)} · {p.includedInterviews} interviews for {p.months} {p.months === 1 ? 'month' : 'months'}</p>
+            <button className="r1-btn-secondary" onClick={() => { setPlanChoice(p.id); setCheckoutOpen(true); }}>Review {p.label} checkout</button>
+          </MagicBentoPanel>)}</div>
+        </>
       )}
 
       {tab === 'history' && (
@@ -427,7 +448,8 @@ export function BillingPage() {
       )}
 
       <CheckoutModal
-        open={checkoutOpen}
+        open={checkoutOpen && (!planChoice || !!selectedPlan) && !loading}
+        plan={selectedPlan}
         offer={offer}
         methods={methods}
         onClose={() => setCheckoutOpen(false)}

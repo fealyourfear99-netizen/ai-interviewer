@@ -17,6 +17,7 @@ import {
   getEffectiveSubscriptionPlans,
   buildPayPerUseQuote,
   buildSubscriptionQuote,
+  workspacePlans,
   getPlan,
 } from './pricing.js';
 
@@ -272,15 +273,23 @@ async function createRazorpayOrder({ orderId, amountInr }) {
 // ─── GET /billing/pricing ─────────────────────────────────────────────────────
 // Returns all pricing data for the frontend pricing page (no auth required)
 billingRouter.get('/pricing', (req, res) => {
-  res.json({ currency: 'INR', offers: interviewOffers, subscriptionPlans: [] });
+  res.json({ currency: 'INR', offers: interviewOffers, subscriptionPlans: workspacePlans().map(p => ({...p, totalInr: Math.round(p.priceUsd * getMerchantPayoutConfig().usdToInrRate * 100) / 100})) });
 });
 
 // ─── POST /billing/quote ──────────────────────────────────────────────────────
 // Generate a pricing quote (no auth required, used in checkout flow)
+function checkoutQuote(request) {
+  if (request.type === 'pay_per_use') return buildPayPerUseQuote(request);
+  if (request.type !== 'subscription' || !workspacePlans().some(p => p.id === request.planId)) {
+    throw new Error('Choose an available interview pack or workspace plan.');
+  }
+  const quote = buildSubscriptionQuote(request);
+  return {...quote, totalInr: Math.round(quote.priceUsd * getMerchantPayoutConfig().usdToInrRate * 100) / 100};
+}
+
 billingRouter.post('/quote', (req, res) => {
   try {
-    if (req.body.type !== 'pay_per_use') throw new Error('Choose a one-time interview purchase.');
-    return res.json(buildPayPerUseQuote(req.body));
+    return res.json(checkoutQuote(req.body));
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -315,8 +324,7 @@ billingRouter.get('/methods', (req, res) => {
 // Validate a promo/coupon code and calculate final discounted total
 billingRouter.post('/coupon/validate', requireAuth, (req, res) => {
   try {
-    if (req.body.type !== 'pay_per_use') throw new Error('Choose a one-time interview purchase.');
-    const quote = buildPayPerUseQuote(req.body);
+    const quote = checkoutQuote(req.body);
     const result = applyCouponDiscount(quote.totalInr, req.body.code, getMerchantPayoutConfig().usdToInrRate);
     res.json({ valid: Boolean(result.code), baseAmountInr: quote.totalInr, ...result });
   } catch (err) {
@@ -328,11 +336,10 @@ billingRouter.post('/coupon/validate', requireAuth, (req, res) => {
 // Create an order (Card/Stripe, Razorpay UPI/Card, Direct 0%-fee UPI QR, Bank Transfer, or Coupon)
 billingRouter.post('/order', requireAuth, async (req, res) => {
   try {
-    const { type, quantity, minutes, gateway, couponCode } = req.body;
+    const { type, gateway, couponCode } = req.body;
     const orgId = req.user.org_id;
 
-    if (type !== 'pay_per_use') throw new Error('Choose a one-time interview purchase.');
-    const quote = buildPayPerUseQuote({ quantity, minutes });
+    const quote = checkoutQuote(req.body);
     const orderId = 'ord_' + crypto.randomUUID();
     const payout = getMerchantPayoutConfig();
     const rate = payout.usdToInrRate;
@@ -354,7 +361,7 @@ billingRouter.post('/order', requireAuth, async (req, res) => {
         orderId,
         orgId,
         type,
-        null,
+        type === 'subscription' ? quote.id : null,
         quote.quantity || null,
         quote.durationMinutes || null,
         amountUsd,

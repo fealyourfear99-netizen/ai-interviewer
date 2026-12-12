@@ -173,7 +173,7 @@ export function CareersPage() {
                     id: 'careers-flex',
                     label: 'On Your Schedule',
                     title: 'Async & Flexible',
-                    description: 'Start when ready with a quiet room, clear audio check, and instant submission.',
+                    description: 'After submission, open your candidate profile to revisit your AI report and read the hiring team’s decision when published.',
                   },
                 ]}
               />

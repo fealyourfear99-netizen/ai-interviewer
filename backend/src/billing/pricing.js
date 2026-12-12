@@ -156,6 +156,10 @@ export function getEffectiveSubscriptionPlans({ includeInactive = false } = {}) 
  * Get a subscription plan by ID.
  * @param {string} planId
  */
+export function workspacePlans() {
+  return getEffectiveSubscriptionPlans().filter(plan => ['monthly_1', 'quarterly'].includes(plan.id));
+}
+
 export function getPlan(planId) {
   const plan = getEffectiveSubscriptionPlans({ includeInactive: true }).find(p => p.id === planId);
   if (!plan) throw new Error(`Unknown plan: ${planId}`);

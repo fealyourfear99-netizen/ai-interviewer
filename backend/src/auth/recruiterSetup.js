@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { db, isPostgresConfigured } from '../db/database.js';
 import { getPostgresPool } from '../db/postgres.js';
-import { getEffectiveSubscriptionPlans } from '../billing/pricing.js';
+import { workspacePlans } from '../billing/pricing.js';
 import { getEffectivePaymentConfig } from '../services/platformConfigService.js';
 import { recordServerEvent } from '../services/serverMonitorService.js';
 
@@ -41,7 +41,7 @@ recruiterSetupRouter.get('/', async (req, res) => {
   } catch {
     return res.status(503).json({ error: 'Could not check workspace access.' });
   }
-  const plans = getEffectiveSubscriptionPlans().filter(p => ['monthly_1', 'quarterly'].includes(p.id));
+  const plans = workspacePlans();
   res.json({ eligible: true, choices, plans, usdToInrRate: getEffectivePaymentConfig().usdToInrRate });
 });
 

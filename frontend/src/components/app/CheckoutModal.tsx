@@ -32,6 +32,7 @@ interface BillingMethodsConfig {
 interface CheckoutModalProps {
   open: boolean;
   offer: InterviewOffer;
+  plan?: {id: string; label: string; months: number; includedInterviews: number; totalInr: number};
   methods: BillingMethodsConfig | null;
   onClose: () => void;
   onCompleted: (message: string) => void;
@@ -46,6 +47,7 @@ declare global {
 export function CheckoutModal({
   open,
   offer,
+  plan,
   methods,
   onClose,
   onCompleted,
@@ -110,12 +112,11 @@ export function CheckoutModal({
 
   if (!open) return null;
 
-  const baseInr = offer.totalInr;
+  const baseInr = plan?.totalInr ?? offer.totalInr;
   const finalInr = appliedCoupon?.finalAmountInr ?? baseInr;
   const discountInr = baseInr - finalInr;
   const buildPayload = (gateway: string) => ({
-    type: 'pay_per_use',
-    quantity: offer.quantity,
+    ...(plan ? {type: 'subscription', planId: plan.id} : {type: 'pay_per_use', quantity: offer.quantity}),
     expectedAmountInr: finalInr,
     gateway,
     couponCode: appliedCoupon?.valid ? appliedCoupon.code : undefined,
@@ -352,8 +353,9 @@ export function CheckoutModal({
               Workspace Checkout
             </p>
             <h2 className="mt-1 font-display text-[28px] leading-none text-[var(--text)]">
-              {offer.quantity === 1 ? 'Single interview' : `${offer.quantity.toLocaleString('en-IN')}-interview pack`}
+              {plan ? plan.label + ' plan' : offer.quantity === 1 ? 'Single interview' : `${offer.quantity.toLocaleString('en-IN')}-interview pack`}
             </h2>
+            {plan && <p className="mt-2 text-sm text-[var(--muted)]">{plan.includedInterviews} interviews for {plan.months} {plan.months === 1 ? 'month' : 'months'}. Pay once for this term.</p>}
           </div>
           <button
             type="button"

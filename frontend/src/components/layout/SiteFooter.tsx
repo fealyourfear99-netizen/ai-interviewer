@@ -12,7 +12,7 @@ export function SiteFooter() {
               <Brand />
             </div>
             <p className="m-0 max-w-[30ch] text-[14px] leading-relaxed text-[var(--muted)]">
-              First-round interviews for candidates and scorecards for the teams reviewing them.
+              Hiring teams invite candidates and publish decisions. Candidates can revisit their answers, AI scores and hiring team feedback.
             </p>
           </div>
 
@@ -43,7 +43,7 @@ export function SiteFooter() {
                   to="/pricing"
                   className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
                 >
-                  Pricing estimator
+                  Interview pricing
                 </Link>
               </li>
               <li>
@@ -84,7 +84,7 @@ export function SiteFooter() {
                   to="/careers"
                   className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
                 >
-                  Careers portal
+                  Browse open roles
                 </Link>
               </li>
               <li>

@@ -50,10 +50,7 @@ interface CodingProblem {
   examples?: Array<{ input?: string; output?: string; explanation?: string }>;
 }
 
-interface FinalReport {
-  score: number;
-  questions: {question: string; answer: string; score: number; covered: string[]; missing: string[]}[];
-}
+import { CandidateScorecard, type FinalReport } from '@/components/CandidateScorecard';
 
 interface InterviewSessionPayload {
   finalReport?: FinalReport | null;
@@ -1613,7 +1610,7 @@ export function CandidatePortalPage() {
                         'Your session was closed by room integrity rules and flagged for hiring review.'
                       : 'The hiring team can now review your answers and any code you submitted.'}
                   </p>
-                  <Link className="r1-btn-secondary mt-4" to="/portal/profile">View my interview profile</Link>
+                  <Link className="r1-btn-secondary mt-4" to="/portal/profile">View my interviews and hiring decisions</Link>
                 </div>
               </div>
             </MagicBentoPanel>
@@ -1640,7 +1637,7 @@ export function CandidatePortalPage() {
                   id: 'done-turns',
                   label: 'Transcript Logged',
                   title: `${turns.length} Dialogue Turn${turns.length === 1 ? '' : 's'}`,
-                  description: 'Verified timestamps & verbatim responses',
+                  description: 'Your questions and answers',
                 },
                 {
                   id: 'done-status',
@@ -1652,15 +1649,9 @@ export function CandidatePortalPage() {
             />
 
             {stage === 'completed' && <MagicBentoPanel as="section" bodyClassName="space-y-4 p-6" aria-label="Interview report">
-              <h2 className="font-display text-2xl">Final interview report</h2>
+              <h2 className="font-display text-2xl">AI interview report</h2>
               {finalReport ? <>
-                <p>AI assessment score <strong>{finalReport.score}/100</strong></p>
-                {finalReport.questions.map((q, i) => <details key={i}>
-                  <summary className="cursor-pointer">{i + 1}. {q.question}</summary>
-                  <p className="mt-2">Your answer: {q.answer}</p>
-                  <p>Coverage score: {q.score}/100</p>
-                  {q.missing.length > 0 && <p>Areas to review: {q.missing.join(', ')}</p>}
-                </details>)}
+                <CandidateScorecard report={finalReport} />
               </> : <><p role="status">{errorMsg || 'Your assessment is ready to generate.'}</p>
                 <button className="r1-btn-secondary" disabled={finishing} onClick={() => void completeInterviewSession()}>View final report</button></>}
             </MagicBentoPanel>}

@@ -45,7 +45,7 @@ export function CandidateReportEditor({interviewId}: {interviewId: string}) {
   }
   return <MagicBentoPanel as="section" className="mt-4" bodyClassName="p-5">
     <h3 className="font-display text-xl">Candidate report</h3>
-    <p className="mt-1 text-sm text-[var(--muted)]">The candidate can read the result and feedback below once you publish.</p>
+    <p className="mt-1 text-sm text-[var(--muted)]">Publish your hiring decision to the candidate’s profile. Describe the answer that informed your decision and what the candidate can work on next.</p>
     {error && <p role="alert" className="mt-3">{error} {!ready && <button className="underline" onClick={() => setRetry(v => v + 1)}>Retry</button>}</p>}
     {!ready ? !error && <p className="mt-3 text-sm" role="status">Loading report…</p> :
       <form className="mt-4 grid gap-4" onSubmit={publish}>
@@ -62,7 +62,7 @@ export function CandidateReportEditor({interviewId}: {interviewId: string}) {
             className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3 text-sm" />
         </label>
         {availableScore != null && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={includeScore}
-          onChange={e => setIncludeScore(e.target.checked)} /> Include AI interview score ({availableScore}/100)</label>}
+          onChange={e => setIncludeScore(e.target.checked)} /> Repeat the AI score in this hiring team review ({availableScore}/100)</label>}
         <button disabled={busy} className="r1-btn-primary justify-self-start">{busy ? 'Publishing…' : published ? 'Update published report' : 'Publish to candidate'}</button>
         {message && <p role="status" className="text-sm">{message}</p>}
       </form>}

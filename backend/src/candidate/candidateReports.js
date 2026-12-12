@@ -1,5 +1,7 @@
 import { db, isPostgresConfigured, pgQuery, pgQueryOne, pgExecute } from '../db/database.js';
 
+import { candidateScorecard } from '../interview/sessionStore.js';
+
 const reportTable = `CREATE TABLE IF NOT EXISTS candidate_reports (
   interview_id VARCHAR(64) PRIMARY KEY REFERENCES interviews(id) ON DELETE CASCADE,
   outcome TEXT NOT NULL CHECK (outcome IN ('selected','borderline','rejected')),
@@ -20,12 +22,14 @@ async function ensureReports() {
 }
 
 const historyFields = `i.id, i.state, i.started_at, i.ended_at, j.title, o.name AS company,
-  c.name, c.phone, cr.outcome, cr.feedback, cr.ai_score, cr.published_at`;
+  c.name, c.phone, r.json AS assessment, cr.outcome, cr.feedback, cr.ai_score, cr.published_at`;
 export async function candidateHistory(email) {
   await ensureReports();
   const sql = `SELECT ${historyFields} FROM candidates c
     JOIN interviews i ON i.candidate_id = c.id JOIN jobs j ON j.id = i.job_id
     JOIN organizations o ON o.id = j.org_id
+    LEFT JOIN reports r ON r.interview_id = i.id AND r.model <> 'recruiter-override'
+      AND i.state IN ('completed', 'report_ready')
     LEFT JOIN candidate_reports cr ON cr.interview_id = i.id
     WHERE c.org_id = j.org_id AND c.deleted_at IS NULL AND LOWER(TRIM(c.email)) = `;
   const order = ' ORDER BY COALESCE(i.ended_at, i.started_at, c.created_at) DESC, i.id';
@@ -34,7 +38,7 @@ export async function candidateHistory(email) {
     : db.prepare(sql + '?' + order).all(email);
   return {
     profile: { email, name: rows.find(r => r.name)?.name || '', phone: rows.find(r => r.phone)?.phone || '' },
-    interviews: rows.map(({name, phone, ...row}) => row),
+    interviews: rows.map(({name, phone, assessment, ...row}) => ({...row, scorecard: candidateScorecard(assessment)})),
   };
 }
 

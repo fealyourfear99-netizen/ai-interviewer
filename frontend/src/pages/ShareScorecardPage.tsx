@@ -35,7 +35,7 @@ export function ShareScorecardPage() {
     title: data?.interview?.candidate_name
       ? `${data.interview.candidate_name} Shared scorecard — FlexHire`
       : 'Shared Evaluation Dossier — FlexHire',
-    description: 'Expiring read-only technical evaluation dossier.',
+    description: 'Read the shared interview scorecard and the evidence behind each score.',
   });
 
   useEffect(() => {

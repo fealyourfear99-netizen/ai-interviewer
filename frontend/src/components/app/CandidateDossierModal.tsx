@@ -103,7 +103,7 @@ export function CandidateDossierModal({
 <div class="box"><strong>Executive Summary</strong><p>${escapeHtml(report?.hiring_clarification || report?.overall_summary || report?.summary || '')}</p></div>
 <div class="box"><strong>Proctoring &amp; Anti-Cheat Audit</strong><p>Warnings: ${interview.proctor_warnings || 0} &middot; Camera Evidence: ${snapshots.length} snapshot(s)</p></div>
 <div class="box"><strong>Skills Breakdown</strong><ul>${(report?.skills || []).map((s) => `<li><strong>${escapeHtml(s.skill || s.name || 'Skill')}:</strong> ${s.score ?? 0}/${s.max_score ?? 5}</li>`).join('') || '<li>N/A</li>'}</ul></div>
-<div class="box"><strong>Transcript</strong>${turns.map((t) => `<div class="turn"><strong>${t.role === 'ai' ? 'RoundOne AI' : escapeHtml(interview.candidate_name || 'Candidate')}:</strong> ${escapeHtml(t.text)}</div>`).join('')}</div>
+<div class="box"><strong>Transcript</strong>${turns.map((t) => `<div class="turn"><strong>${t.role === 'ai' ? 'FlexHire AI' : escapeHtml(interview.candidate_name || 'Candidate')}:</strong> ${escapeHtml(t.text)}</div>`).join('')}</div>
 </body></html>`;
     const safeName = String(interview.candidate_name || 'report').replace(/[^a-z0-9]/gi, '_');
     triggerDownload(doc, 'text/html;charset=utf-8', `candidate_${safeName}.html`);
