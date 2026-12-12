@@ -1,10 +1,10 @@
 import { formatInr } from '@/lib/money';
 import { ModalDialog } from '@/components/ModalDialog';
 import { useEffect, useRef, useState } from 'react';
-import { Banknote, CheckCircle2, CreditCard, Loader2, QrCode, Tag, X, Zap } from 'lucide-react';
+import { Banknote, CheckCircle2, CreditCard, Loader2, QrCode, Tag, X } from 'lucide-react';
 import PillNav from '@/components/reactbits/PillNav';
 import PixelCard from '@/components/reactbits/PixelCard';
-import type { DurationTier, SubscriptionPlan } from '@/data/roleCatalog';
+import type { InterviewOffer } from '@/components/InterviewOffers';
 import { apiFetch } from '@/lib/api';
 
 interface BillingMethodsConfig {
@@ -31,10 +31,7 @@ interface BillingMethodsConfig {
 
 interface CheckoutModalProps {
   open: boolean;
-  mode: 'pay_per_use' | 'subscription';
-  quantity: number;
-  tier: DurationTier;
-  plan?: SubscriptionPlan | null;
+  offer: InterviewOffer;
   methods: BillingMethodsConfig | null;
   onClose: () => void;
   onCompleted: (message: string) => void;
@@ -48,10 +45,7 @@ declare global {
 
 export function CheckoutModal({
   open,
-  mode,
-  quantity,
-  tier,
-  plan,
+  offer,
   methods,
   onClose,
   onCompleted,
@@ -64,7 +58,7 @@ export function CheckoutModal({
     label?: string;
     discountPercent?: number;
     discountUsd?: number;
-    finalAmountUsd?: number;
+    finalAmountInr?: number;
   } | null>(null);
   const [couponMsg, setCouponMsg] = useState('');
   const [activeOrderId, setActiveOrderId] = useState('');
@@ -116,37 +110,16 @@ export function CheckoutModal({
 
   if (!open) return null;
 
-  const freeBonus = mode === 'pay_per_use' ? Math.floor(quantity / 10) : 0;
-  const billedQty = Math.max(1, quantity - freeBonus);
-  const baseUsd =
-    mode === 'pay_per_use' ? +(billedQty * tier.priceUsd).toFixed(2) : Number(plan?.priceUsd || 0);
-  const discountUsd =
-    appliedCoupon?.valid
-      ? appliedCoupon.discountPercent && appliedCoupon.discountPercent > 0
-        ? +(baseUsd * (appliedCoupon.discountPercent / 100)).toFixed(2)
-        : Math.min(baseUsd, Number(appliedCoupon.discountUsd || 0))
-      : 0;
-  const finalUsd = +Math.max(0, baseUsd - discountUsd).toFixed(2);
-  const rate = methods?.usdToInrRate || 85;
-  const finalInr = +(finalUsd * rate).toFixed(2);
-
-  const buildPayload = (gateway: string) =>
-    mode === 'pay_per_use'
-      ? {
-          type: 'pay_per_use',
-          quantity,
-          minutes: tier.minutes,
-          gateway,
-          expectedAmountInr: finalInr,
-          couponCode: appliedCoupon?.valid ? appliedCoupon.code : undefined,
-        }
-      : {
-          type: 'subscription',
-          planId: plan?.id,
-          gateway,
-          expectedAmountInr: finalInr,
-          couponCode: appliedCoupon?.valid ? appliedCoupon.code : undefined,
-        };
+  const baseInr = offer.totalInr;
+  const finalInr = appliedCoupon?.finalAmountInr ?? baseInr;
+  const discountInr = baseInr - finalInr;
+  const buildPayload = (gateway: string) => ({
+    type: 'pay_per_use',
+    quantity: offer.quantity,
+    expectedAmountInr: finalInr,
+    gateway,
+    couponCode: appliedCoupon?.valid ? appliedCoupon.code : undefined,
+  });
 
   const startPoller = (orderId: string) => {
     stopPoller();
@@ -181,7 +154,7 @@ export function CheckoutModal({
         label?: string;
         discountPercent?: number;
         discountUsd?: number;
-        finalAmountUsd?: number;
+        finalAmountInr?: number;
       }>('/billing/coupon/validate', {
         method: 'POST',
         body: JSON.stringify({ ...buildPayload('stripe'), code }),
@@ -340,25 +313,6 @@ export function CheckoutModal({
     }
   };
 
-  const handleAutoDetect = async () => {
-    if (!activeOrderId) return;
-    setBusy(true);
-    setError('');
-    try {
-      const res = await apiFetch<{ message?: string }>(
-        `/billing/order/${encodeURIComponent(activeOrderId)}/auto-detect`,
-        { method: 'POST' },
-      );
-      stopPoller();
-      onCompleted(res.message || 'Payment verified and unlocked.');
-      onClose();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Payment not detected yet.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleSubmitUtr = async () => {
     if (!activeOrderId || !utrValue.trim()) return;
     setBusy(true);
@@ -398,9 +352,7 @@ export function CheckoutModal({
               Workspace Checkout
             </p>
             <h2 className="mt-1 font-display text-[28px] leading-none text-[var(--text)]">
-              {mode === 'pay_per_use'
-                ? `${quantity} Interviews (${tier.label})`
-                : `${plan?.label || 'Subscription'} Plan`}
+              {offer.quantity === 1 ? 'Single interview' : `${offer.quantity.toLocaleString('en-IN')}-interview pack`}
             </h2>
           </div>
           <button
@@ -431,18 +383,12 @@ export function CheckoutModal({
         >
           <div className="flex justify-between">
             <span className="text-[var(--muted)]">Base total</span>
-            <span className="font-mono">{formatInr(baseUsd * rate)}</span>
+            <span className="font-mono">{formatInr(baseInr)}</span>
           </div>
-          {freeBonus > 0 && (
-            <div className="flex justify-between" style={{ color: 'var(--status-green-text)' }}>
-              <span>Bulk bonus (Buy 10 + 1 Free)</span>
-              <span className="font-mono">+{freeBonus} FREE</span>
-            </div>
-          )}
-          {discountUsd > 0 && (
+          {discountInr > 0 && (
             <div className="flex justify-between" style={{ color: 'var(--status-green-text)' }}>
               <span>Coupon ({appliedCoupon?.code})</span>
-              <span className="font-mono">-{formatInr(discountUsd * rate)}</span>
+              <span className="font-mono">-{formatInr(discountInr)}</span>
             </div>
           )}
           <div className="flex justify-between border-t border-[var(--border)] pt-2 font-semibold">
@@ -604,15 +550,6 @@ export function CheckoutModal({
                       Open UPI App
                     </a>
                   )}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={handleAutoDetect}
-                    className="r1-btn-secondary w-full text-[12px]"
-                  >
-                    <Zap className="h-3.5 w-3.5 text-[var(--accent)]" />
-                    I Have Paid — Auto-Detect &amp; Unlock
-                  </button>
                   <div className="flex gap-2 border-t border-[var(--border)] pt-3">
                     <input
                       type="text"
@@ -627,7 +564,7 @@ export function CheckoutModal({
                       onClick={handleSubmitUtr}
                       className="r1-btn-primary h-[36px] px-4 text-[12px]"
                     >
-                      Verify UTR
+                      Submit reference
                     </button>
                   </div>
                 </PixelCard>
@@ -676,15 +613,6 @@ export function CheckoutModal({
                       Order locked: {bankPayload.orderId} (₹{bankPayload.amountInr.toFixed(2)})
                     </p>
                   )}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={handleAutoDetect}
-                    className="r1-btn-secondary w-full text-[12px]"
-                  >
-                    <Zap className="h-3.5 w-3.5 text-[var(--accent)]" />
-                    I Have Transferred — Auto-Detect
-                  </button>
                   <div className="flex gap-2 border-t border-[var(--border)] pt-3">
                     <input
                       type="text"

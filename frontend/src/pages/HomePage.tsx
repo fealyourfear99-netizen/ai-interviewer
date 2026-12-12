@@ -42,7 +42,7 @@ export function HomePage() {
         <HowItWorksSection />
         <InterviewDemoSection />
         <CapabilitiesSection />
-        <PricingTeaserSection onActionPreview={handleAction} />
+        <PricingTeaserSection />
         <FaqSection />
         <FinalCtaSection onStartTrial={() => handleAction('Start free trial')} />
       </main>

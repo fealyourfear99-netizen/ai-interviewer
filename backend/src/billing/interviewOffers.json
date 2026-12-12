@@ -1,0 +1,8 @@
+[
+  { "quantity": 1, "totalInr": 30 },
+  { "quantity": 100, "totalInr": 2200 },
+  { "quantity": 250, "totalInr": 5000 },
+  { "quantity": 500, "totalInr": 9000 },
+  { "quantity": 750, "totalInr": 12000 },
+  { "quantity": 1000, "totalInr": 14000 }
+]

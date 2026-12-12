@@ -558,7 +558,8 @@ async function runTests() {
     assert.strictEqual(valRes.status, 200, valData.error);
     assert.strictEqual(valData.valid, true);
     assert.strictEqual(valData.discountPercent, 20);
-    assert.ok(valData.discountUsd > 0 && valData.finalAmountUsd < valData.baseAmountUsd);
+    assert.strictEqual(valData.discountInr, 30);
+    assert.strictEqual(valData.finalAmountInr, 120);
 
     const upiOrderRes = await fetch(`${BASE_URL}/billing/order`, {
       method: 'POST',
@@ -568,7 +569,7 @@ async function runTests() {
     const upiOrderData = await upiOrderRes.json();
     assert.strictEqual(upiOrderRes.status, 200, upiOrderData.error);
     assert.ok(upiOrderData.orderId);
-    assert.strictEqual(upiOrderData.amountUsd, valData.finalAmountUsd);
+    assert.strictEqual(upiOrderData.amountInr, valData.finalAmountInr);
 
     const testUtr = `UTR${couponSuffix}998877`;
     const utrRes = await fetch(`${BASE_URL}/billing/order/${upiOrderData.orderId}/submit-utr`, {
@@ -683,7 +684,20 @@ async function runTests() {
     assert.strictEqual(putPlansRes.status, 200);
     const livePricingRes = await fetch(`${BASE_URL}/billing/pricing`);
     const livePricing = await livePricingRes.json();
-    assert.ok(livePricing.subscriptionPlans.some((p) => p.id === 'starter_live' && p.priceUsd === 29));
+    assert.deepStrictEqual(livePricing.subscriptionPlans, []);
+    const expectedOffers = [[1, 30], [100, 2200], [250, 5000], [500, 9000], [750, 12000], [1000, 14000]];
+    assert.deepStrictEqual(livePricing.offers, expectedOffers.map(([quantity, totalInr]) => ({ quantity, totalInr })));
+    for (const [quantity, totalInr] of expectedOffers) {
+      const response = await fetch(`${BASE_URL}/billing/quote`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'pay_per_use', quantity }),
+      });
+      assert.strictEqual(response.status, 200);
+      const quote = await response.json();
+      assert.strictEqual(quote.totalInr, totalInr);
+      assert.strictEqual(quote.savingsInr, 30 * quantity - totalInr);
+    }
 
     const resetPlansRes = await fetch(`${BASE_URL}/api/admin/plans/reset`, {
       method: 'POST',
@@ -872,7 +886,7 @@ async function runTests() {
     assert.strictEqual(statusPre.status, 'pending');
     assert.strictEqual(statusPre.isPaid, false);
 
-    // 17.3 Automated Payment Detection (/billing/order/:id/auto-detect) detects transaction & unlocks credits immediately
+    // 17.3 Automated Payment Detection (/billing/order/:id/auto-detect) reads the stored status
     const autoDetectRes = await fetch(`${BASE_URL}/billing/order/${upiOrd.orderId}/auto-detect`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${ownerToken}` }
@@ -880,18 +894,18 @@ async function runTests() {
     const autoDetect = await autoDetectRes.json();
     assert.strictEqual(autoDetectRes.status, 200, autoDetect.error);
     assert.strictEqual(autoDetect.success, true);
-    assert.strictEqual(autoDetect.status, 'paid');
-    assert.strictEqual(autoDetect.creditsAdded, 5);
+    assert.strictEqual(autoDetect.status, 'pending');
+    assert.strictEqual(autoDetect.creditsAdded, 0);
 
-    // 17.4 Polling /billing/order/:id/status now reports isPaid: true
+    // 17.4 Polling /billing/order/:id/status keeps an unverified transfer pending
     const statusPostRes = await fetch(`${BASE_URL}/billing/order/${upiOrd.orderId}/status`, {
       headers: { Authorization: `Bearer ${ownerToken}` }
     });
     const statusPost = await statusPostRes.json();
-    assert.strictEqual(statusPost.isPaid, true);
-    assert.strictEqual(statusPost.status, 'paid');
+    assert.strictEqual(statusPost.isPaid, false);
+    assert.strictEqual(statusPost.status, 'pending');
 
-    // 17.5 Instant UTR auto-approval on submission
+    // 17.5 UTR submission queues administrator review
     const utrOrdRes = await fetch(`${BASE_URL}/billing/order`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` },
@@ -907,8 +921,8 @@ async function runTests() {
     });
     const submitUtr = await submitUtrRes.json();
     assert.strictEqual(submitUtrRes.status, 200, submitUtr.error);
-    assert.strictEqual(submitUtr.status, 'paid');
-    assert.strictEqual(submitUtr.paidImmediately, true);
+    assert.strictEqual(submitUtr.status, 'pending_verification');
+    assert.strictEqual(submitUtr.paidImmediately, false);
 
     // 17.6 Verify Admin Users table reflects live credits and revenue statistics
     const adminUsersRes = await fetch(`${BASE_URL}/api/admin/users`, {
@@ -922,7 +936,7 @@ async function runTests() {
     assert.ok(targetUser.paid_orders >= 2, 'Admin users query must include paid_orders count');
     assert.ok(targetUser.total_spent_usd > 0, 'Admin users query must include total_spent_usd');
 
-    console.log('✓ 17. Automated Payment Detection, Instant UTR Auto-Approval & Admin Users/Revenue Sync verified');
+    console.log('✓ 17. Payment status checks, pending UTR review & Admin Users/Revenue Sync verified');
 
     console.log('\n🎉 ALL 17 FULL-STACK VERIFICATION CHECKS PASSED!');
   } finally {

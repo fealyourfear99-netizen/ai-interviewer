@@ -1,12 +1,5 @@
-/**
- * Pricing Engine — RoundOne AI Platform
- *
- * Structure:
- *  1. Pay-Per-Interview  : priced by duration (10–60 min, $0.25 increments starting from $0.50)
- *  2. Bulk Packs         : every 10 interviews → 1 free
- *  3. Subscription Plans : monthly/multi-month with included interview quotas
- */
-
+import interviewOffers from './interviewOffers.json' with { type: 'json' };
+export { interviewOffers };
 import { getPlatformSettingsMap } from '../services/platformConfigService.js';
 
 // ─── 1. PER-INTERVIEW DURATION PRICING ───────────────────────────────────────
@@ -52,42 +45,22 @@ export function getPriceForDuration(minutes) {
   return tier;
 }
 
-// ─── 2. BULK PACK CALCULATOR ──────────────────────────────────────────────────
-/**
- * Calculate bulk-pack pricing.
- * Rule: For every 10 interviews purchased → 1 interview is FREE.
- * Example: Buy 10 → pay for 9 ($9 at $1/each), buy 20 → pay for 18, etc.
- *
- * @param {number} quantity   - Number of interviews requested
- * @param {number} minutes    - Duration per interview (10–60)
- * @returns {{
- *   quantity: number,
- *   freeInterviews: number,
- *   billedFor: number,
- *   pricePerInterview: number,
- *   totalUsd: number,
- *   savingsUsd: number
- * }}
- */
 export function calcBulkPack(quantity, minutes) {
-  const { priceUsd } = getPriceForDuration(minutes);
-  const qty = Math.floor(Number(quantity));
-  if (qty < 1) throw new Error('Quantity must be at least 1.');
-
-  const freeInterviews = Math.floor(qty / 10);  // 1 free per every 10
-  const billedFor = qty - freeInterviews;
-  const totalUsd = +(billedFor * priceUsd).toFixed(2);
-  const savingsUsd = +(freeInterviews * priceUsd).toFixed(2);
-
-  return {
-    quantity: qty,
-    freeInterviews,
-    billedFor,
-    pricePerInterview: priceUsd,
-    totalUsd,
-    savingsUsd,
-    durationMinutes: Number(minutes),
-  };
+  const count = Number(quantity);
+  const [single] = interviewOffers;
+  if (!Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(count * single.totalInr * 100)) {
+    throw new Error('Enter a positive whole number of interviews.');
+  }
+  if (minutes != null) getPriceForDuration(minutes);
+  let remaining = count;
+  let totalInr = 0;
+  for (const pack of interviewOffers.toReversed()) {
+    totalInr += Math.floor(remaining / pack.quantity) * pack.totalInr;
+    remaining %= pack.quantity;
+    if (remaining === 0) break;
+  }
+  return { quantity: count, totalInr, currency: 'INR', durationMinutes: minutes ?? null,
+    savingsInr: count * single.totalInr - totalInr };
 }
 
 // ─── 3. SUBSCRIPTION PLANS ────────────────────────────────────────────────────
@@ -212,9 +185,7 @@ export function buildPayPerUseQuote({ quantity, minutes }) {
   return {
     type: 'pay_per_use',
     ...bulk,
-    breakdown: bulk.quantity > 9
-      ? `Buy ${bulk.quantity}, pay for ${bulk.billedFor} (${bulk.freeInterviews} free!)`
-      : `${bulk.quantity} × $${bulk.pricePerInterview.toFixed(2)} (${bulk.durationMinutes}-min interviews)`,
+    breakdown: bulk.quantity === 1 ? 'Single interview' : `${bulk.quantity} interviews`,
   };
 }
 
