@@ -1,0 +1,1 @@
+import{U as e}from"./motion-DaB13EWx.js";var t=e();function n(){return(0,t.jsxs)(`span`,{className:`r1-brand`,children:[(0,t.jsx)(`span`,{className:`r1-brand-mark`,"aria-hidden":`true`,children:`FH`}),`FlexHire`]})}export{n as t};

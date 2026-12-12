@@ -50,6 +50,7 @@
     "qrcode": "^1.5.4",
     "radix-ui": "^1.8.1",
     "react-router-dom": "^7.18.7",
+    "sarvamai": "^1.1.23",
     "stripe": "^23.1.0",
     "zod": "^4.6.7"
   },

@@ -9,7 +9,7 @@ const dbPath = isVercel
   ? path.join('/tmp', 'ai_interviewer.db')
   : path.resolve(__dirname, '../../../ai_interviewer.db');
 
-export const db = new Database(dbPath);
+export const db = new Database(process.env.NODE_ENV === 'test' && process.env.SQLITE_TEST_PATH || dbPath);
 db.pragma('journal_mode = WAL');
 db.pragma('busy_timeout = 5000');
 // Turn off strict foreign keys constraint enforcement at database connection level

@@ -5,6 +5,7 @@
  * Uses Microsoft Edge Neural Voice models (Indian English, US English, Hinglish).
  */
 
+import { SarvamAIClient } from 'sarvamai';
 import { EdgeTTS } from 'node-edge-tts';
 
 // Recommended high-clarity professional voices
@@ -16,6 +17,20 @@ export const NEURAL_VOICES = {
   'hi-IN-female': 'hi-IN-SwaraNeural',       // Hindi/Hinglish Female
   'hi-IN-male': 'hi-IN-MadhurNeural'         // Hindi/Hinglish Male
 };
+
+export async function generateSarvamAudio(text) {
+  const client = new SarvamAIClient({ apiSubscriptionKey: process.env.SARVAM_API_KEY });
+  const response = await client.textToSpeech.convert({
+    text,
+    model: 'bulbul:v3',
+    language_code: 'en-IN',
+    speaker: 'kavya',
+    output_audio_codec: 'mp3',
+  }, { maxRetries: 0, timeoutInSeconds: 12 });
+  const audio = Buffer.from(response.audios?.[0] || '', 'base64');
+  if (!audio.length) throw new Error('Empty speech response');
+  return audio;
+}
 
 /**
  * Synthesizes text into an MP3 audio buffer using Microsoft Neural Voices

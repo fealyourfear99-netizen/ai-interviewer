@@ -3,8 +3,12 @@
 
 import assert from 'assert';
 import http from 'http';
-import { server } from '../mcp/server.js';
-import { startHttpBridge } from '../mcp/httpServer.js';
+process.env.NODE_ENV = 'test';
+process.env.SQLITE_TEST_PATH = ':memory:';
+const { initDatabase } = await import('../backend/src/db/database.js');
+initDatabase();
+const { server } = await import('../mcp/server.js');
+const { startHttpBridge } = await import('../mcp/httpServer.js');
 
 console.log('=== RoundOne AI: MCP Server Comprehensive Test Suite ===\n');
 

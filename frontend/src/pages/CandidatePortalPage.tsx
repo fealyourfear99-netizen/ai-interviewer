@@ -246,7 +246,7 @@ export function CandidatePortalPage() {
         const res = await fetch('/api/tts/speak', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text }),
+          body: JSON.stringify({ text, interviewToken: resolvedToken }),
         });
         if (res.ok && (res.headers.get('content-type') || '').includes('audio')) {
           const blob = await res.blob();
@@ -282,7 +282,7 @@ export function CandidatePortalPage() {
       }
       setSpeakingAi(false);
     },
-    [stopAiAudio, ttsMuted],
+    [resolvedToken, stopAiAudio, ttsMuted],
   );
 
   const loadSession = useCallback(async (tok: string) => {

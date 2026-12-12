@@ -39,7 +39,7 @@ import {
   syncPublicLeetCodeBank,
   importLeetCodeDataset
 } from './services/leetcodeCatalogService.js';
-import { generateNeuralAudio, NEURAL_VOICES } from './services/neuralTtsService.js';
+import { generateNeuralAudio, generateSarvamAudio, NEURAL_VOICES } from './services/neuralTtsService.js';
 import { adminRouter } from './admin/adminRoutes.js';
 import { logActivity } from './services/activityService.js';
 import { getEffectiveAuthConfig, getEffectiveSiteConfig } from './services/platformConfigService.js';
@@ -3125,6 +3125,22 @@ app.post('/api/tts/speak', async (req, res) => {
 
     if (!text || text.trim().length === 0) {
       return res.status(400).json({ error: 'Text is required for TTS synthesis' });
+    }
+
+    if (req.body.interviewToken && process.env.SARVAM_API_KEY) {
+      let interview = getOrHydrateInterview(req.body.interviewToken);
+      if (!interview) {
+        await hydrateInterviewFromPostgres(req.body.interviewToken);
+        interview = getOrHydrateInterview(req.body.interviewToken);
+      }
+      if (interview?.state !== 'in_progress') return res.status(403).json({ error: 'An active interview is required.' });
+      if (text.trim().length > 2500) return res.status(400).json({ error: 'Question exceeds the voice length limit.' });
+      try {
+        const audio = await generateSarvamAudio(text.trim());
+        return res.set('Cache-Control', 'no-store').type('audio/mpeg').send(audio);
+      } catch {
+        return res.status(503).json({ error: 'Interviewer voice is temporarily unavailable.' });
+      }
     }
 
     const voiceKey = NEURAL_VOICES[voiceName] || NEURAL_VOICES['en-IN-female'];
