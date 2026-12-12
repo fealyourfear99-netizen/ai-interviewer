@@ -1,3 +1,4 @@
+import { RecruiterSetupPage } from './RecruiterSetupPage';
 import { formatInr } from '@/lib/money';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
@@ -139,6 +140,7 @@ function WorkspaceBilling({ orgId }: { orgId?: string }) {
 export function ProfilePage() {
   useDocumentHead({ title: 'Recruiter profile — FlexHire', description: 'Your contact details, organization, and workspace billing.' });
   const { user, org } = useAuth();
+  const [editingCompany, setEditingCompany] = useState(false);
   const name = (user?.full_name || user?.fullName || '').trim();
   const initials = name.split(/\s+/).slice(0, 2).map(word => word.charAt(0)).join('') || user?.email?.charAt(0);
   const role = readable(user?.org_role || user?.role);
@@ -167,9 +169,12 @@ export function ProfilePage() {
             <h2><Building2 aria-hidden="true" />Organization</h2>
             <Details rows={[
               ['Company name', org?.name], ['Industry', org?.industry], ['Company size', org?.company_size],
-              ['Country', org?.country], ['Website', org?.website], ['Workspace role', role],
+              ['Country', org?.country], ['How you heard about FlexHire', org?.discovery_source], ['Website', org?.website], ['Workspace role', role],
             ]} />
+            {org && ['owner', 'admin'].includes(user?.org_role || user?.role || '') &&
+              <button className="r1-btn-secondary" onClick={() => setEditingCompany(true)}>Edit company details</button>}
           </MagicBentoPanel>
+          {editingCompany && <RecruiterSetupPage key={org?.id} editCompany onDismiss={() => setEditingCompany(false)} />}
         </div>
         <WorkspaceBilling key={org?.id} orgId={org?.id} />
       </div>

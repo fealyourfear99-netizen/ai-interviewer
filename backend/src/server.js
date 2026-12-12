@@ -1135,6 +1135,12 @@ app.get('/auth/me', requireAuth, async (req, res) => {
       user = db.prepare("SELECT id, full_name, email, phone, job_title, role, COALESCE(org_role, role, 'owner') as org_role, is_verified, approval_status FROM users WHERE id = ?").get(req.user.id);
     }
     const org = db.prepare('SELECT * FROM organizations WHERE id = ?').get(req.user.org_id);
+    // A profile save and the next refresh can reach different Vercel instances.
+    if (org && isPostgresConfigured()) {
+      const company = await pgQueryOne(`SELECT name, industry, company_size, country,
+        to_jsonb(o)->>'discovery_source' AS discovery_source FROM organizations o WHERE id = $1`, [org.id]);
+      if (company) Object.assign(org, company);
+    }
     res.json({ user, org });
   } catch (err) {
     res.status(500).json({ error: err.message });
