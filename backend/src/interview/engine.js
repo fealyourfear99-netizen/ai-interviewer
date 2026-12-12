@@ -18,6 +18,10 @@ try {
   INTERVIEWER_PROMPT_TEMPLATE = `You are a technical interviewer for a junior developer role. Ask ONE question at a time. Return JSON: {"question": "...", "skill": "...", "level": 1-3}`;
 }
 
+// Older interviews may already contain repeated follow-up descriptors.
+const followUpSuffix = /(?: \((?:Missing Requirement Check|Foundational Check|Tradeoffs & Scale)\))+$/;
+const isFollowUpSkill = skill => followUpSuffix.test(skill || '') || /Follow-Up|Deep Dive|Problem Solving/.test(skill || '');
+
 /**
  * Get Provider instance for an organization
  */
@@ -144,7 +148,7 @@ export async function processInterviewTurn({ interviewId, candidateText = null, 
     for (let i = turns.length - 2; i >= 0; i--) {
       if (turns[i].role === 'ai') {
         const sk = turns[i].skill || '';
-        if (sk.includes('Follow-Up') || sk.includes('Deep Dive') || sk.includes('Problem Solving')) {
+        if (isFollowUpSkill(sk)) {
           consecutiveFollowUps++;
         } else {
           break;
@@ -157,7 +161,7 @@ export async function processInterviewTurn({ interviewId, candidateText = null, 
       const followUp = generateFollowUpQuestion({
         lastQuestion: lastAiTurn.text,
         lastAnswer: candidateText.trim(),
-        skill: lastAiTurn.skill || 'General',
+        skill: (lastAiTurn.skill || 'General').replace(followUpSuffix, ''),
         followUpCount: consecutiveFollowUps
       });
       if (followUp) {
@@ -171,9 +175,7 @@ export async function processInterviewTurn({ interviewId, candidateText = null, 
     // Count main topics asked so far (excluding follow-ups)
     const mainQuestionsAsked = turns.filter(t => 
       t.role === 'ai' && 
-      !t.skill?.includes('Follow-Up') && 
-      !t.skill?.includes('Deep Dive') && 
-      !t.skill?.includes('Problem Solving')
+      !isFollowUpSkill(t.skill)
     ).length;
 
     // Prepare system prompt with substitutions
@@ -271,7 +273,8 @@ export async function processInterviewTurn({ interviewId, candidateText = null, 
   // Save AI Turn
   const aiTurnId = 'turn_' + crypto.randomUUID();
   const aiIdx = (turns.at(-1)?.idx || 0) + 1;
-  await insertTurn(aiTurnId, aiIdx, 'ai', parsedQuestion.question, parsedQuestion.skill || 'General', parsedQuestion.level || 1);
+  const skill = Array.from(String(parsedQuestion.skill || 'General')).slice(0, 128).join('');
+  await insertTurn(aiTurnId, aiIdx, 'ai', parsedQuestion.question, skill, parsedQuestion.level || 1);
   if (interview.state !== 'in_progress') {
     const sql = "UPDATE interviews SET state='in_progress', started_at=COALESCE(started_at,CURRENT_TIMESTAMP) WHERE id=";
     if (client) await client.query(sql + '$1', [interviewId]);
@@ -280,7 +283,7 @@ export async function processInterviewTurn({ interviewId, candidateText = null, 
   return {
     isCompleted: false,
     question: parsedQuestion.question,
-    skill: parsedQuestion.skill,
+    skill,
     level: parsedQuestion.level,
     turnIndex: aiIdx,
     isFollowUp: Boolean(parsedQuestion.isFollowUp),
