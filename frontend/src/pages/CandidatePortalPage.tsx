@@ -1651,7 +1651,7 @@ export function CandidatePortalPage() {
               ]}
             />
 
-            {stage === 'completed' && <section className="r1-card space-y-4 p-6" aria-label="Interview report">
+            {stage === 'completed' && <MagicBentoPanel as="section" bodyClassName="space-y-4 p-6" aria-label="Interview report">
               <h2 className="font-display text-2xl">Final interview report</h2>
               {finalReport ? <>
                 <p>AI assessment score <strong>{finalReport.score}/100</strong></p>
@@ -1663,7 +1663,7 @@ export function CandidatePortalPage() {
                 </details>)}
               </> : <><p role="status">{errorMsg || 'Your assessment is ready to generate.'}</p>
                 <button className="r1-btn-secondary" disabled={finishing} onClick={() => void completeInterviewSession()}>View final report</button></>}
-            </section>}
+            </MagicBentoPanel>}
 
             {/* Candidate Experience Feedback */}
             <MagicBentoPanel

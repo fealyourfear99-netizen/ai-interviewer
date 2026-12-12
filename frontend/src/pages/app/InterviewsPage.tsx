@@ -303,7 +303,7 @@ export function InterviewsPage() {
           rowHeight={280}
           autoHeight
           interactive
-          enableTilt={false}
+          enableTilt
           intro={false}
           textAutoHide={false}
           gap={14}
@@ -521,7 +521,7 @@ export function InterviewsPage() {
               rowHeight={72}
               autoHeight
               interactive
-              enableTilt={false}
+              enableTilt
               intro={false}
               textAutoHide={false}
               gap={10}

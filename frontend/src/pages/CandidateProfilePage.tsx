@@ -86,16 +86,16 @@ export function CandidateProfilePage() {
           {sentTo && <p role="status" className="mt-4 text-sm">Check {sentTo} for your private link. It expires in 30 minutes.</p>}
         </MagicBentoPanel>
       </section> : !data ? !error && <p role="status" className="mt-5">Loading your interviews…</p> : <>
-        <section className="r1-card mt-6 flex flex-wrap items-center justify-between gap-4 p-5">
+        <MagicBentoPanel as="section" className="mt-6" bodyClassName="flex flex-wrap items-center justify-between gap-4 p-5">
           <div className="flex min-w-0 items-center gap-3"><UserRound aria-hidden="true" className="shrink-0 text-[var(--accent)]" />
             <div className="min-w-0"><h2 className="text-xl font-semibold">{data.profile.name || 'Candidate'}</h2>
             <p className="break-all text-sm text-[var(--muted)]">{data.profile.email}</p>{data.profile.phone && <p className="text-sm">{data.profile.phone}</p>}</div></div>
           <dl className="flex gap-6"><div><dt className="text-sm text-[var(--muted)]">Interviews taken</dt><dd className="text-2xl">{data.interviews.filter(finished).length}</dd></div>
             <div><dt className="text-sm text-[var(--muted)]">Final reports</dt><dd className="text-2xl">{data.interviews.filter(i => i.published_at).length}</dd></div></dl>
-        </section>
+        </MagicBentoPanel>
         <h2 className="mb-3 mt-9 font-display text-2xl">Interview history</h2>
-        {!data.interviews.length && <div className="r1-card p-5">No interviews are linked to this email yet. Check the email address on your invitation.</div>}
-        <div className="grid gap-3">{data.interviews.map(i => <article key={i.id} className="r1-card p-5">
+        {!data.interviews.length && <MagicBentoPanel bodyClassName="p-5">No interviews are linked to this email yet. Check the email address on your invitation.</MagicBentoPanel>}
+        <div className="grid gap-3">{data.interviews.map(i => <MagicBentoPanel as="article" key={i.id} bodyClassName="p-5">
           <div className="flex flex-wrap items-start justify-between gap-2"><div>
             <span className="flex items-center gap-1.5 text-sm text-[var(--muted)]"><BriefcaseBusiness size={15} aria-hidden="true" />{i.company}</span>
             <h3 className="mt-1 text-lg font-semibold">{i.title}</h3>
@@ -108,7 +108,7 @@ export function CandidateProfilePage() {
             <p className="mt-1 whitespace-pre-wrap break-words">{i.feedback}</p>
             {i.ai_score != null && <p className="mt-3 text-sm">AI interview score <strong>{i.ai_score}/100</strong></p>}
           </details>}
-        </article>)}</div>
+        </MagicBentoPanel>)}</div>
       </>}
     </main>
   </div>;

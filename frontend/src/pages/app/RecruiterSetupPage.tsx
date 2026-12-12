@@ -128,11 +128,11 @@ export function RecruiterSetupPage({ onDismiss }: { onDismiss: () => void }) {
               <legend className="sr-only">Workspace plan</legend>
               {[{ id: 'current', label: 'Keep my current plan', description: currentLabel }, ...plans.map(p => ({
                 id: p.id, label: p.label, description: `${priceInRupees(p.priceUsd, options.usdToInrRate)} for ${p.months} ${p.months === 1 ? 'month' : 'months'} · ${p.includedInterviews} interviews`,
-              }))].map(p => <label key={p.id} className="flex cursor-pointer items-center gap-3 rounded-xl border p-4"
-                style={{ borderColor: planId === p.id ? 'var(--accent)' : 'var(--border)' }}>
+              }))].map(p => <MagicBentoPanel key={p.id} className="border"
+                style={{ borderColor: planId === p.id ? 'var(--accent)' : 'var(--border)' }}><label className="flex cursor-pointer items-center gap-3 p-4">
                 <input type="radio" name="plan" value={p.id} checked={planId === p.id} onChange={() => setPlanId(p.id)} />
                 <span><strong className="block text-base">{p.label}</strong><span className="text-sm text-[var(--muted)]">{p.description}</span></span>
-              </label>)}
+              </label></MagicBentoPanel>)}
             </fieldset>}
             <div className="mt-6 flex flex-wrap justify-end gap-3">
               {step === 2 && <button type="button" className="r1-btn-secondary" disabled={busy} onClick={() => { setError(''); setStep(1); }}>Back</button>}

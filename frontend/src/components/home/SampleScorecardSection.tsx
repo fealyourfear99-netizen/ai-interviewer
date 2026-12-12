@@ -10,7 +10,7 @@ const SCORECARD_METRICS = [
 export function SampleScorecardSection() {
   return (
     <article id="sample-scorecard" aria-labelledby="scorecard-heading" className="min-w-0">
-      <MagicBentoPanel className="r1-dusk-scorecard" tone="dark" radius={18} enableSpotlight={false} enableBorderGlow={false}>
+      <MagicBentoPanel className="r1-dusk-scorecard" tone="dark" radius={18}>
         <h2 id="scorecard-heading" className="border-b border-[var(--border)] px-5 py-3 text-sm font-semibold text-[var(--code-text)]">
           Sample interview scorecard
         </h2>

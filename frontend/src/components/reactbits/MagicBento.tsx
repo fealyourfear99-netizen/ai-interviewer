@@ -646,7 +646,7 @@ export function MagicBento({
   spotlightRadius = 300,
   enableStars = false,
   particleCount = 24,
-  enableTilt = false,
+  enableTilt = true,
   enableMagnetism = false,
   clickEffect = true,
   intro = true,
@@ -1393,6 +1393,7 @@ function useBentoPanelTracker(
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) return;
 
+    const hover = window.matchMedia('(hover: hover) and (pointer: fine)');
     const pointer = { x: -1e5, y: -1e5, inside: false };
     const light = { x: -1e5, y: -1e5, ready: false };
     const panelStates = new WeakMap<HTMLElement, { hot: number; near: number; written: Record<string, string> }>();
@@ -1484,6 +1485,11 @@ function useBentoPanelTracker(
         if (Math.abs(nearTarget - st.near) < 0.002) st.near = nearTarget;
         else busy = true;
 
+        // Use shallow angles on panels so long forms and tables remain easy to operate.
+        const tilt = inside && hover.matches && !el.contains(document.activeElement);
+        const angle = tilt ? Math.min(TILT, 260 / Math.max(rect.width, rect.height, 1) * TILT) : 0;
+        setVar(el, st, '--mb-rx', ((0.5 - py / Math.max(1, rect.height)) * angle).toFixed(3) + 'deg');
+        setVar(el, st, '--mb-ry', ((px / Math.max(1, rect.width) - 0.5) * angle).toFixed(3) + 'deg');
         setVar(el, st, '--mb-x', `${lx.toFixed(1)}px`);
         setVar(el, st, '--mb-y', `${ly.toFixed(1)}px`);
         setVar(el, st, '--mb-hot', st.hot.toFixed(3));

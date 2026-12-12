@@ -1088,7 +1088,7 @@ export function AdminPage() {
         </header>
 
         <main className="r1-container flex flex-1 items-center justify-center py-12">
-          <div className="r1-entry-sheet w-full max-w-md rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-7 sm:p-8">
+          <MagicBentoPanel className="r1-entry-sheet w-full max-w-md" bodyClassName="p-7 sm:p-8">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--accent)]">
                 Platform administration
@@ -1501,7 +1501,7 @@ export function AdminPage() {
                 </button>
               </form>
             )}
-          </div>
+          </MagicBentoPanel>
         </main>
       </div>
     );
@@ -1606,7 +1606,7 @@ export function AdminPage() {
       </header>
 
       <main className="r1-container flex-1 py-8">
-        <details className="r1-card mb-5 p-4">
+        <MagicBentoPanel className="mb-5" bodyClassName="p-4"><details>
           <summary className="cursor-pointer font-semibold">Invite a platform admin</summary>
           <form className="mt-4 grid gap-3" onSubmit={async event => {
             event.preventDefault(); setCreatingInvite(true); setSentTo(''); setInviteMessage('');
@@ -1622,7 +1622,7 @@ export function AdminPage() {
             {sentTo && <p role="status">Invitation sent to {sentTo}. The code expires in 48 hours.</p>}
             {inviteMessage && <p role="alert">{inviteMessage}</p>}
           </form>
-        </details>
+        </details></MagicBentoPanel>
         <h1 className="r1-operations-title">{TABS.find((item) => item.id === tab)?.label}</h1>
         <MagicBentoGroup>
         {notice && (

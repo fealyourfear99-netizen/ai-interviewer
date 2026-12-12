@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Briefcase, Clock, Globe, X } from 'lucide-react';
 import { PageShell } from '@/components/layout/PageShell';
-import MagicBento from '@/components/reactbits/MagicBento';
+import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 
@@ -225,7 +225,7 @@ export function CareersPage() {
                   rowHeight={240}
                   autoHeight
                   interactive
-                  enableTilt={false}
+                  enableTilt
                   intro={false}
                   textAutoHide={false}
                   gap={18}
@@ -290,7 +290,7 @@ export function CareersPage() {
                   aria-label="Apply for a role"
                   className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
                 >
-                  <div className="w-full max-w-[520px] rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
+                  <MagicBentoPanel className="w-full max-w-[520px]" radius={14} bodyClassName="p-6">
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <p className="font-mono text-[11px] uppercase text-[var(--accent)]">
@@ -379,7 +379,7 @@ export function CareersPage() {
                         </button>
                       </div>
                     </form>
-                  </div>
+                  </MagicBentoPanel>
                 </ModalDialog>
               )}
             </div>

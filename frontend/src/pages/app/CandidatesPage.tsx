@@ -268,7 +268,7 @@ export function CandidatesPage() {
           rowHeight={224}
           autoHeight
           interactive
-          enableTilt={false}
+          enableTilt
           intro={false}
           textAutoHide={false}
           gap={14}
