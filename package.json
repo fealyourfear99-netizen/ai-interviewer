@@ -26,6 +26,7 @@
     "test:ai-qa:live": "node scripts/ai-qa-live.mjs",
     "db:validate-migrations": "node scripts/validate-migrations.mjs",
     "test:db-safety": "node --test tests/test_database_safety.mjs",
+    "smoke:check": "node scripts/smoke-check.mjs",
     "source:tree": "node scripts/source-tree.mjs"
   },
   "engines": {
