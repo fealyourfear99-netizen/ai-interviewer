@@ -20,6 +20,8 @@
     "format:check": "prettier --check \"{frontend/src,backend/src,mcp,api,tests,scripts}/**/*.{js,jsx,mjs,cjs,ts,tsx,css,html,json,md}\" \"frontend/public/{css,js}/**/*.{css,js}\" \"docs/**/*.md\" \"*.{json,ts,html,yaml}\" .prettierrc.json README.md .github/workflows/ci.yml .github/workflows/security.yml .github/dependabot.yml",
     "security:audit": "npm audit --audit-level=high",
     "security:env-guard": "node scripts/security-check.mjs",
+    "test:e2e": "playwright test",
+    "test:e2e:chromium": "playwright test --project=chromium-desktop --project=chromium-tablet --project=chromium-mobile",
     "source:tree": "node scripts/source-tree.mjs"
   },
   "engines": {
@@ -72,6 +74,7 @@
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/ibm-plex-sans": "^5.3.0",
     "@fontsource/instrument-serif": "^5.3.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/cli": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",
     "@types/matter-js": "0.20.2",

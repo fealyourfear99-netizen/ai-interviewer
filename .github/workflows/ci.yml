@@ -184,3 +184,52 @@ jobs:
           done
 
           node tests/test_fullstack_features.js
+
+  e2e-tests:
+    name: Playwright E2E (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    needs: [static-checks, unit-tests, build]
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend assets for E2E server
+        run: npm run build
+
+      - name: Install Playwright browser (${{ matrix.browser }})
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Run Playwright E2E tests
+        env:
+          CI: 'true'
+          E2E_PORT: '3010'
+        run: |
+          if [ "${{ matrix.browser }}" = "chromium" ]; then
+            npx playwright test --project=chromium-desktop --project=chromium-tablet --project=chromium-mobile
+          else
+            npx playwright test --project=${{ matrix.browser }}-desktop
+          fi
+
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

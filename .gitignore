@@ -21,3 +21,5 @@ dist/
 *.p12
 *.pfx
 *.dump
+test-results/
+playwright-report/
