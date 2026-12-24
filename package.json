@@ -24,6 +24,8 @@
     "test:e2e:chromium": "playwright test --project=chromium-desktop --project=chromium-tablet --project=chromium-mobile",
     "test:ai-qa": "node --test tests/test_ai_qa.mjs",
     "test:ai-qa:live": "node scripts/ai-qa-live.mjs",
+    "db:validate-migrations": "node scripts/validate-migrations.mjs",
+    "test:db-safety": "node --test tests/test_database_safety.mjs",
     "source:tree": "node scripts/source-tree.mjs"
   },
   "engines": {
