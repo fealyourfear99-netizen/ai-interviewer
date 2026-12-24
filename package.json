@@ -22,6 +22,8 @@
     "security:env-guard": "node scripts/security-check.mjs",
     "test:e2e": "playwright test",
     "test:e2e:chromium": "playwright test --project=chromium-desktop --project=chromium-tablet --project=chromium-mobile",
+    "test:ai-qa": "node --test tests/test_ai_qa.mjs",
+    "test:ai-qa:live": "node scripts/ai-qa-live.mjs",
     "source:tree": "node scripts/source-tree.mjs"
   },
   "engines": {
