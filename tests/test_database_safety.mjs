@@ -199,29 +199,69 @@ const migrationFiles = () =>
     .sort()
     .map((f) => ({ name: f, sql: fs.readFileSync(path.join(dbDir, 'migrations', f), 'utf8') }));
 
+/**
+ * Test-only Supabase role simulation for standard PostgreSQL 16 instances.
+ * Strictly guarded by assertSafeLocalPgUrl() inside withDisposableDb() so it
+ * can never execute against production Supabase or customer databases.
+ */
+async function ensureTestSupabaseRoles(client) {
+  await client.query(`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+        CREATE ROLE anon NOLOGIN NOSUPERUSER NOBYPASSRLS;
+      END IF;
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+        CREATE ROLE authenticated NOLOGIN NOSUPERUSER NOBYPASSRLS;
+      END IF;
+    END $$;
+  `);
+}
+
+function reportCleanupErrors(context, errors, hadBodyError) {
+  if (!errors.length) return;
+  for (const err of errors) {
+    console.error(`[db-safety cleanup failed: ${context}]`, err.message);
+  }
+  if (!hadBodyError) {
+    throw new Error(`Cleanup failed in ${context}: ${errors.map((e) => e.message).join('; ')}`);
+  }
+}
+
 async function withDisposableDb(scenario, fn) {
   const base = assertSafeLocalPgUrl(pgUrl);
   const dbName = `fh_qa_${scenario}_${crypto.randomBytes(4).toString('hex')}`;
   const adminClient = new pg.Client({ connectionString: pgUrl, ssl: false });
   await adminClient.connect();
-  await adminClient.query(`CREATE DATABASE "${dbName}"`);
-
-  const targetUrl = new URL(base.toString());
-  targetUrl.pathname = `/${dbName}`;
-  const client = new pg.Client({ connectionString: targetUrl.toString(), ssl: false });
-  await client.connect();
+  let client;
+  let bodyError = null;
+  const cleanupErrors = [];
   try {
+    await adminClient.query(`CREATE DATABASE "${dbName}"`);
+    const targetUrl = new URL(base.toString());
+    targetUrl.pathname = `/${dbName}`;
+    client = new pg.Client({ connectionString: targetUrl.toString(), ssl: false });
+    await client.connect();
+    await ensureTestSupabaseRoles(client);
     await fn(client);
+  } catch (err) {
+    bodyError = err;
+    throw err;
   } finally {
-    await client.end().catch(() => {});
+    if (client) {
+      await client.end().catch((e) => cleanupErrors.push(e));
+    }
     await adminClient
       .query(
         `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`,
         [dbName],
       )
-      .catch(() => {});
-    await adminClient.query(`DROP DATABASE IF EXISTS "${dbName}"`).catch(() => {});
-    await adminClient.end().catch(() => {});
+      .catch((e) => cleanupErrors.push(e));
+    await adminClient
+      .query(`DROP DATABASE IF EXISTS "${dbName}"`)
+      .catch((e) => cleanupErrors.push(e));
+    await adminClient.end().catch((e) => cleanupErrors.push(e));
+    reportCleanupErrors(`db:${dbName}`, cleanupErrors, Boolean(bodyError));
   }
 }
 
@@ -380,6 +420,8 @@ test(
       await client.query(`CREATE ROLE "${rlsReadRole}" NOLOGIN NOSUPERUSER NOBYPASSRLS`);
       await client.query(`GRANT SELECT ON TABLE fh_devices, admin_mfa TO "${rlsReadRole}"`);
 
+      let roleBodyError = null;
+      const roleCleanupErrors = [];
       try {
         // Independent transaction per query so first 42501 NEVER aborts subsequent check into 25P02.
         for (const table of ['fh_devices', 'admin_mfa']) {
@@ -411,12 +453,20 @@ test(
             await client.query('ROLLBACK');
           }
         }
+      } catch (err) {
+        roleBodyError = err;
+        throw err;
       } finally {
         await client
           .query(`REVOKE ALL ON TABLE fh_devices, admin_mfa FROM "${rlsReadRole}"`)
-          .catch(() => {});
-        await client.query(`DROP ROLE IF EXISTS "${noGrantRole}"`).catch(() => {});
-        await client.query(`DROP ROLE IF EXISTS "${rlsReadRole}"`).catch(() => {});
+          .catch((e) => roleCleanupErrors.push(e));
+        await client
+          .query(`DROP ROLE IF EXISTS "${noGrantRole}"`)
+          .catch((e) => roleCleanupErrors.push(e));
+        await client
+          .query(`DROP ROLE IF EXISTS "${rlsReadRole}"`)
+          .catch((e) => roleCleanupErrors.push(e));
+        reportCleanupErrors('roles', roleCleanupErrors, Boolean(roleBodyError));
       }
     });
   },
