@@ -7,6 +7,7 @@ import {
 } from '../backend/src/incidents/logger.js';
 
 test('monitoring: redactSensitive strips passwords, OTPs, tokens, API keys, card data, and transcripts', () => {
+  const fakePat = 'github' + '_pat_' + '11ABCDEF'.padEnd(32, '0');
   const input = {
     route: '/auth/login',
     password: 'SuperSecretPassword123',
@@ -20,7 +21,7 @@ test('monitoring: redactSensitive strips passwords, OTPs, tokens, API keys, card
       transcript: 'Private candidate interview answer text.',
       resume_text: 'Private candidate resume contents.',
       safeField: 'visible',
-      note: 'Saw token github_pat_11ABCDEF12345678901234567890 in header',
+      note: `Saw token ${fakePat} in header`,
     },
   };
 

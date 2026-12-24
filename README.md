@@ -207,3 +207,62 @@ Access locally:
 
 - **Recruiter Dashboard**: [http://localhost:3001](http://localhost:3001)
 - **Health Check**: [http://localhost:3001/health](http://localhost:3001/health)
+
+---
+
+## 🛠️ CI/CD & Operations Guide
+
+### Run Checks Locally
+
+```bash
+npm run format:check          # Prettier check across code, docs & workflows
+npm run typecheck             # TypeScript verification
+npm run security:env-guard    # Secret pattern & tracked .env guard
+npm run security:audit        # npm audit (--audit-level=high)
+npm run db:validate-migrations # Block unapproved destructive SQL DDL
+npm run test:db-safety        # Isolated SQLite + Postgres 16 (when TEST_POSTGRES_URL set)
+npm run test:ai-qa            # Deterministic AI interview, voice & scoring QA (free)
+npm run test:monitoring       # Redaction, structured logs & alert dedup tests
+npm test                      # Core unit, turn-order & security test suites
+npm run test:e2e:chromium     # Playwright E2E across desktop, tablet & mobile
+```
+
+### Branch & Pull Request Workflow
+
+1. Create a branch off `main`: `git checkout -b feat/short-description`
+2. Make changes, run the relevant local checks above, and format with `npm run format`.
+3. Commit and push your branch, then open a Pull Request targeting `main`.
+4. All required CI checks in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and [`.github/workflows/security.yml`](.github/workflows/security.yml) must pass, and the Vercel Preview URL should be checked with `npm run smoke:check -- https://<preview-url>`.
+
+### Understanding Failed Checks
+
+- **Format / Typecheck / Syntax:** Run `npm run format` and `npm run typecheck` locally.
+- **Security Guard / Audit:** Remove any hardcoded credential patterns or upgrade the flagged dependency cleanly (never use `npm audit fix --force` blindly).
+- **DB Safety / Migrations:** Never commit unapproved `DROP TABLE`/`DROP COLUMN`/`TRUNCATE`/`DELETE FROM`; use idempotent additive migrations.
+- **Playwright E2E:** Download the `playwright-report-*` artifact from the failed GitHub Actions job to inspect screenshots, traces, and videos.
+
+### Deploy & Roll Back
+
+- **Deploy:** Merge an approved PR into `main`; Vercel Git integration performs the single authoritative production deploy to `https://www.flexhire.live`. See [`docs/deployment-pipeline.md`](docs/deployment-pipeline.md).
+- **Roll back:** In **Vercel Dashboard → Deployments**, open the previous **Ready** production deployment → **Promote to Production** (zero-downtime Instant Rollback), then verify `npm run smoke:check -- https://www.flexhire.live`.
+
+### Manage Secrets
+
+- Store secrets only in **Vercel Environment Variables** (isolated between Preview and Production) and **GitHub Actions Secrets** (`ai-qa-live`, `production` environments).
+- Never commit `.env`, API keys, Vercel tokens, or `VERCEL_DEPLOY_HOOK`.
+
+### Monitor Production
+
+```bash
+curl -i https://www.flexhire.live/health
+npm run smoke:check -- https://www.flexhire.live
+```
+
+Scheduled read-only smoke & latency checks run every 6 hours via [`.github/workflows/monitoring.yml`](.github/workflows/monitoring.yml). See [`docs/monitoring-and-incidents.md`](docs/monitoring-and-incidents.md) for the incident response procedure.
+
+### Add New Tests
+
+- **Unit / AI / DB / Monitoring:** Add `tests/test_<name>.mjs` using `node:test` + `node:assert/strict`, keep tests isolated with in-memory SQLite and mocked providers, and wire it into `unit-tests` in `.github/workflows/ci.yml`.
+- **Browser E2E:** Add `e2e/<journey>.spec.ts` using isolated test identities from `e2e/start-server.mjs`.
+
+Full independent audit: [`docs/ci-cd-final-report.md`](docs/ci-cd-final-report.md).
