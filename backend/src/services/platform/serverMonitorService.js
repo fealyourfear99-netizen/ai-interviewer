@@ -4,31 +4,58 @@
  * for instant inspection in the Super Admin Operations panel.
  */
 
+import { AlertDeduplicator, logEvent, redactSensitive } from '../../incidents/logger.js';
+
 const MAX_EVENTS = 150;
 const serverEvents = [];
+// Per-instance deduplication (note: on serverless Vercel each warm instance maintains its own window).
+const eventDeduplicator = new AlertDeduplicator({
+  windowMs: Number(process.env.ALERT_DEDUP_WINDOW_MS || 5 * 60 * 1000),
+});
 
 /**
  * Record a runtime diagnostic event or error.
- * @param {{ level?: 'info'|'warn'|'error', source: string, message: string, details?: any }} entry
+ * @param {{ level?: 'info'|'warn'|'error', source: string, message: string, details?: any, requestId?: string }} entry
  */
 export function recordServerEvent({
   level = 'error',
   source = 'server',
   message = '',
   details = null,
+  requestId = null,
 }) {
+  const safeMessage = String(redactSensitive(String(message || ''))).slice(0, 600);
+  const safeDetails = details ? redactSensitive(details) : null;
   serverEvents.unshift({
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     timestamp: new Date().toISOString(),
     level,
     source,
-    message: String(message || '').slice(0, 600),
-    details: details
-      ? String(typeof details === 'string' ? details : JSON.stringify(details)).slice(0, 600)
+    message: safeMessage,
+    details: safeDetails
+      ? String(typeof safeDetails === 'string' ? safeDetails : JSON.stringify(safeDetails)).slice(
+          0,
+          600,
+        )
       : null,
   });
   if (serverEvents.length > MAX_EVENTS) {
     serverEvents.length = MAX_EVENTS;
+  }
+
+  const fingerprint = `${level}:${source}:${safeMessage.slice(0, 120)}`;
+  const { shouldAlert, suppressedCount } = eventDeduplicator.record(fingerprint);
+  if (shouldAlert) {
+    logEvent({
+      level,
+      event: `server.${source}`,
+      requestId,
+      meta: {
+        message: safeMessage,
+        ...(suppressedCount > 0 ? { suppressedSinceLastLog: suppressedCount } : {}),
+        ...(safeDetails ? { details: safeDetails } : {}),
+      },
+    });
   }
 }
 

@@ -156,6 +156,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Build frontend assets for HTTP integration server
+        run: npm run build
+
       - name: Run admin system suite (isolated in-memory SQLite)
         env:
           TEST_SQLITE_IN_MEMORY: '1'
@@ -221,7 +224,7 @@ jobs:
           E2E_PORT: '3010'
         run: |
           if [ "${{ matrix.browser }}" = "chromium" ]; then
-            npx playwright test --project=chromium-desktop --project=chromium-tablet --project=chromium-mobile
+            npx playwright test --project=api-lifecycle --project=chromium-desktop --project=chromium-tablet --project=chromium-mobile
           else
             npx playwright test --project=${{ matrix.browser }}-desktop
           fi
@@ -257,6 +260,7 @@ jobs:
     env:
       DATABASE_URL: ''
       SUPABASE_URL: ''
+      REQUIRE_POSTGRES: '1'
       TEST_POSTGRES_URL: postgresql://postgres:ci_test_only@127.0.0.1:5432/flexhire_ci_test
     steps:
       - name: Checkout repository

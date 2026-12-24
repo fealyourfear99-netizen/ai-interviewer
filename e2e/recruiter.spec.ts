@@ -66,6 +66,7 @@ test.describe('Recruiter & Billing Journeys', () => {
       headers: { Authorization: `Bearer ${state.recruiterToken}` },
     });
     expect(csvRes.status()).toBe(200);
+    expect(csvRes.headers()['content-type'] || '').toContain('text/csv');
     expect(await csvRes.text()).toContain('Maya Finalist');
 
     // Verify Billing balance reflects free trial credits (at least 10 before/after sandbox order).

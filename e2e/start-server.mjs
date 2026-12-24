@@ -36,6 +36,8 @@ const ownerId = 'usr_e2e_owner';
 const ownerEmail = process.env.ADMIN_EMAIL;
 const staffAdminId = 'usr_e2e_admin';
 const staffAdminEmail = 'admin@e2e.test';
+const revocableAdminId = 'usr_e2e_revocable';
+const revocableAdminEmail = 'revocable@e2e.test';
 const jobId = 'job_e2e_six_q';
 const candidateId = 'cand_e2e_sam';
 const candidateEmail = 'sam@e2e.test';
@@ -75,6 +77,16 @@ db.prepare(
    VALUES (?, ?, 'E2E Staff Admin', 'Administrator', ?, ?, 'superadmin', 'ADM-E2E-0002', 1, 'approved')`,
 ).run(staffAdminId, adminOrgId, staffAdminEmail, hashPassword('StaffPass123!'));
 
+db.prepare(
+  `INSERT INTO users (id, org_id, full_name, job_title, email, password_hash, role, admin_uid, is_verified, approval_status)
+   VALUES (?, ?, 'E2E Revocable Admin', 'Developer', ?, ?, 'superadmin', 'ADM-E2E-0003', 1, 'approved')`,
+).run(revocableAdminId, adminOrgId, revocableAdminEmail, hashPassword('RevokePass123!'));
+
+db.prepare(
+  `INSERT INTO platform_activities (id, action, actor_type, actor_id, actor_email, entity_type, details)
+   VALUES ('act_e2e_seed', 'ADMIN_LOGIN_VERIFIED', 'admin', ?, ?, 'admin_security', '{"note":"E2E seed"}')`,
+).run(ownerId, ownerEmail);
+
 db.exec(`CREATE TABLE IF NOT EXISTS admin_access (
   id TEXT PRIMARY KEY, email TEXT NOT NULL, admin_id TEXT NOT NULL,
   permission TEXT, code_hash TEXT, attempts INTEGER NOT NULL DEFAULT 0,
@@ -94,6 +106,19 @@ db.prepare(
   `INSERT INTO admin_access (id, email, admin_id, permission, attempts, expires, session_id)
    VALUES (?, ?, ?, 'administrator', 0, ?, ?)`,
 ).run(staffChallenge, staffAdminEmail, staffAdminId, Date.now() + 3_600_000, staffSession);
+
+const revocableChallenge = crypto.randomUUID();
+const revocableSession = crypto.randomUUID();
+db.prepare(
+  `INSERT INTO admin_access (id, email, admin_id, permission, attempts, expires, session_id)
+   VALUES (?, ?, ?, 'developer', 0, ?, ?)`,
+).run(
+  revocableChallenge,
+  revocableAdminEmail,
+  revocableAdminId,
+  Date.now() + 3_600_000,
+  revocableSession,
+);
 
 db.prepare(
   `INSERT INTO jobs (id, org_id, title, jd_text, skills, level, max_minutes, max_questions, interview_type, question_mode, category, resume_required)
@@ -180,6 +205,55 @@ const state = {
     challenge: staffChallenge,
     session: staffSession,
   }),
+  revocableAdminId,
+  revocableAdminToken: signToken({
+    id: revocableAdminId,
+    org_id: adminOrgId,
+    email: revocableAdminEmail,
+    full_name: 'E2E Revocable Admin',
+    admin_uid: 'ADM-E2E-0003',
+    role: 'superadmin',
+    type: 'admin_session',
+    mfa: true,
+    challenge: revocableChallenge,
+    session: revocableSession,
+  }),
+  // Dedicated isolated recruiter org for stateful billing order tests (no cross-test interference).
+  billingRecruiterToken: (() => {
+    const bOrg = 'org_e2e_billing';
+    const bUsr = 'usr_e2e_billing';
+    db.prepare(
+      `INSERT INTO organizations (id, name, industry, country, plan, included_interviews)
+       VALUES (?, 'Billing Test Org', 'Software', 'India', 'free_trial', 10)`,
+    ).run(bOrg);
+    db.prepare(
+      `INSERT INTO users (id, org_id, full_name, job_title, email, password_hash, role, org_role, is_verified, approval_status)
+       VALUES (?, ?, 'Billing Tester', 'Finance', 'billing@e2e.test', ?, 'recruiter', 'owner', 1, 'approved')`,
+    ).run(bUsr, bOrg, hashPassword('BillPass123!'));
+    db.prepare(
+      `INSERT INTO flexhire_age (subject, state, scope, updated)
+       VALUES (?, 'adult', 'workspace', ?)`,
+    ).run(subject('workspace', bUsr), Date.now());
+    return signToken({ id: bUsr, org_id: bOrg, email: 'billing@e2e.test', role: 'owner' });
+  })(),
+  // Dedicated isolated recruiter org for sign-out revocation tests.
+  signoutRecruiterToken: (() => {
+    const sOrg = 'org_e2e_signout';
+    const sUsr = 'usr_e2e_signout';
+    db.prepare(
+      `INSERT INTO organizations (id, name, industry, country, plan, included_interviews)
+       VALUES (?, 'Signout Test Org', 'Software', 'India', 'free_trial', 10)`,
+    ).run(sOrg);
+    db.prepare(
+      `INSERT INTO users (id, org_id, full_name, job_title, email, password_hash, role, org_role, is_verified, approval_status)
+       VALUES (?, ?, 'Signout Tester', 'Recruiter', 'signout@e2e.test', ?, 'recruiter', 'owner', 1, 'approved')`,
+    ).run(sUsr, sOrg, hashPassword('SignoutPass123!'));
+    db.prepare(
+      `INSERT INTO flexhire_age (subject, state, scope, updated)
+       VALUES (?, 'adult', 'workspace', ?)`,
+    ).run(subject('workspace', sUsr), Date.now());
+    return signToken({ id: sUsr, org_id: sOrg, email: 'signout@e2e.test', role: 'owner' });
+  })(),
   jobId,
   interviewId,
   interviewToken,

@@ -11,6 +11,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { db } from '../db/database.js';
 import { getProviderForOrg, trackUsage } from '../interview/engine.js';
+import { recordServerEvent } from '../services/platform/serverMonitorService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -120,7 +121,12 @@ export async function generateReport(interviewId, transcript) {
       throw new Error('Invalid skill ratings');
     }
   } catch (err) {
-    console.warn('[ReportGenerator] AI evaluation unavailable:', err.message);
+    recordServerEvent({
+      level: 'warn',
+      source: 'ai.report_generator',
+      message: 'AI evaluation unavailable: ' + err.message,
+      details: { interviewId },
+    });
     parsedReport = {
       overall_summary: 'Needs manual review. The automated evaluation could not be generated.',
       evaluation_status: 'needs_review',

@@ -5,6 +5,11 @@ import {
   formatLogEntry,
   AlertDeduplicator,
 } from '../backend/src/incidents/logger.js';
+import {
+  recordServerEvent,
+  getServerEvents,
+  clearServerEvents,
+} from '../backend/src/services/platform/serverMonitorService.js';
 
 test('monitoring: redactSensitive strips passwords, OTPs, tokens, API keys, card data, and transcripts', () => {
   const fakePat = 'github' + '_pat_' + '11ABCDEF'.padEnd(32, '0');
@@ -87,4 +92,33 @@ test('monitoring: AlertDeduplicator suppresses duplicate alerts inside window an
     shouldAlert: true,
     suppressedCount: 2,
   });
+});
+
+test('monitoring: recordServerEvent invokes structured redacted logging and deduplicates runtime errors', (t) => {
+  clearServerEvents();
+  const captured = [];
+  t.mock.method(console, 'error', (line) => captured.push(line));
+
+  recordServerEvent({
+    level: 'error',
+    source: 'runtime.qa',
+    message: 'Simulated webhook outage',
+    requestId: 'req-runtime-99',
+    details: { authorization: 'Bearer secret-token', transcript: 'Private answer' },
+  });
+  // Second identical failure inside dedup window must be suppressed from log spam.
+  recordServerEvent({
+    level: 'error',
+    source: 'runtime.qa',
+    message: 'Simulated webhook outage',
+    requestId: 'req-runtime-100',
+  });
+
+  assert.equal(captured.length, 1, 'Duplicate runtime failure must be deduplicated');
+  const log = JSON.parse(captured[0]);
+  assert.equal(log.event, 'server.runtime.qa');
+  assert.equal(log.requestId, 'req-runtime-99');
+  assert.equal(log.meta.details.authorization, '[REDACTED]');
+  assert.equal(log.meta.details.transcript, '[REDACTED]');
+  assert.equal(getServerEvents(5).length, 2, 'Ring buffer still records both occurrences');
 });

@@ -173,11 +173,18 @@ test('sqlite: tenant isolation prevents cross-org erasure and DPDP erasure scope
 // ---------------------------------------------------------------------------
 
 const pgUrl = process.env.TEST_POSTGRES_URL || '';
+const requirePg = process.env.REQUIRE_POSTGRES === '1';
 
 test(
-  'postgres: fresh schema, idempotent migrations, FKs, rollback, RLS, and tenant isolation',
-  { skip: !pgUrl ? 'TEST_POSTGRES_URL not set (runs in CI postgres:16 service container)' : false },
+  'postgres: fresh schema, upgrade from legacy schema, idempotent migrations, FKs, rollback, RLS, and restricted-role tenant isolation',
+  {
+    skip:
+      !pgUrl && !requirePg
+        ? 'TEST_POSTGRES_URL not set (runs strictly in CI postgres:16 service container)'
+        : false,
+  },
   async () => {
+    assert.ok(pgUrl, 'REQUIRE_POSTGRES=1 is set but TEST_POSTGRES_URL is missing');
     const parsed = new URL(pgUrl);
     const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
     assert.ok(
@@ -188,13 +195,19 @@ test(
     const client = new pg.Client({ connectionString: pgUrl, ssl: false });
     await client.connect();
     try {
+      const legacySchemaPath = path.resolve(__dirname, '../scripts/schema.postgres.sql');
+      if (fs.existsSync(legacySchemaPath)) {
+        // Test upgrade path from earlier legacy schema before applying authoritative schema.
+        await client.query(fs.readFileSync(legacySchemaPath, 'utf8'));
+      }
+
       const schemaSql = fs.readFileSync(path.join(dbDir, 'schema.postgres.sql'), 'utf8');
       const migrationFiles = fs
         .readdirSync(path.join(dbDir, 'migrations'))
         .filter((f) => f.endsWith('.sql'))
         .sort();
 
-      // Fresh apply
+      // Apply authoritative schema + all migrations
       await client.query(schemaSql);
       for (const file of migrationFiles) {
         await client.query(fs.readFileSync(path.join(dbDir, 'migrations', file), 'utf8'));
@@ -222,8 +235,9 @@ test(
       const rbCheck = await client.query(`SELECT id FROM organizations WHERE id = 'org_pg_rb'`);
       assert.equal(rbCheck.rowCount, 0);
 
-      // Verify uniqueness + FK cascade
+      // Verify uniqueness + two synthetic orgs for tenant isolation
       await client.query(`INSERT INTO organizations (id, name) VALUES ('org_pg_1', 'PG Org 1')`);
+      await client.query(`INSERT INTO organizations (id, name) VALUES ('org_pg_2', 'PG Org 2')`);
       await client.query(
         `INSERT INTO users (id, org_id, email, password_hash) VALUES ('u_pg_1', 'org_pg_1', 'pg1@test.local', 'h')`,
       );
@@ -233,6 +247,11 @@ test(
             `INSERT INTO users (id, org_id, email, password_hash) VALUES ('u_pg_2', 'org_pg_1', 'pg1@test.local', 'h')`,
           ),
         (err) => err.code === '23505',
+      );
+
+      await client.query(
+        `INSERT INTO fh_devices (id, principal, proof, credential, device, created, expires, persistent)
+         VALUES ('dev_pg_1', 'workspace:u_pg_1', 'proof1', 'cred1', 'test', 1, 9999999999999, 0)`,
       );
 
       // Verify RLS is enabled on sensitive admin, session, privacy, and support tables
@@ -250,6 +269,27 @@ test(
       for (const row of rlsRows.rows) {
         assert.equal(row.rowsecurity, true, `RLS must be enabled on ${row.tablename}`);
       }
+
+      // Verify restricted non-superuser role cannot read RLS-protected device/session tables.
+      await client.query(`
+        DO $$
+        BEGIN
+          IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ci_restricted_role') THEN
+            CREATE ROLE ci_restricted_role NOLOGIN NOSUPERUSER NOBYPASSRLS;
+          END IF;
+        END $$;
+      `);
+      await client.query('BEGIN');
+      await client.query('SET LOCAL ROLE ci_restricted_role');
+      await assert.rejects(
+        () => client.query('SELECT * FROM fh_devices'),
+        (err) => err.code === '42501',
+      );
+      await assert.rejects(
+        () => client.query('SELECT * FROM admin_mfa'),
+        (err) => err.code === '42501',
+      );
+      await client.query('ROLLBACK');
     } finally {
       await client.end();
     }

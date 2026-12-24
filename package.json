@@ -21,7 +21,7 @@
     "security:audit": "npm audit --audit-level=high",
     "security:env-guard": "node scripts/security-check.mjs",
     "test:e2e": "playwright test",
-    "test:e2e:chromium": "playwright test --project=chromium-desktop --project=chromium-tablet --project=chromium-mobile",
+    "test:e2e:chromium": "playwright test --project=api-lifecycle --project=chromium-desktop --project=chromium-tablet --project=chromium-mobile",
     "test:ai-qa": "node --test tests/test_ai_qa.mjs",
     "test:ai-qa:live": "node scripts/ai-qa-live.mjs",
     "db:validate-migrations": "node scripts/validate-migrations.mjs",

@@ -54,8 +54,30 @@ test.describe('Candidate Journeys', () => {
         });
         expect(next.status()).toBe(200);
         current = await next.json();
+        // Verify persistence / refresh recovery after the first answer.
+        if (i === 0) {
+          const recovered = await request.get(`/i/${state.interviewToken}`);
+          expect(recovered.status()).toBe(200);
+          const recBody = await recovered.json();
+          expect(recBody.turns.some((t) => t.text === answers[0])).toBe(true);
+        }
         if (current.isCompleted || current.finished || current.done) break;
       }
+
+      // Confirm exactly 6 questions + 6 answers (12 turns) are persisted.
+      const finalDetail = await (await request.get(`/i/${state.interviewToken}`)).json();
+      expect(finalDetail.turns.length).toBe(12);
+      for (let i = 0; i < 6; i++) {
+        expect(finalDetail.turns[i * 2].role).toBe('ai');
+        expect(finalDetail.turns[i * 2 + 1].role).toBe('candidate');
+        expect(finalDetail.turns[i * 2 + 1].text).toBe(answers[i]);
+      }
+
+      // Final submission idempotency check (repeat /finish must succeed without duplicating report).
+      const finish1 = await request.post(`/i/${state.interviewToken}/finish`, { data: {} });
+      expect(finish1.status()).toBe(200);
+      const finish2 = await request.post(`/i/${state.interviewToken}/finish`, { data: {} });
+      expect(finish2.status()).toBe(200);
     }
 
     // 3. Verify candidate history & released feedback on /portal/profile across viewports.

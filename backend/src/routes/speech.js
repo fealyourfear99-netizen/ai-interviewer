@@ -8,6 +8,7 @@ import {
   generateSarvamAudio,
   NEURAL_VOICES,
 } from '../services/voice/neuralTtsService.js';
+import { recordServerEvent } from '../services/platform/serverMonitorService.js';
 
 export function registerSpeechRoutes(app, { upload, getOrHydrateInterview }) {
   // --- Universal Cross-Browser Speech-to-Text Endpoint (Safari, Firefox, Chrome, Edge, Mobile) ---
@@ -56,6 +57,12 @@ export function registerSpeechRoutes(app, { upload, getOrHydrateInterview }) {
       });
     } catch (err) {
       res.locals.incidentCause = err;
+      recordServerEvent({
+        level: 'warn',
+        source: 'voice.stt',
+        message: 'Transcription provider error',
+        requestId: req.requestId || null,
+      });
       res.status(503).json({
         error:
           'Transcription is unavailable. Type your answer below. Your existing text has been kept.',
@@ -114,7 +121,12 @@ export function registerSpeechRoutes(app, { upload, getOrHydrateInterview }) {
             res.locals.voiceFallback ??= { from: name, error: err };
             // Never log credentials, invitation tokens or interview text.
             const status = /^(?:WaveNet|Aura) HTTP (\d{3})$/.exec(err.message)?.[1];
-            console.warn('[TTS] Provider unavailable', name, status || '');
+            recordServerEvent({
+              level: 'warn',
+              source: `voice.tts.${name}`,
+              message: `TTS provider unavailable${status ? ` (HTTP ${status})` : ''}`,
+              requestId: req.requestId || null,
+            });
           }
         }
       }
@@ -123,7 +135,12 @@ export function registerSpeechRoutes(app, { upload, getOrHydrateInterview }) {
           return sendAudio(await generateSarvamAudio(text.trim()), 'sarvam');
         } catch (err) {
           res.locals.voiceFallback ??= { from: 'sarvam', error: err };
-          console.warn('[TTS] Sarvam unavailable. Trying the backup voice.');
+          recordServerEvent({
+            level: 'warn',
+            source: 'voice.tts.sarvam',
+            message: 'Sarvam unavailable; trying backup voice',
+            requestId: req.requestId || null,
+          });
         }
       }
 

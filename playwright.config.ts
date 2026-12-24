@@ -39,7 +39,12 @@ export default defineConfig({
   },
   projects: [
     {
+      name: 'api-lifecycle',
+      testMatch: /admin-billing\.spec\.ts/,
+    },
+    {
       name: 'chromium-desktop',
+      testIgnore: /admin-billing\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 800 },
@@ -50,6 +55,7 @@ export default defineConfig({
     },
     {
       name: 'chromium-tablet',
+      testIgnore: /admin-billing\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 768, height: 1024 },
@@ -57,6 +63,7 @@ export default defineConfig({
     },
     {
       name: 'chromium-mobile',
+      testIgnore: /admin-billing\.spec\.ts/,
       use: {
         ...devices['Pixel 7'],
         viewport: { width: 390, height: 844 },
@@ -64,6 +71,7 @@ export default defineConfig({
     },
     {
       name: 'firefox-desktop',
+      testIgnore: /admin-billing\.spec\.ts/,
       use: {
         ...devices['Desktop Firefox'],
         viewport: { width: 1280, height: 800 },
@@ -71,6 +79,7 @@ export default defineConfig({
     },
     {
       name: 'webkit-desktop',
+      testIgnore: /admin-billing\.spec\.ts/,
       use: {
         ...devices['Desktop Safari'],
         viewport: { width: 1280, height: 800 },
