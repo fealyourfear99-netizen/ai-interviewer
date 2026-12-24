@@ -26,6 +26,7 @@
     "test:ai-qa:live": "node scripts/ai-qa-live.mjs",
     "db:validate-migrations": "node scripts/validate-migrations.mjs",
     "test:db-safety": "node --test tests/test_database_safety.mjs",
+    "test:tenant-isolation": "node --test tests/test_tenant_isolation.mjs",
     "test:monitoring": "node --test tests/test_monitoring.mjs",
     "smoke:check": "node scripts/smoke-check.mjs",
     "source:tree": "node scripts/source-tree.mjs"

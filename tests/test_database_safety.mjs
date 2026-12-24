@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -144,7 +145,6 @@ test('sqlite: tenant isolation prevents cross-org erasure and DPDP erasure scope
     "INSERT INTO reports (id, interview_id, json, model) VALUES ('rep_iso_a', 'int_iso_a', '{}', 'test')",
   ).run();
 
-  // Tenant B must not be able to erase Tenant A's candidate.
   assert.equal(eraseLocalCandidate('cand_iso_a', 'org_iso_b'), false);
   assert.equal(
     db.prepare("SELECT name FROM candidates WHERE id = 'cand_iso_a'").get().name,
@@ -155,7 +155,6 @@ test('sqlite: tenant isolation prevents cross-org erasure and DPDP erasure scope
     'int_iso_a',
   );
 
-  // Tenant A erases its own candidate cleanly.
   assert.equal(eraseLocalCandidate('cand_iso_a', 'org_iso_a'), true);
   const erased = db
     .prepare("SELECT name, email, resume_text, deleted_at FROM candidates WHERE id = 'cand_iso_a'")
@@ -169,57 +168,162 @@ test('sqlite: tenant isolation prevents cross-org erasure and DPDP erasure scope
 });
 
 // ---------------------------------------------------------------------------
-// 2. ISOLATED POSTGRESQL SCHEMA, MIGRATION & SAFETY TESTS (CI service container)
+// 2. ISOLATED POSTGRESQL 16 SCENARIOS (independent disposable databases)
 // ---------------------------------------------------------------------------
 
 const pgUrl = process.env.TEST_POSTGRES_URL || '';
 const requirePg = process.env.REQUIRE_POSTGRES === '1';
+const pgSkip =
+  !pgUrl && !requirePg
+    ? 'TEST_POSTGRES_URL not set (runs strictly in CI postgres:16 service container)'
+    : false;
+
+function assertSafeLocalPgUrl(url) {
+  assert.ok(url, 'REQUIRE_POSTGRES=1 is set but TEST_POSTGRES_URL is missing');
+  const parsed = new URL(url);
+  const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
+  assert.ok(
+    isLocal || process.env.ALLOW_NON_LOCAL_TEST_DB === '1',
+    'Refusing to run DB safety tests against a non-localhost PostgreSQL URL',
+  );
+  return parsed;
+}
+
+const schemaSql = () => fs.readFileSync(path.join(dbDir, 'schema.postgres.sql'), 'utf8');
+const legacySchemaSql = () =>
+  fs.readFileSync(path.resolve(__dirname, '../scripts/schema.postgres.sql'), 'utf8');
+const migrationFiles = () =>
+  fs
+    .readdirSync(path.join(dbDir, 'migrations'))
+    .filter((f) => f.endsWith('.sql'))
+    .sort()
+    .map((f) => ({ name: f, sql: fs.readFileSync(path.join(dbDir, 'migrations', f), 'utf8') }));
+
+async function withDisposableDb(scenario, fn) {
+  const base = assertSafeLocalPgUrl(pgUrl);
+  const dbName = `fh_qa_${scenario}_${crypto.randomBytes(4).toString('hex')}`;
+  const adminClient = new pg.Client({ connectionString: pgUrl, ssl: false });
+  await adminClient.connect();
+  await adminClient.query(`CREATE DATABASE "${dbName}"`);
+
+  const targetUrl = new URL(base.toString());
+  targetUrl.pathname = `/${dbName}`;
+  const client = new pg.Client({ connectionString: targetUrl.toString(), ssl: false });
+  await client.connect();
+  try {
+    await fn(client);
+  } finally {
+    await client.end().catch(() => {});
+    await adminClient
+      .query(
+        `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`,
+        [dbName],
+      )
+      .catch(() => {});
+    await adminClient.query(`DROP DATABASE IF EXISTS "${dbName}"`).catch(() => {});
+    await adminClient.end().catch(() => {});
+  }
+}
+
+async function applySchemaAndMigrations(client) {
+  await client.query(schemaSql());
+  for (const mig of migrationFiles()) {
+    await client.query(mig.sql);
+  }
+}
 
 test(
-  'postgres: fresh schema, upgrade from legacy schema, idempotent migrations, FKs, rollback, RLS, and restricted-role tenant isolation',
-  {
-    skip:
-      !pgUrl && !requirePg
-        ? 'TEST_POSTGRES_URL not set (runs strictly in CI postgres:16 service container)'
-        : false,
-  },
+  'postgres A: empty database initializes authoritative schema and migrations cleanly',
+  { skip: pgSkip },
   async () => {
-    assert.ok(pgUrl, 'REQUIRE_POSTGRES=1 is set but TEST_POSTGRES_URL is missing');
-    const parsed = new URL(pgUrl);
-    const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
-    assert.ok(
-      isLocal || process.env.ALLOW_NON_LOCAL_TEST_DB === '1',
-      'Refusing to run DB safety tests against a non-localhost PostgreSQL URL',
-    );
-
-    const client = new pg.Client({ connectionString: pgUrl, ssl: false });
-    await client.connect();
-    try {
-      const legacySchemaPath = path.resolve(__dirname, '../scripts/schema.postgres.sql');
-      if (fs.existsSync(legacySchemaPath)) {
-        // Test upgrade path from earlier legacy schema before applying authoritative schema.
-        await client.query(fs.readFileSync(legacySchemaPath, 'utf8'));
+    await withDisposableDb('fresh', async (client) => {
+      await applySchemaAndMigrations(client);
+      const rlsRows = await client.query(`
+      SELECT tablename, rowsecurity
+      FROM pg_tables
+      WHERE schemaname = 'public'
+        AND tablename IN (
+          'admin_team', 'admin_mfa', 'admin_access', 'admin_invites', 'admin_otps',
+          'platform_activities', 'support_tickets', 'candidate_reports',
+          'fh_devices', 'fh_preferences', 'flexhire_age', 'flexhire_optouts'
+        )
+    `);
+      assert.equal(rlsRows.rowCount, 12);
+      for (const row of rlsRows.rows) {
+        assert.equal(row.rowsecurity, true, `RLS must be enabled on ${row.tablename}`);
       }
+    });
+  },
+);
 
-      const schemaSql = fs.readFileSync(path.join(dbDir, 'schema.postgres.sql'), 'utf8');
-      const migrationFiles = fs
-        .readdirSync(path.join(dbDir, 'migrations'))
-        .filter((f) => f.endsWith('.sql'))
-        .sort();
+test(
+  'postgres B: legacy schema upgrades cleanly to authoritative schema',
+  { skip: pgSkip },
+  async () => {
+    await withDisposableDb('upgrade', async (client) => {
+      await client.query(legacySchemaSql());
+      await applySchemaAndMigrations(client);
+      const check = await client.query(`SELECT to_regclass('public.fh_devices') AS tbl`);
+      assert.equal(check.rows[0].tbl, 'fh_devices');
+    });
+  },
+);
 
-      // Apply authoritative schema + all migrations
-      await client.query(schemaSql);
-      for (const file of migrationFiles) {
-        await client.query(fs.readFileSync(path.join(dbDir, 'migrations', file), 'utf8'));
-      }
+test('postgres C: repeated migration execution is idempotent', { skip: pgSkip }, async () => {
+  await withDisposableDb('idempotent', async (client) => {
+    await applySchemaAndMigrations(client);
+    await applySchemaAndMigrations(client);
+    const check = await client.query(`SELECT to_regclass('public.admin_mfa') AS tbl`);
+    assert.equal(check.rows[0].tbl, 'admin_mfa');
+  });
+});
 
-      // Idempotent re-apply (upgrade safety)
-      await client.query(schemaSql);
-      for (const file of migrationFiles) {
-        await client.query(fs.readFileSync(path.join(dbDir, 'migrations', file), 'utf8'));
-      }
+test(
+  'postgres D: re-running migrations preserves existing synthetic records',
+  { skip: pgSkip },
+  async () => {
+    await withDisposableDb('preserve', async (client) => {
+      await applySchemaAndMigrations(client);
+      await client.query(`INSERT INTO organizations (id, name) VALUES ('org_keep', 'Keep Co')`);
+      await client.query(
+        `INSERT INTO users (id, org_id, email, password_hash) VALUES ('u_keep', 'org_keep', 'keep@test.local', 'h')`,
+      );
+      await client.query(
+        `INSERT INTO jobs (id, org_id, title, jd_text, skills) VALUES ('job_keep', 'org_keep', 'Role', 'JD', 'SQL')`,
+      );
+      await client.query(
+        `INSERT INTO candidates (id, org_id, name, email) VALUES ('c_keep', 'org_keep', 'Maya', 'maya@test.local')`,
+      );
+      await client.query(
+        `INSERT INTO interviews (id, job_id, candidate_id, token_hash) VALUES ('i_keep', 'job_keep', 'c_keep', 'tok_keep')`,
+      );
+      await client.query(
+        `INSERT INTO reports (id, interview_id, json, model) VALUES ('r_keep', 'i_keep', '{"overall_score":91}'::jsonb, 'test')`,
+      );
 
-      // Verify FK enforcement rejects orphan user
+      await applySchemaAndMigrations(client);
+
+      const preserved = await client.query(
+        `SELECT r.json->>'overall_score' AS score, o.name AS org_name
+       FROM reports r
+       JOIN interviews i ON i.id = r.interview_id
+       JOIN jobs j ON j.id = i.job_id
+       JOIN organizations o ON o.id = j.org_id
+       WHERE r.id = 'r_keep'`,
+      );
+      assert.equal(preserved.rowCount, 1);
+      assert.equal(preserved.rows[0].score, '91');
+      assert.equal(preserved.rows[0].org_name, 'Keep Co');
+    });
+  },
+);
+
+test(
+  'postgres E: foreign keys and uniqueness constraints are enforced',
+  { skip: pgSkip },
+  async () => {
+    await withDisposableDb('fks', async (client) => {
+      await applySchemaAndMigrations(client);
       await assert.rejects(
         () =>
           client.query(
@@ -227,71 +331,93 @@ test(
           ),
         (err) => err.code === '23503',
       );
-
-      // Verify transaction rollback leaves no rows
-      await client.query('BEGIN');
-      await client.query(`INSERT INTO organizations (id, name) VALUES ('org_pg_rb', 'Rollback')`);
-      await client.query('ROLLBACK');
-      const rbCheck = await client.query(`SELECT id FROM organizations WHERE id = 'org_pg_rb'`);
-      assert.equal(rbCheck.rowCount, 0);
-
-      // Verify uniqueness + two synthetic orgs for tenant isolation
-      await client.query(`INSERT INTO organizations (id, name) VALUES ('org_pg_1', 'PG Org 1')`);
-      await client.query(`INSERT INTO organizations (id, name) VALUES ('org_pg_2', 'PG Org 2')`);
+      await client.query(`INSERT INTO organizations (id, name) VALUES ('org_fk_1', 'FK Org')`);
       await client.query(
-        `INSERT INTO users (id, org_id, email, password_hash) VALUES ('u_pg_1', 'org_pg_1', 'pg1@test.local', 'h')`,
+        `INSERT INTO users (id, org_id, email, password_hash) VALUES ('u_fk_1', 'org_fk_1', 'dup@test.local', 'h')`,
       );
       await assert.rejects(
         () =>
           client.query(
-            `INSERT INTO users (id, org_id, email, password_hash) VALUES ('u_pg_2', 'org_pg_1', 'pg1@test.local', 'h')`,
+            `INSERT INTO users (id, org_id, email, password_hash) VALUES ('u_fk_2', 'org_fk_1', 'dup@test.local', 'h')`,
           ),
         (err) => err.code === '23505',
       );
+    });
+  },
+);
 
+test('postgres F: transaction rollback discards uncommitted writes', { skip: pgSkip }, async () => {
+  await withDisposableDb('rollback', async (client) => {
+    await applySchemaAndMigrations(client);
+    await client.query('BEGIN');
+    try {
+      await client.query(`INSERT INTO organizations (id, name) VALUES ('org_pg_rb', 'Rollback')`);
+    } finally {
+      await client.query('ROLLBACK');
+    }
+    const rbCheck = await client.query(`SELECT id FROM organizations WHERE id = 'org_pg_rb'`);
+    assert.equal(rbCheck.rowCount, 0);
+  });
+});
+
+test(
+  'postgres G: missing grants (42501) and active RLS policies are tested in independent transactions',
+  { skip: pgSkip },
+  async () => {
+    await withDisposableDb('rls', async (client) => {
+      await applySchemaAndMigrations(client);
       await client.query(
         `INSERT INTO fh_devices (id, principal, proof, credential, device, created, expires, persistent)
-         VALUES ('dev_pg_1', 'workspace:u_pg_1', 'proof1', 'cred1', 'test', 1, 9999999999999, 0)`,
+       VALUES ('dev_rls_1', 'workspace:u_a', 'p1', 'c1', 'test', 1, 9999999999999, 0)`,
+      );
+      await client.query(
+        `INSERT INTO admin_mfa (email, secret, last_step) VALUES ('owner@test.local', 'enc_secret', 100)`,
       );
 
-      // Verify RLS is enabled on sensitive admin, session, privacy, and support tables
-      const rlsRows = await client.query(`
-        SELECT tablename, rowsecurity
-        FROM pg_tables
-        WHERE schemaname = 'public'
-          AND tablename IN (
-            'admin_team', 'admin_mfa', 'admin_access', 'admin_invites', 'admin_otps',
-            'platform_activities', 'support_tickets', 'candidate_reports',
-            'fh_devices', 'fh_preferences', 'flexhire_age', 'flexhire_optouts'
-          )
-      `);
-      assert.equal(rlsRows.rowCount, 12);
-      for (const row of rlsRows.rows) {
-        assert.equal(row.rowsecurity, true, `RLS must be enabled on ${row.tablename}`);
+      const noGrantRole = `ci_nogrant_${crypto.randomBytes(3).toString('hex')}`;
+      const rlsReadRole = `ci_rlsread_${crypto.randomBytes(3).toString('hex')}`;
+      await client.query(`CREATE ROLE "${noGrantRole}" NOLOGIN NOSUPERUSER NOBYPASSRLS`);
+      await client.query(`CREATE ROLE "${rlsReadRole}" NOLOGIN NOSUPERUSER NOBYPASSRLS`);
+      await client.query(`GRANT SELECT ON TABLE fh_devices, admin_mfa TO "${rlsReadRole}"`);
+
+      try {
+        // Independent transaction per query so first 42501 NEVER aborts subsequent check into 25P02.
+        for (const table of ['fh_devices', 'admin_mfa']) {
+          await client.query('BEGIN');
+          try {
+            await client.query(`SET LOCAL ROLE "${noGrantRole}"`);
+            await assert.rejects(
+              () => client.query(`SELECT * FROM ${table}`),
+              (err) => err.code === '42501',
+              `Expected exact 42501 (not 25P02) for ungranted role reading ${table}`,
+            );
+          } finally {
+            await client.query('ROLLBACK');
+          }
+        }
+
+        // With explicit SELECT grant, RLS (default-deny with no permissive policy) MUST return 0 rows.
+        for (const table of ['fh_devices', 'admin_mfa']) {
+          await client.query('BEGIN');
+          try {
+            await client.query(`SET LOCAL ROLE "${rlsReadRole}"`);
+            const res = await client.query(`SELECT * FROM ${table}`);
+            assert.equal(
+              res.rowCount,
+              0,
+              `RLS must return 0 rows for restricted granted role reading ${table}`,
+            );
+          } finally {
+            await client.query('ROLLBACK');
+          }
+        }
+      } finally {
+        await client
+          .query(`REVOKE ALL ON TABLE fh_devices, admin_mfa FROM "${rlsReadRole}"`)
+          .catch(() => {});
+        await client.query(`DROP ROLE IF EXISTS "${noGrantRole}"`).catch(() => {});
+        await client.query(`DROP ROLE IF EXISTS "${rlsReadRole}"`).catch(() => {});
       }
-
-      // Verify restricted non-superuser role cannot read RLS-protected device/session tables.
-      await client.query(`
-        DO $$
-        BEGIN
-          IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ci_restricted_role') THEN
-            CREATE ROLE ci_restricted_role NOLOGIN NOSUPERUSER NOBYPASSRLS;
-          END IF;
-        END $$;
-      `);
-      await client.query('BEGIN');
-      await client.query('SET LOCAL ROLE ci_restricted_role');
-      await assert.rejects(
-        () => client.query('SELECT * FROM fh_devices'),
-        (err) => err.code === '42501',
-      );
-      await assert.rejects(
-        () => client.query('SELECT * FROM admin_mfa'),
-        (err) => err.code === '42501',
-      );
-      await client.query('ROLLBACK');
-    } finally {
-      await client.end();
-    }
+    });
   },
 );

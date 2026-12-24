@@ -38,6 +38,8 @@ const staffAdminId = 'usr_e2e_admin';
 const staffAdminEmail = 'admin@e2e.test';
 const revocableAdminId = 'usr_e2e_revocable';
 const revocableAdminEmail = 'revocable@e2e.test';
+const developerAdminId = 'usr_e2e_developer';
+const developerAdminEmail = 'developer@e2e.test';
 const jobId = 'job_e2e_six_q';
 const candidateId = 'cand_e2e_sam';
 const candidateEmail = 'sam@e2e.test';
@@ -83,6 +85,11 @@ db.prepare(
 ).run(revocableAdminId, adminOrgId, revocableAdminEmail, hashPassword('RevokePass123!'));
 
 db.prepare(
+  `INSERT INTO users (id, org_id, full_name, job_title, email, password_hash, role, admin_uid, is_verified, approval_status)
+   VALUES (?, ?, 'E2E Developer', 'Developer', ?, ?, 'superadmin', 'ADM-E2E-0004', 1, 'approved')`,
+).run(developerAdminId, adminOrgId, developerAdminEmail, hashPassword('DevPass123!'));
+
+db.prepare(
   `INSERT INTO platform_activities (id, action, actor_type, actor_id, actor_email, entity_type, details)
    VALUES ('act_e2e_seed', 'ADMIN_LOGIN_VERIFIED', 'admin', ?, ?, 'admin_security', '{"note":"E2E seed"}')`,
 ).run(ownerId, ownerEmail);
@@ -118,6 +125,19 @@ db.prepare(
   revocableAdminId,
   Date.now() + 3_600_000,
   revocableSession,
+);
+
+const developerChallenge = crypto.randomUUID();
+const developerSession = crypto.randomUUID();
+db.prepare(
+  `INSERT INTO admin_access (id, email, admin_id, permission, attempts, expires, session_id)
+   VALUES (?, ?, ?, 'developer', 0, ?, ?)`,
+).run(
+  developerChallenge,
+  developerAdminEmail,
+  developerAdminId,
+  Date.now() + 3_600_000,
+  developerSession,
 );
 
 db.prepare(
@@ -217,6 +237,18 @@ const state = {
     mfa: true,
     challenge: revocableChallenge,
     session: revocableSession,
+  }),
+  developerAdminToken: signToken({
+    id: developerAdminId,
+    org_id: adminOrgId,
+    email: developerAdminEmail,
+    full_name: 'E2E Developer',
+    admin_uid: 'ADM-E2E-0004',
+    role: 'superadmin',
+    type: 'admin_session',
+    mfa: true,
+    challenge: developerChallenge,
+    session: developerSession,
   }),
   // Dedicated isolated recruiter org for stateful billing order tests (no cross-test interference).
   billingRecruiterToken: (() => {
