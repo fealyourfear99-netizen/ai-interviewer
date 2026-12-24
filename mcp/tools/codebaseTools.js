@@ -181,22 +181,30 @@ export function registerCodebaseTools(server) {
         const root = resolveSafePath(directory);
         const results = [];
 
-        function scan(dir, depth) {
-          if (depth > max_depth) return;
-          const entries = fs.readdirSync(dir, { withFileTypes: true });
-          for (const ent of entries) {
-            if (['node_modules', '.git', 'dist', '.gemini'].includes(ent.name)) continue;
-            const full = path.join(dir, ent.name);
-            const rel = path.relative(PROJECT_ROOT, full);
-            if (ent.isDirectory()) {
-              results.push(`📁 ${rel}/`);
-              scan(full, depth + 1);
-            } else {
-              results.push(`📄 ${rel}`);
+        function scan(rootDir) {
+          const queue = [{ dir: rootDir, depth: 1 }];
+          while (queue.length > 0 && results.length < 100) {
+            const { dir, depth } = queue.shift();
+            if (depth > max_depth) continue;
+            const entries = fs
+              .readdirSync(dir, { withFileTypes: true })
+              .sort((a, b) => a.name.localeCompare(b.name));
+            for (const ent of entries) {
+              if (['node_modules', '.git', 'dist', '.gemini'].includes(ent.name)) continue;
+              const full = path.join(dir, ent.name);
+              const rel = path.relative(PROJECT_ROOT, full);
+              if (ent.isDirectory()) {
+                results.push(`📁 ${rel}/`);
+                if (depth < max_depth) {
+                  queue.push({ dir: full, depth: depth + 1 });
+                }
+              } else {
+                results.push(`📄 ${rel}`);
+              }
             }
           }
         }
-        scan(root, 1);
+        scan(root);
         return {
           content: [
             {
