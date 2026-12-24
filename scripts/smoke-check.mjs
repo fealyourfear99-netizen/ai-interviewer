@@ -32,21 +32,30 @@ const routes = [
   { path: '/sitemap.xml' },
 ];
 
+const maxLatencyMs = Math.max(200, Number(process.env.SMOKE_MAX_LATENCY_MS || 5000));
 const requiredHeaders = ['x-content-type-options', 'x-frame-options', 'content-security-policy'];
 
 let failed = 0;
 
 for (const route of routes) {
   const url = `${target}${route.path}`;
+  const start = Date.now();
   try {
     const res = await fetch(url, {
       redirect: 'follow',
       signal: AbortSignal.timeout(15000),
       headers: { 'User-Agent': 'FlexHire-Smoke-Check/1.0' },
     });
+    const latencyMs = Date.now() - start;
 
     if (res.status !== 200) {
-      console.error(`FAIL ${route.path}: HTTP ${res.status}`);
+      console.error(`FAIL ${route.path}: HTTP ${res.status} (${latencyMs}ms)`);
+      failed += 1;
+      continue;
+    }
+
+    if (latencyMs > maxLatencyMs) {
+      console.error(`FAIL ${route.path}: latency ${latencyMs}ms exceeded ${maxLatencyMs}ms`);
       failed += 1;
       continue;
     }
@@ -69,7 +78,7 @@ for (const route of routes) {
       }
     }
 
-    console.log(`PASS ${route.path}: HTTP ${res.status}`);
+    console.log(`PASS ${route.path}: HTTP ${res.status} (${latencyMs}ms)`);
   } catch (err) {
     console.error(`FAIL ${route.path}: ${err.message}`);
     failed += 1;

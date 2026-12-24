@@ -106,6 +106,7 @@ jobs:
           node tests/test_wavenet.mjs
           node tests/test_candidate_profiles.js
           node --test tests/test_ai_qa.mjs
+          node --test tests/test_monitoring.mjs
           node backend/src/ai/roleDraft.test.js
           node backend/src/ai/transcription.test.js
           node backend/src/interview/brain.test.js

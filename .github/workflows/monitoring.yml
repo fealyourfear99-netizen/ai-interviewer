@@ -1,0 +1,40 @@
+name: FlexHire Scheduled Health & Latency Monitor
+
+on:
+  schedule:
+    # Run read-only availability and latency checks every 6 hours.
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      max_latency_ms:
+        description: 'Maximum allowed latency per route in ms'
+        required: false
+        default: '5000'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flexhire-scheduled-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    name: Read-Only Health & Performance Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run read-only smoke & latency checks on flexhire.live
+        env:
+          SMOKE_BASE_URL: https://www.flexhire.live
+          SMOKE_MAX_LATENCY_MS: ${{ inputs.max_latency_ms || '5000' }}
+        run: node scripts/smoke-check.mjs "$SMOKE_BASE_URL"
