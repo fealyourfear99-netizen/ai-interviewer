@@ -20,7 +20,7 @@ test('monitoring: redactSensitive strips passwords, OTPs, tokens, API keys, card
     verification_code: '991122',
     authorization: 'Bearer eyJhbGciOiJIUzI1NiJ9.abcdefghijkl.mnopqrstuvwxyz',
     nested: {
-      api_key: 'sk_live_1234567890abcdef',
+      api_key: 'synthetic-payment-credential',
       card: '4242-4242-4242-4242',
       cvv: '123',
       transcript: 'Private candidate interview answer text.',

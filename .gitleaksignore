@@ -1,0 +1,19 @@
+# Historical findings reviewed for PR #2. Match only these commit, path, rule and line fingerprints.
+# Synthetic payment key in the redaction test
+c99525f329f3d796efc1b1d6819f86411cff04cc:tests/test_monitoring.mjs:stripe-access-token:17
+# Browser Supabase anon JWT (public role)
+518daa4cd799d80a99a6d03f8c858154972ac5fd:frontend/public/js/dashboard.js:jwt:9839
+# Browser Supabase anon JWT (public role)
+8d32afdfaa71bb66ee9f8c00bacbe4992adc32ab:frontend/public/js/dashboard.js:jwt:8712
+# Former CI-only JWT fixture, now randomly generated
+30df9d312bde89592b017907cb919a8234718967:.github/workflows/ci.yml:generic-api-key:16
+# Published development key rejected by backend/src/keys/secrets.js
+30df9d312bde89592b017907cb919a8234718967:.github/workflows/ci.yml:generic-api-key:17
+# Published development key rejected by backend/src/keys/secrets.js
+ab06b7407136e223dd61604384a8fa3c699c4618:backend/src/keys/vault.js:generic-api-key:6
+# Published development key rejected by backend/src/keys/secrets.js
+5f7c63280d4f6f2f5cc1d02045c830fcd8512ae3:.env.example:generic-api-key:4
+# Published development key rejected by backend/src/keys/secrets.js
+5f7c63280d4f6f2f5cc1d02045c830fcd8512ae3:README.md:generic-api-key:72
+# Synthetic encryption round-trip input
+5f7c63280d4f6f2f5cc1d02045c830fcd8512ae3:tests/run_tests.js:generic-api-key:11
