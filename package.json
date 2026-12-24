@@ -16,8 +16,10 @@
     "mcp:test": "node tests/test_mcp_server.js",
     "db:migrate:pg": "node backend/src/db/migrateToPostgres.js",
     "db:test:pg": "node tests/test_postgres.js",
-    "format": "prettier --write \"{frontend/src,backend/src,mcp,api,tests,scripts}/**/*.{js,jsx,mjs,cjs,ts,tsx,css,html,json,md}\" \"frontend/public/{css,js}/**/*.{css,js}\" \"docs/**/*.md\" \"*.{json,ts,html,yaml}\" .prettierrc.json README.md .github/workflows/ci.yml",
-    "format:check": "prettier --check \"{frontend/src,backend/src,mcp,api,tests,scripts}/**/*.{js,jsx,mjs,cjs,ts,tsx,css,html,json,md}\" \"frontend/public/{css,js}/**/*.{css,js}\" \"docs/**/*.md\" \"*.{json,ts,html,yaml}\" .prettierrc.json README.md .github/workflows/ci.yml",
+    "format": "prettier --write \"{frontend/src,backend/src,mcp,api,tests,scripts}/**/*.{js,jsx,mjs,cjs,ts,tsx,css,html,json,md}\" \"frontend/public/{css,js}/**/*.{css,js}\" \"docs/**/*.md\" \"*.{json,ts,html,yaml}\" .prettierrc.json README.md .github/workflows/ci.yml .github/workflows/security.yml .github/dependabot.yml",
+    "format:check": "prettier --check \"{frontend/src,backend/src,mcp,api,tests,scripts}/**/*.{js,jsx,mjs,cjs,ts,tsx,css,html,json,md}\" \"frontend/public/{css,js}/**/*.{css,js}\" \"docs/**/*.md\" \"*.{json,ts,html,yaml}\" .prettierrc.json README.md .github/workflows/ci.yml .github/workflows/security.yml .github/dependabot.yml",
+    "security:audit": "npm audit --audit-level=high",
+    "security:env-guard": "node scripts/security-check.mjs",
     "source:tree": "node scripts/source-tree.mjs"
   },
   "engines": {
