@@ -1,23 +1,76 @@
 name: FlexHire CI
 
-# Paused automatic push triggers to prevent CI failure email spam; run manually via workflow_dispatch
 on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_ENV: test
+  PORT: '3001'
+  DATABASE_URL: ''
+  PGPASSWORD: ''
+  SUPABASE_URL: ''
+  GEMINI_API_KEY: ''
+
 jobs:
-  verify:
+  static-checks:
+    name: Format, Typecheck & Syntax
     runs-on: ubuntu-latest
-
-    env:
-      NODE_ENV: test
-      PORT: 3001
-
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check Prettier formatting
+        run: npm run format:check
+
+      - name: Check TypeScript types
+        run: npm run typecheck
+
+      - name: Syntax check backend, API, MCP, scripts & frontend JS
+        run: |
+          FAILED=0
+          for f in $(find backend/src api mcp scripts -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) | sort); do
+            node --check "$f" || FAILED=1
+          done
+          for f in frontend/public/js/*.js; do
+            node --check "$f" || FAILED=1
+          done
+          exit "$FAILED"
+
+  unit-tests:
+    name: Unit & Security Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TEST_SQLITE_IN_MEMORY: '1'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
@@ -30,54 +83,201 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check source formatting and TypeScript
-        run: |
-          npm run format:check
-          npm run typecheck
+      - name: Run core unit & security suites
+        run: npm test
 
-      - name: Syntax check backend and frontend JS modules
-        run: |
-          node --check backend/src/db/database.js
-          node --check backend/src/server.js
-          node --check backend/src/billing/billingRoutes.js
-          node --check backend/src/admin/adminRoutes.js
-          node --check backend/src/services/security/captchaService.js
-          node --check backend/src/services/supabaseService.js
-          node --check backend/src/services/platform/platformConfigService.js
-          node --check backend/src/services/leetcodeJudge.js
-          node --check backend/src/services/notifications/webhookService.js
-          node --check backend/src/middleware/rateLimit.js
-          node --check frontend/public/js/dashboard.js
-          node --check frontend/public/js/admin.js
-          node --check frontend/public/js/candidate.js
-          node --check frontend/public/js/proctor.js
-          node --check frontend/public/js/roundone-animations.js
-          node --check frontend/public/js/visual-telemetry.js
-          node --check frontend/public/js/theme.js
+      - name: Run Supabase & CAPTCHA unit checks (isolated SQLite)
+        run: node tests/test_supabase_integration.js
 
-      - name: Run unit, MCP & Supabase/CAPTCHA test suites
-        run: |
-          npm test
-          node tests/test_supabase_integration.js
-          npm run mcp:test
+      - name: Run MCP server test suite
+        run: npm run mcp:test
 
-      - name: Run HTTP integration & full-stack verification suites
+      - name: Run domain & privacy unit suites
         run: |
-          node backend/src/server.js &
+          node tests/test_age_preferences.mjs
+          node tests/test_content_manager.mjs
+          node tests/test_fullscreen.js
+          node tests/test_hiring.js
+          node tests/test_incidents.mjs
+          node tests/test_interview_links.mjs
+          node tests/test_interview_voice.mjs
+          node tests/test_reset_sessions.mjs
+          node tests/test_sign_in_links.mjs
+          node tests/test_wavenet.mjs
+          node tests/test_candidate_profiles.js
+          node --test tests/test_ai_qa.mjs
+          node --test tests/test_monitoring.mjs
+          node --test tests/test_tenant_isolation.mjs
+          node backend/src/ai/roleDraft.test.js
+          node backend/src/ai/transcription.test.js
+          node backend/src/interview/brain.test.js
+
+  build:
+    name: Production Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run production frontend & Vercel bundle check
+        run: npm run vercel-build
+
+  integration-tests:
+    name: HTTP Integration Tests
+    runs-on: ubuntu-latest
+    needs: [static-checks, unit-tests, build]
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Generate isolated test secrets
+        run: |
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "ENCRYPTION_MASTER_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "ADMIN_EMAIL=ci-owner@platform.internal" >> "$GITHUB_ENV"
+          echo "SQLITE_TEST_PATH=${RUNNER_TEMP}/flexhire_ci.db" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend assets for HTTP integration server
+        run: npm run build
+
+      - name: Run admin system suite (isolated in-memory SQLite)
+        env:
+          TEST_SQLITE_IN_MEMORY: '1'
+        run: node tests/test_admin_system.js
+
+      - name: Start server and run HTTP integration & SPA smoke tests
+        run: |
+          rm -f "$SQLITE_TEST_PATH" "${SQLITE_TEST_PATH}-wal" "${SQLITE_TEST_PATH}-shm"
+          node backend/src/server.js > "${RUNNER_TEMP}/server.log" 2>&1 &
           SERVER_PID=$!
-          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          trap 'kill $SERVER_PID 2>/dev/null || true; rm -f "$SQLITE_TEST_PATH" "${SQLITE_TEST_PATH}-wal" "${SQLITE_TEST_PATH}-shm"' EXIT
 
-          echo "Waiting for backend server to be ready on port 3001..."
-          for i in {1..30}; do
-            if curl -s http://127.0.0.1:3001/health > /dev/null 2>&1; then
-              echo "Backend server is ready on port 3001 (attempt $i)"
+          echo "Waiting for backend server to be ready on port ${PORT}..."
+          for i in $(seq 1 30); do
+            if curl -sf "http://127.0.0.1:${PORT}/health" > /dev/null 2>&1; then
+              echo "Backend server is ready on port ${PORT} (attempt $i)"
               break
             fi
             sleep 1
           done
-          curl -sf http://127.0.0.1:3001/health > /dev/null
+          curl -sf "http://127.0.0.1:${PORT}/health" > /dev/null
 
-          node tests/test_bolt_landing_and_auth.js
-          node tests/test_admin_system.js
-          node tests/test_problems_1_2_3.js
+          # Verify built SPA and SEO endpoints respond 200 OK
+          for route in / /pricing /interview /health /robots.txt /sitemap.xml; do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:${PORT}${route}")
+            echo "GET ${route} -> HTTP ${STATUS}"
+            test "$STATUS" -eq 200
+          done
+
           node tests/test_fullstack_features.js
+
+  e2e-tests:
+    name: Playwright E2E (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    needs: [static-checks, unit-tests, build]
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend assets for E2E server
+        run: npm run build
+
+      - name: Install Playwright browser (${{ matrix.browser }})
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Run Playwright E2E tests
+        env:
+          CI: 'true'
+          E2E_PORT: '3010'
+        run: |
+          if [ "${{ matrix.browser }}" = "chromium" ]; then
+            npx playwright test --project=api-lifecycle --project=chromium-desktop --project=chromium-tablet --project=chromium-mobile
+          else
+            npx playwright test --project=${{ matrix.browser }}-desktop
+          fi
+
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  db-safety:
+    name: Database Safety & Migrations (Postgres 16)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_test_only
+          POSTGRES_DB: flexhire_ci_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d flexhire_ci_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DATABASE_URL: ''
+      SUPABASE_URL: ''
+      REQUIRE_POSTGRES: '1'
+      TEST_POSTGRES_URL: postgresql://postgres:ci_test_only@127.0.0.1:5432/flexhire_ci_test
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate SQL migrations for destructive DDL
+        run: npm run db:validate-migrations
+
+      - name: Run isolated SQLite + PostgreSQL 16 safety tests
+        run: npm run test:db-safety

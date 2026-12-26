@@ -5,9 +5,13 @@ import { classify } from './catalog.js';
 import { serverFrame } from './location.js';
 import { save, recover } from './store.js';
 import { channels, notify, sendChannel } from './notifications.js';
+import { AlertDeduplicator, logEvent } from './logger.js';
 
 const digest = (s) => createHash('sha256').update(s).digest('hex');
 const pending = new Map();
+const incidentDeduplicator = new AlertDeduplicator({
+  windowMs: Number(process.env.ALERT_DEDUP_WINDOW_MS || 5 * 60 * 1000),
+});
 export function background(task) {
   const safe = task.catch(() => console.error('[Incident Center] Background processing failed'));
   if (process.env.VERCEL) waitUntil(safe);
@@ -124,7 +128,23 @@ export function monitor(req, res, next) {
           res.set('X-Incident-ID', row.id);
           if (!failed) res.set('X-Voice-Recovered', '1');
         }
-        console.warn('[Incident Center]', row.id, row.kind, code, route);
+        const dedup = incidentDeduplicator.record(`${row.kind}:${code}:${route}`);
+        if (dedup.shouldAlert) {
+          logEvent({
+            level: failed ? (code >= 500 ? 'error' : 'warn') : 'info',
+            event: `incident.${row.kind}`,
+            requestId: req.requestId || row.id,
+            status: code,
+            meta: {
+              incidentId: row.id,
+              route,
+              releaseId: row.release_id,
+              ...(dedup.suppressedCount > 0
+                ? { suppressedSinceLastLog: dedup.suppressedCount }
+                : {}),
+            },
+          });
+        }
         const task = (async () => {
           const [org, frame] = await Promise.all([organization(req), serverFrame(cause)]);
           row.org_id = org;

@@ -4,7 +4,7 @@ import { intentOf, readQuestion } from './brain.js';
 
 process.env.NODE_ENV = 'test';
 process.env.SQLITE_TEST_PATH = ':memory:';
-delete process.env.GEMINI_API_KEY;
+process.env.GEMINI_API_KEY = '';
 const { db, initDatabase } = await import('../db/database.js');
 const { processInterviewTurn } = await import('./engine.js');
 initDatabase();

@@ -1,0 +1,40 @@
+name: Deployment Smoke Verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: 'Preview or production URL to verify (https://...)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke-verify-${{ inputs.target_url }}
+  cancel-in-progress: true
+
+jobs:
+  smoke-check:
+    name: Read-Only Smoke Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run read-only smoke verification
+        env:
+          SMOKE_BASE_URL: ${{ inputs.target_url }}
+        run: |
+          if [[ ! "$SMOKE_BASE_URL" =~ ^https://([a-zA-Z0-9-]+\.)?(flexhire\.live|vercel\.app)$ ]]; then
+            echo "::error::target_url must be an HTTPS flexhire.live or vercel.app origin."
+            exit 1
+          fi
+          node scripts/smoke-check.mjs "$SMOKE_BASE_URL"

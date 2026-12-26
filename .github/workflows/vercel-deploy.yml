@@ -5,9 +5,14 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: vercel-production-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

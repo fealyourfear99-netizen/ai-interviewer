@@ -1,1 +1,0 @@
-import{a as e}from"./rolldown-runtime-DoHqwKmD.js";import{P as t,d as n,l as r,u as i}from"./motion-D1xi1swU.js";import{In as a}from"./icons-BE8Ckh5u.js";var o=e(a(),1);function s(){!i.current&&r();let[e]=(0,o.useState)(n.current);return t(e!==!0,`You have Reduced Motion enabled on your device. Animations may not appear as expected.`,`reduced-motion-disabled`),e}export{s as t};

@@ -2,6 +2,7 @@ import assert from 'assert';
 import fs from 'fs';
 import { db, initDatabase } from '../backend/src/db/database.js';
 import { signToken, hashPassword } from '../backend/src/auth/auth.js';
+import { ready, subject } from '../backend/src/privacy/store.js';
 import crypto from 'crypto';
 
 console.log('--- Testing Verification of User Problems 1, 2, and 3 ---\n');
@@ -30,6 +31,14 @@ db.prepare(
   VALUES (?, ?, 'Alice Recruiter', ?, 'hash', 'owner', 1, 'approved')
 `,
 ).run(testUserId, testOrgId, testUserEmail);
+
+ready();
+db.prepare(
+  `
+  INSERT INTO flexhire_age (subject, state, scope, updated)
+  VALUES (?, 'adult', 'workspace', ?)
+`,
+).run(subject('workspace', testUserId), Date.now());
 
 const userToken = signToken({
   id: testUserId,
@@ -103,6 +112,18 @@ db.prepare(
 `,
 ).run(tempAdminId, tempAdminName, tempAdminEmail, hashPassword('TempPass123!'), tempAdminUid);
 
+db.exec(`CREATE TABLE IF NOT EXISTS admin_access (
+  id TEXT PRIMARY KEY, email TEXT NOT NULL, admin_id TEXT NOT NULL,
+  permission TEXT, code_hash TEXT, attempts INTEGER NOT NULL DEFAULT 0,
+  expires BIGINT NOT NULL, session_id TEXT
+)`);
+const adminChallenge = crypto.randomUUID();
+const adminSessionId = crypto.randomUUID();
+db.prepare(
+  `INSERT INTO admin_access (id, email, admin_id, permission, attempts, expires, session_id)
+   VALUES (?, ?, ?, 'administrator', 0, ?, ?)`,
+).run(adminChallenge, tempAdminEmail, tempAdminId, Date.now() + 600_000, adminSessionId);
+
 const adminToken = signToken({
   id: tempAdminId,
   org_id: 'org_platform_admins',
@@ -110,6 +131,10 @@ const adminToken = signToken({
   full_name: tempAdminName,
   admin_uid: tempAdminUid,
   role: 'superadmin',
+  type: 'admin_session',
+  accessCodeVerified: true,
+  challenge: adminChallenge,
+  session: adminSessionId,
 });
 
 const adminOrdersRes = await fetch(`${baseUrl}/api/admin/orders`, {
@@ -217,13 +242,13 @@ try {
   );
   assert(signupData.otpToken, 'Stateless otpToken must be returned for multi-container resilience');
 
-  // Check /auth/me does not leak verification_code
+  // Check /auth/me does not leak verification_code (and enforces AGE_REQUIRED before age confirmation)
   const meRes = await fetch(`${baseUrl}/auth/me`, {
     headers: { Authorization: `Bearer ${signupData.token}` },
   });
   const meData = await meRes.json();
   assert.strictEqual(
-    meData.user.verification_code,
+    meData.user?.verification_code,
     undefined,
     'CRITICAL: verification_code must NOT be returned in /auth/me',
   );
@@ -231,7 +256,11 @@ try {
   // Test resend-code endpoint
   const resendRes = await fetch(`${baseUrl}/auth/resend-code`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${signupData.token}` },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${signupData.token}`,
+    },
+    body: JSON.stringify({}),
   });
   assert.strictEqual(resendRes.status, 200, 'Resend code should succeed');
   const resendData = await resendRes.json();

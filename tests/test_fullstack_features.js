@@ -163,7 +163,10 @@ async function runTests() {
     const prevJwt = process.env.JWT_SECRET;
     process.env.NODE_ENV = 'production';
     delete process.env.JWT_SECRET;
-    assert.throws(() => validateJwtSecret(), /JWT_SECRET must be set/);
+    assert.throws(
+      () => validateJwtSecret(),
+      /JWT_SECRET must be a unique secret of at least 32 characters/,
+    );
     process.env.JWT_SECRET = 'a'.repeat(40);
     assert.doesNotThrow(() => validateJwtSecret());
     if (prevJwt !== undefined) process.env.JWT_SECRET = prevJwt;
@@ -294,6 +297,13 @@ async function runTests() {
     const orgId = ownerSignup.org.id;
     createdOrgIds.push(orgId);
 
+    const ownerAgeRes = await fetch(`${BASE_URL}/api/privacy/workspace`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` },
+      body: JSON.stringify({ action: 'declare', age: 25 }),
+    });
+    assert.strictEqual(ownerAgeRes.status, 200, 'Owner age confirmation should succeed');
+
     const inviteRes = await fetch(`${BASE_URL}/org/team/invite`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` },
@@ -316,6 +326,16 @@ async function runTests() {
     const memberSignup = await memberSignupRes.json();
     assert.strictEqual(memberSignupRes.status, 200, memberSignup.error);
     assert.strictEqual(memberSignup.org.id, orgId, 'Invited user should share the same org_id');
+
+    const memberAgeRes = await fetch(`${BASE_URL}/api/privacy/workspace`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${memberSignup.token}`,
+      },
+      body: JSON.stringify({ action: 'declare', age: 25 }),
+    });
+    assert.strictEqual(memberAgeRes.status, 200, 'Member age confirmation should succeed');
 
     const meRes = await fetch(`${BASE_URL}/auth/me`, {
       headers: { Authorization: `Bearer ${memberSignup.token}` },
@@ -436,13 +456,29 @@ async function runTests() {
     const jobId = jobData.job?.id || jobData.id;
     createdJobIds.push(jobId);
 
+    const candEmail = `cand_${RUN_ID}@test.local`;
+    const ageNonce = crypto.randomUUID();
+    const regAgeRes = await fetch(`${BASE_URL}/api/privacy/registration`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jobId,
+        email: candEmail,
+        nonce: ageNonce,
+        action: 'declare',
+        age: 25,
+      }),
+    });
+    assert.strictEqual(regAgeRes.status, 200, 'Candidate registration age declaration failed');
+
     const startPubRes = await fetch(`${BASE_URL}/public/jobs/${jobId}/start`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         name: 'Recovery Candidate',
         resume_text: 'Test resume for recovery',
-        email: `cand_${RUN_ID}@test.local`,
+        email: candEmail,
+        ageNonce,
       }),
     });
     const startPub = await startPubRes.json();
@@ -785,7 +821,9 @@ async function runTests() {
     // ─── 15. Admin Full Control Panel -> Live User Website Sync ──────────────────
     const adminOrgId = `fs_admin_org_${RUN_ID}`;
     const adminId = `fs_admin_${RUN_ID}`;
-    const adminEmail = `fs_admin_${RUN_ID}@test.local`;
+    const adminEmail = (process.env.ADMIN_EMAIL || `fs_admin_${RUN_ID}@test.local`)
+      .trim()
+      .toLowerCase();
     createdOrgIds.push(adminOrgId);
     createdUserEmails.push(adminEmail);
     db.prepare(
@@ -797,7 +835,27 @@ async function runTests() {
       VALUES (?, ?, 'FS Superadmin', ?, 'x', 'superadmin', 1, 'approved')
     `,
     ).run(adminId, adminOrgId, adminEmail);
-    const adminToken = signToken({ id: adminId, email: adminEmail, role: 'superadmin' });
+    db.exec(`CREATE TABLE IF NOT EXISTS admin_access (
+      id TEXT PRIMARY KEY, email TEXT NOT NULL, admin_id TEXT NOT NULL,
+      permission TEXT, code_hash TEXT, attempts INTEGER NOT NULL DEFAULT 0,
+      expires BIGINT NOT NULL, session_id TEXT
+    )`);
+    const adminChallenge = crypto.randomUUID();
+    const adminSessionId = crypto.randomUUID();
+    db.prepare(
+      `INSERT INTO admin_access (id, email, admin_id, permission, attempts, expires, session_id)
+       VALUES (?, ?, ?, 'owner', 0, ?, ?)`,
+    ).run(adminChallenge, adminEmail, adminId, Date.now() + 600_000, adminSessionId);
+    const adminToken = signToken({
+      id: adminId,
+      org_id: adminOrgId,
+      email: adminEmail,
+      role: 'superadmin',
+      type: 'admin_session',
+      accessCodeVerified: true,
+      challenge: adminChallenge,
+      session: adminSessionId,
+    });
 
     snapshotSettingsKeys([
       'merchant_upi_id',
@@ -1015,14 +1073,46 @@ async function runTests() {
     const blindJobId = blindJobData.job?.id || blindJobData.id;
     createdJobIds.push(blindJobId);
 
+    const blindEmail = `cand_blind_${RUN_ID}@test.local`;
+    const blindNonce = crypto.randomUUID();
+    const blindAgeRes = await fetch(`${BASE_URL}/api/privacy/registration`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jobId: blindJobId,
+        email: blindEmail,
+        nonce: blindNonce,
+        action: 'declare',
+        age: 25,
+      }),
+    });
+    assert.strictEqual(blindAgeRes.status, 200, 'Blind candidate age declaration failed');
+
     const startBlindRes = await fetch(`${BASE_URL}/public/jobs/${blindJobId}/start`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'Blind Coder', email: `cand_blind_${RUN_ID}@test.local` }),
+      body: JSON.stringify({
+        name: 'Blind Coder',
+        email: blindEmail,
+        resume_text: 'Experienced algorithms engineer.',
+        ageNonce: blindNonce,
+      }),
     });
     const startBlind = await startBlindRes.json();
     assert.strictEqual(startBlindRes.status, 200, startBlind.error);
     const blindCandToken = startBlind.token;
+
+    const blindConsentRes = await fetch(`${BASE_URL}/i/${blindCandToken}/consent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accepted: true, version: 'interview-v2' }),
+    });
+    const blindConsentBody = await blindConsentRes.text();
+    assert.strictEqual(
+      blindConsentRes.status,
+      200,
+      `Blind candidate consent failed: ${blindConsentBody}`,
+    );
 
     const blindIvRes = await fetch(`${BASE_URL}/i/${blindCandToken}`);
     const blindIv = await blindIvRes.json();

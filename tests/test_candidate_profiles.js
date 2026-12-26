@@ -18,8 +18,8 @@ test('candidate mailbox, tenant scope and final-report publication', async (t) =
     path.join(dir, 'node_modules'),
     process.platform === 'win32' ? 'junction' : 'dir',
   );
-  for (const key of ['DATABASE_URL', 'PGPASSWORD', 'SUPABASE_URL', 'VERCEL'])
-    delete process.env[key];
+  for (const key of ['DATABASE_URL', 'PGPASSWORD', 'SUPABASE_URL', 'VERCEL']) process.env[key] = '';
+  process.env.SQLITE_TEST_PATH = path.join(dir, 'test.db');
   Object.assign(process.env, {
     EMAIL_PROVIDER: 'resend',
     RESEND_API_KEY: 'fixture-test-key',

@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { adminStore, writeBatch } from '../../db/adminStore.js';
 import { getEffectivePaymentConfig } from '../../services/platform/platformConfigService.js';
 import { getEffectiveSubscriptionPlans, buildSubscriptionQuote } from '../pricing.js';
+import { recordServerEvent } from '../../services/platform/serverMonitorService.js';
 
 export function registerStripeRoutes(
   billingRouter,
@@ -26,9 +27,21 @@ export function registerStripeRoutes(
         try {
           event = stripe.webhooks.constructEvent(rawBody, sig, secret);
         } catch {
+          recordServerEvent({
+            level: 'warn',
+            source: 'billing.webhook.stripe',
+            message: 'Invalid Stripe webhook signature rejected',
+            requestId: req.requestId || null,
+          });
           return res.status(400).json({ error: 'Invalid Stripe webhook signature.' });
         }
       } else if (!verifyStripeSignature(rawBody, sig, secret)) {
+        recordServerEvent({
+          level: 'warn',
+          source: 'billing.webhook.stripe',
+          message: 'Invalid Stripe webhook HMAC signature rejected',
+          requestId: req.requestId || null,
+        });
         return res.status(400).json({ error: 'Invalid Stripe webhook signature.' });
       }
 
@@ -217,6 +230,12 @@ export function registerStripeRoutes(
 
       res.json({ received: true, ignored: true, type: event.type || 'unknown' });
     } catch (err) {
+      recordServerEvent({
+        level: 'error',
+        source: 'billing.webhook.stripe',
+        message: err.message,
+        requestId: req.requestId || null,
+      });
       res.status(500).json({ error: err.message });
     }
   });

@@ -1,0 +1,55 @@
+name: FlexHire Live AI QA (Manual Only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_billable_calls:
+        description: 'Type RUN_LIVE_QA to confirm bounded billable API checks'
+        required: true
+        type: string
+      provider:
+        description: 'Provider to smoke-test'
+        required: true
+        default: 'deepgram'
+        type: choice
+        options:
+          - deepgram
+          - sarvam
+          - all
+      max_requests:
+        description: 'Hard cap on API requests (1-5)'
+        required: false
+        default: '3'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  live-ai-qa:
+    name: Manual Live Provider Smoke Test
+    runs-on: ubuntu-latest
+    environment: ai-qa-live
+    timeout-minutes: 5
+    if: inputs.confirm_billable_calls == 'RUN_LIVE_QA'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run bounded live AI QA smoke check
+        env:
+          ALLOW_LIVE_AI_QA: ${{ inputs.confirm_billable_calls }}
+          LIVE_QA_PROVIDER: ${{ inputs.provider }}
+          MAX_LIVE_QA_REQUESTS: ${{ inputs.max_requests }}
+          DEEPGRAM_QA_API_KEY: ${{ secrets.DEEPGRAM_QA_API_KEY }}
+          SARVAM_QA_API_KEY: ${{ secrets.SARVAM_QA_API_KEY }}
+        run: npm run test:ai-qa:live
