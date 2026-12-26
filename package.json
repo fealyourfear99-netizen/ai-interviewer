@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "vercel-build": "node scripts/build-vercel.mjs",
     "build:pages": "node scripts/build-pages.mjs",
+    "build:worker": "node scripts/build-pages.mjs --worker",
     "test": "node tests/run_tests.js && node tests/test_interview_turns.js && node tests/test_security.mjs",
     "mcp": "node mcp/server.js",
     "mcp:http": "node mcp/server.js --http",
