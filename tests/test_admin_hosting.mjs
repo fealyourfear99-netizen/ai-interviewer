@@ -37,6 +37,9 @@ try {
     const response = await page.goto(base + (width === 390 ? '/admin.html' : '/admin'));
     assert.equal(response.status(), 200);
     assert.match(response.headers()['cache-control'], /no-store/);
+    assert.equal(response.headers()['x-frame-options'], 'DENY');
+    assert.match(response.headers()['content-security-policy'], /frame-ancestors 'none'/);
+    assert.doesNotMatch(await response.text(), /<script>/);
     assert.match(response.headers()['x-robots-tag'], /noindex/);
     assert.match(await response.text(), /src="\/admin-assets\//);
     await page.getByRole('heading', { name: 'Admin sign in' }).waitFor({ timeout: 10000 });

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { extractIncidentMaps } from './incident-maps.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,10 +31,17 @@ extractIncidentMaps(
   true,
 );
 const shell = path.join(adminDir, 'index.html');
+// Serve the theme bootstrap as a same-origin file under the admin script policy.
+const adminHtml = fs
+  .readFileSync(shell, 'utf8')
+  .replace(/<script>([\s\S]*?)<\/script>/, (_, source) => {
+    const file = 'theme-' + createHash('sha256').update(source).digest('hex').slice(0, 16) + '.js';
+    fs.writeFileSync(path.join(adminDir, 'admin-assets', file), source);
+    return '<script src="/admin-assets/' + file + '"></script>';
+  });
 fs.writeFileSync(
   shell,
-  fs
-    .readFileSync(shell, 'utf8')
+  adminHtml
     .replace(/<title>.*?<\/title>/, '<title>Admin workspace | FlexHire</title>')
     .replace('content="index, follow"', 'content="noindex, nofollow"')
     .replace(/<link rel="canonical"[^>]*>/, ''),

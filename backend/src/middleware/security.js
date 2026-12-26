@@ -30,6 +30,14 @@ export function installSecurity(app) {
   }
   app.use((req, res, next) => {
     res.set(headers);
+    if (/^\/admin(?:\.html)?\/?$/i.test(req.path)) {
+      res.set({
+        'X-Frame-Options': 'DENY',
+        'Content-Security-Policy':
+          "base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://cdn.termsfeedtag.com",
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+      });
+    }
     if (
       req.headers.authorization ||
       req.method !== 'GET' ||

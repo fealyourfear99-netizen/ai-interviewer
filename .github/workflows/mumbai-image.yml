@@ -22,12 +22,18 @@ jobs:
         run: |
           set -euo pipefail
           docker build -t flexhire:build -f docker/Dockerfile .
+          docker run --rm --network none -v "$PWD/tests:/app/tests:ro" \
+            -e NODE_ENV=test -e TEST_SQLITE_IN_MEMORY=1 flexhire:build \
+            node --test tests/test_preview_tls.mjs \
+              tests/test_admin_system.js tests/test_interview_voice.mjs \
+              tests/test_candidate_profiles.js tests/test_interview_turns.js
           docker run --rm -d --name flexhire-test -p 127.0.0.1:3001:3001 \
             -e JWT_SECRET="$(openssl rand -hex 32)" \
             -e ENCRYPTION_MASTER_KEY="$(openssl rand -hex 32)" flexhire:build
           trap 'docker stop flexhire-test' EXIT
           curl -fsS --retry 10 --retry-all-errors --max-time 5 --retry-delay 2 http://127.0.0.1:3001/health || { docker logs flexhire-test; exit 1; }
-          curl -fsS http://127.0.0.1:3001/admin | grep '/admin-assets/'
+          curl -fsS -D /tmp/admin-headers http://127.0.0.1:3001/admin | grep '/admin-assets/'
+          grep -i '^x-frame-options: DENY' /tmp/admin-headers
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/api/admin/stats)" = 401
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: docker save flexhire:build | gzip -1 > image.tar.gz
