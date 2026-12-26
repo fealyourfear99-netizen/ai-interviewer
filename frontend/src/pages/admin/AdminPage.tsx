@@ -102,6 +102,7 @@ export function AdminPage() {
     (item) =>
       isOwner ||
       item.id === 'cms' ||
+      item.id === 'tree' ||
       (adminUser?.permission === 'administrator' &&
         ['users', 'billing', 'support'].includes(item.id)),
   );
@@ -202,8 +203,8 @@ export function AdminPage() {
       </header>
 
       <main className={tab === 'tree' ? 'w-full min-w-0 flex-1' : 'r1-container flex-1 py-8'}>
-        {tab === 'tree' && isOwner ? (
-          <ProjectTree key={teamRevision} token={adminToken} />
+        {tab === 'tree' ? (
+          <ProjectTree key={teamRevision} token={adminToken} user={adminUser} />
         ) : (
           <>
             <h1 key={tab} className="r1-operations-title">

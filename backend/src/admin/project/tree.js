@@ -78,15 +78,25 @@ export function projectTree(events = history, branches = catalog) {
       };
     }),
   }));
-  const all = groups.flatMap((b) => b.tasks),
-    open = all.filter((t) => !t.verified && !t.held);
-  const next =
-    priority.map((id) => open.find((t) => t.id === id)).find(Boolean) ??
-    open.find((t) => t.stage !== 'Later') ??
-    open[0];
+  function nextId(tasks) {
+    const open = tasks.filter((t) => !t.verified && !t.held);
+    const next =
+      priority.map((id) => open.find((t) => t.id === id)).find(Boolean) ??
+      open.find((t) => t.stage !== 'Later') ??
+      open[0];
+    return next?.id ?? null;
+  }
+  const all = groups.flatMap((g) => g.tasks);
+  const owners = [...new Set(groups.map((g) => g.owner).filter(Boolean))];
   return {
     groups,
-    next: next?.id ?? null,
+    next: nextId(all),
+    current: Object.fromEntries(
+      owners.map((owner) => [
+        owner,
+        nextId(groups.filter((g) => g.owner === owner).flatMap((g) => g.tasks)),
+      ]),
+    ),
     verified: all.filter((t) => t.verified).length,
     total: all.length,
     history: events.slice().reverse(),

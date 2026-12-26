@@ -165,13 +165,13 @@ export function useAdminConsole() {
           return;
         }
         setTab(
-          user.permission === 'owner'
-            ? openIncidents
-              ? 'incidents'
-              : new URLSearchParams(location.search).get('tab') === 'tree'
-                ? 'tree'
+          new URLSearchParams(location.search).get('tab') === 'tree'
+            ? 'tree'
+            : user.permission === 'owner'
+              ? openIncidents
+                ? 'incidents'
                 : 'overview'
-            : 'cms',
+              : 'cms',
         );
         if (user?.role !== 'superadmin') throw new Error('Invalid administrator session.');
         setAdminUser(user);

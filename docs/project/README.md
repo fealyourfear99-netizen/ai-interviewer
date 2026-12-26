@@ -1,6 +1,6 @@
 # FlexHire project tree
 
-Start from the branch containing this guide. A pull from another branch does not include this work until it is merged. Run `npm run tree` for the live queue and `npm run tree -- status Q1` for a task. The original evidence at 23922b5 covers the coding preview only. The production release includes the tree and its history, without deploying those other preview features. The deployed owner view is `/admin?tab=tree`. The owner endpoint reads the deployed Git snapshot, not an external database or a browser checkbox. Refresh after deployment. Administrator and developer roles use the repository handoff if granted repository access.
+Start from the branch containing this guide. A pull from another branch does not include this work until it is merged. Run `npm run tree` for the live queue and `npm run tree -- status Q1` for a task. The original evidence at 23922b5 covers the coding preview only. The production release includes the tree and its history, without deploying those other preview features. The deployed admin view is `/admin?tab=tree`. The read-only endpoint reads the deployed Git snapshot, not an external database or a browser checkbox. Refresh after deployment. Verified owners, developers and administrators can read the same roadmap and history. Only me filters by the signed-in first name or an account-specific branch preference in this browser. This preference cannot grant access. The highlighted node is the next eligible task in each member’s queue, not a live presence indicator. Shared work retains its own branch. Tree and List read the same data.
 
 ## Before every task
 
@@ -10,7 +10,7 @@ Start from the branch containing this guide. A pull from another branch does not
 
 ## Change and verify
 
-- Add a failing test first for regressions. Use Node 22.12+ with npm ci. Run Prettier on changed source files, npm run typecheck, npm run build, npm test with isolated test secrets and no production DB. For the built admin UI, run node tests/project-tree-ui.mjs with Playwright Chromium installed. The UI test uses mocked HTTP responses. The security suite uses real local routes and disposable SQLite.
+- Add a failing test first for regressions. Use Node 22.12+ with npm ci. Run Prettier on changed source files, npm run typecheck, npm run build, npm test with isolated test secrets and no production DB. For the built admin UI, run node tests/project-tree-ui.mjs with the playwright package and Chromium installed. The UI test uses mocked HTTP responses. The security suite uses real local routes and disposable SQLite.
 - Check the scope in the task. Static inspection cannot prove a live flow. Record provider, device, expected and observed outcome, environment and sanitized artifact reference when relevant. Never include credentials or personal data. Git evidence is a reviewer attestation, not tamper-proof certification.
 - Commit implementation and tests first. Avoid staging generated frontend/public churn. With a clean implementation commit, run the appropriate command below, replacing the placeholders. The CLI binds proof to HEAD and appends a timestamp. Record only a pass you saw. For blocked or regressed tasks use reopen with a reason, failing step and next action.
 

@@ -149,21 +149,21 @@
         "id": "G2",
         "title": "Verify access",
         "how": "Run the local admin API tests using isolated owner, administrator, developer and recruiter fixtures.",
-        "check": "Owner gets the tree. Other roles are denied. No session gets 401.",
+        "check": "Owners, administrators and developers can read the tree. Signed-out requests return 401. Recruiters and revoked sessions are denied. Team roles cannot write.",
         "stage": "Pending"
       },
       {
         "id": "G3",
         "title": "Check the interface",
         "how": "Exercise search, filtering, collapse, next task, detail panel and keyboard navigation on mobile and desktop.",
-        "check": "Readable at 390 and 1280 pixels. Reduced motion works. No horizontal page overflow.",
+        "check": "At 390 and 1280 pixels verify Tree and List, All and Only me, current paths, team counts, history, keyboard controls, reduced motion and no horizontal page overflow.",
         "stage": "Pending"
       },
       {
         "id": "G4",
         "title": "Check progression",
         "how": "Test verification, reopening and held work with synthetic event history. Refresh the dashboard after deployment.",
-        "check": "Only a recorded pass turns a task green. Exactly one eligible next task is red until none remain.",
+        "check": "Only a recorded pass turns a task green. One global next task and one current task per member advance independently. Verified and held work is excluded.",
         "stage": "Pending"
       }
     ],

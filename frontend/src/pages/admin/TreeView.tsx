@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import {
   ArrowUpRight,
+  ListTree,
+  Network,
+  User,
+  Users,
   ChevronDown,
   ChevronRight,
   Check,
@@ -13,6 +17,9 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import './project-tree.css';
+import './project-map.css';
+import { ProjectMap, TreeDialog } from './ProjectMap';
+import type { AdminUser } from './types';
 type Proof = {
   id: string;
   agent: string;
@@ -21,7 +28,7 @@ type Proof = {
   evidence: string;
   commit: string;
 };
-type Task = {
+export type Task = {
   id: string;
   title: string;
   how: string;
@@ -32,7 +39,7 @@ type Task = {
   stale: boolean;
   proof?: Proof;
 };
-type Branch = {
+export type Branch = {
   area: string;
   name: string;
   owner: string;
@@ -47,6 +54,7 @@ export type Plan = {
   total: number;
   verified: number;
   history: Proof[];
+  current: Record<string, string | null>;
 };
 function Evidence({ proof }: { proof: Proof }) {
   return (
@@ -61,31 +69,67 @@ function Evidence({ proof }: { proof: Proof }) {
     </div>
   );
 }
-export function TreeView({ data }: { data: Plan }) {
-  const { groups, next, history, total, verified } = data;
+export function TreeView({ data, user }: { data: Plan; user: AdminUser | null }) {
+  const members = Object.keys(data.current).filter((o) => o !== 'Team');
+  const fullName = (user?.full_name || user?.fullName || '').trim();
+  const firstName = fullName.split(/\s+/)[0];
+  const inferred = members.find((o) => o.toLowerCase() === firstName.toLowerCase()) || '';
+  // Personalization only. The backend enforces access independently of profile names.
+  const pref = 'fh-tree-member:' + user?.id;
+  const [mine, setMine] = useState(() => {
+    try {
+      const value = localStorage.getItem(pref);
+      return inferred || (value && members.includes(value) ? value : '');
+    } catch {
+      return inferred;
+    }
+  });
+  const [personal, setPersonal] = useState(false);
+  const [map, setMap] = useState(true);
+  const [folded, setFolded] = useState(false);
+  const groups = data.groups.filter((g) => !personal || g.owner === mine);
   const all = groups.flatMap((g) => g.tasks);
-  const [selected, setSelected] = useState(next || all[0].id);
-  const [open, setOpen] = useState<string[]>(
-    groups.filter((g) => g.tasks.some((t) => t.id === next)).map((g) => g.name),
+  const ids = new Set(all.map((t) => t.id));
+  const history = data.history.filter((e) => ids.has(e.id));
+  const next = personal ? data.current[mine] : data.next;
+  const current = new Set(Object.values(data.current).filter(Boolean));
+  const total = all.length,
+    verified = all.filter((t) => t.verified).length;
+  const initial = (name: string) =>
+    data.groups
+      .filter((g) => (!name || g.owner === name) && g.tasks.some((t) => current.has(t.id)))
+      .map((g) => g.name);
+  const [selected, setSelected] = useState(
+    data.current[mine] || data.next || data.groups[0].tasks[0].id,
   );
+  const [open, setOpen] = useState(() => initial(''));
   const [closed, setClosed] = useState<string[]>([]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('All');
   const [owner, setOwner] = useState('Everyone');
   const [details, setDetails] = useState(false);
   const [log, setLog] = useState(false);
-  const task = all.find((t) => t.id === selected)!;
+  const task = all.find((t) => t.id === selected) || all[0];
   const branch = groups.find((g) => g.tasks.includes(task))!;
   const status = (t: Task) =>
-    t.verified ? 'Verified' : t.id === next ? 'Next' : t.held ? 'On hold' : 'Pending';
+    t.verified
+      ? 'Verified'
+      : t.id === next
+        ? 'Next'
+        : current.has(t.id)
+          ? 'Current'
+          : t.held
+            ? 'On hold'
+            : 'Pending';
   const focusNode = (id: string) => {
     setSelected(id);
     setLog(false);
     setDetails(true);
-    if (window.matchMedia('(max-width: 800px)').matches)
+    if (!map && window.matchMedia('(max-width: 800px)').matches)
       requestAnimationFrame(() => document.getElementById('tr-detail')?.focus());
   };
   const reset = () => {
+    setFolded(false);
     setQuery('');
     setFilter('All');
     setOwner('Everyone');
@@ -93,12 +137,37 @@ export function TreeView({ data }: { data: Plan }) {
   function jump(id: string) {
     reset();
     setClosed([]);
-    setOpen([groups.find((g) => g.tasks.some((t) => t.id === id))!.name]);
-    focusNode(id);
+    setOpen([
+      ...new Set([
+        ...initial(personal ? mine : ''),
+        groups.find((g) => g.tasks.some((t) => t.id === id))!.name,
+      ]),
+    ]);
+    setLog(false);
+    setSelected(id);
+    setDetails(false);
     requestAnimationFrame(() => {
-      if (window.innerWidth > 800)
-        document.getElementById('tr-' + id)?.scrollIntoView({ block: 'nearest' });
+      const el = document.getElementById('tr-' + id);
+      el?.focus({ preventScroll: true });
+      el?.scrollIntoView({
+        block: 'center',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      });
     });
+  }
+  function scope(onlyMe: boolean, name = mine) {
+    setPersonal(onlyMe);
+    reset();
+    setLog(false);
+    setDetails(false);
+    setClosed([]);
+    setOpen(initial(onlyMe ? name : ''));
+    setSelected(
+      data.current[name] ||
+        data.groups.find((g) => g.owner === name)?.tasks[0].id ||
+        data.next ||
+        data.groups[0].tasks[0].id,
+    );
   }
   const searching = Boolean(query.trim() || filter !== 'All' || owner !== 'Everyone');
   const visible = groups
@@ -118,26 +187,198 @@ export function TreeView({ data }: { data: Plan }) {
   const areas = Array.from(new Set(visible.map((g) => g.area)));
   const toggle = (arr: string[], s: string) =>
     arr.includes(s) ? arr.filter((i) => i !== s) : [...arr, s];
+  const expandedGroups = searching
+    ? visible.filter((g) => !closed.includes(g.name)).map((g) => g.name)
+    : open;
+  const leaf = (t: Task) => (
+    <button
+      className="tr-task"
+      id={'tr-' + t.id}
+      aria-current={!log && selected === t.id}
+      onClick={() => focusNode(t.id)}
+    >
+      <i className={'tr-dot ' + status(t)}>{t.verified && <Check size={10} />}</i>
+      <small>{t.id}</small>
+      <span>{t.title}</span>
+      <em>{status(t)}</em>
+    </button>
+  );
+  const close = () => {
+    setDetails(false);
+    setLog(false);
+  };
+  const panel = task && (
+    <aside
+      id="tr-detail"
+      tabIndex={-1}
+      aria-label="Task details"
+      className={details ? 'tr-panel tr-open' : 'tr-panel'}
+    >
+      <button
+        className="tr-return"
+        onClick={() => {
+          setDetails(false);
+          setLog(false);
+          requestAnimationFrame(() =>
+            (
+              document.getElementById('tr-' + selected) || document.getElementById('tr-canvas')
+            )?.focus(),
+          );
+        }}
+      >
+        Back to tree
+      </button>
+      {log ? (
+        <>
+          <h2>Verification history</h2>
+          {!history.length && <p>No checks recorded.</p>}
+          {history.map((e, i) => (
+            <button className="tr-event" key={i} onClick={() => jump(e.id)}>
+              <b>
+                {e.id} · {all.find((t) => t.id === e.id)?.title}
+              </b>
+              <Evidence proof={e} />
+            </button>
+          ))}
+        </>
+      ) : (
+        task && (
+          <div key={selected} className="tr-card">
+            <small>
+              {branch.area} / {branch.name}
+            </small>
+            <div className="tr-state">
+              <i className={'tr-dot ' + status(task)} />
+              {status(task)} · {task.id} <span>{branch.owner}</span>
+            </div>
+            <h2>{task.title}</h2>
+            <p className="tr-origin">
+              {branch.source} · Baseline: {task.stage}
+            </p>
+            <h3>How to do it</h3>
+            <p>{task.how}</p>
+            {task.how.includes('FastAPI') && (
+              <p>
+                FlexHire uses Express. Apply this contract there first. FastAPI is an optional
+                handbook example.
+              </p>
+            )}
+            <div className="tr-check">
+              <h3>Pass condition</h3>
+              <p>{task.check}</p>
+            </div>
+            <h3>Where to start</h3>
+            <code>{branch.path}</code>
+            {branch.links.map((link) => (
+              <a key={link} href={link} target="_blank" rel="noreferrer">
+                {link.split('/').slice(-2).join('/')} <ArrowUpRight size={14} />
+              </a>
+            ))}
+            <h3>Agent evidence</h3>
+            {task.stale && <strong>Definition changed. Retest required.</strong>}
+            {task.proof ? (
+              <Evidence proof={task.proof} />
+            ) : (
+              <p>
+                {task.held
+                  ? 'Wait for owner review before starting.'
+                  : 'No verified result yet. Record a passing check in Git after testing.'}
+              </p>
+            )}
+            <code>npm run tree -- status {task.id}</code>
+            {next && next !== task.id && (
+              <button className="tr-jump" onClick={() => jump(next)}>
+                Next task · {next} <ArrowRight size={14} />
+              </button>
+            )}
+          </div>
+        )
+      )}
+    </aside>
+  );
   return (
     <div className="fh-tree">
       <div className="tr-head">
         <div>
-          <small>FLEXHIRE / ENGINEERING</small>
+          <small>FLEXHIRE / {fullName || 'ENGINEERING'}</small>
           <h1>Project tree</h1>
-          <small>Checks include preview work. See Updates for the tested revision.</small>
+          <small>Next tasks by person · Includes preview checks</small>
         </div>
-        <div className="tr-tally">
-          <b>
-            {verified} / {total}
-          </b>{' '}
-          verified <progress max={total} value={verified} />
+        <div className="tm-switches">
+          <div role="group" aria-label="Layout">
+            <button
+              aria-pressed={map}
+              onClick={() => {
+                setMap(true);
+                close();
+              }}
+            >
+              <Network size={16} />
+              Tree
+            </button>
+            <button
+              aria-pressed={!map}
+              onClick={() => {
+                setMap(false);
+                close();
+              }}
+            >
+              <ListTree size={16} />
+              List
+            </button>
+          </div>
+          <div role="group" aria-label="Task scope">
+            <button aria-pressed={!personal} onClick={() => scope(false)}>
+              <Users size={16} />
+              All
+            </button>
+            <button aria-pressed={personal} onClick={() => scope(true)}>
+              <User size={16} />
+              Only me
+            </button>
+          </div>
         </div>
-        <button className="tr-jump" disabled={!next} onClick={() => next && jump(next)}>
-          <Focus size={17} />
-          {next ? 'Go to next · ' + next : 'Review holds'}
-        </button>
+        {total > 0 && (
+          <div className="tr-tally">
+            <b>
+              {verified} / {total}
+            </b>{' '}
+            verified <progress max={total} value={verified} />
+          </div>
+        )}
+        {total > 0 && (
+          <button className="tr-jump" disabled={!next} onClick={() => next && jump(next)}>
+            <Focus size={17} />
+            {next ? 'Go to next · ' + next : 'No open tasks'}
+          </button>
+        )}
       </div>
       <div className="tr-tools">
+        {!inferred && (
+          <select
+            aria-label="My project name"
+            value={mine}
+            onChange={(e) => {
+              const name = e.target.value;
+              setMine(name);
+              scope(personal, name);
+              try {
+                localStorage.setItem(pref, name);
+              } catch {
+                /* This session only. */
+              }
+            }}
+          >
+            <option value="" disabled>
+              Choose my name
+            </option>
+            {members.map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+        )}
         <label>
           <Search size={16} />
           <input
@@ -147,23 +388,29 @@ export function TreeView({ data }: { data: Plan }) {
             onChange={(e) => {
               setQuery(e.target.value);
               setClosed([]);
+              setFolded(false);
+              setLog(false);
               setDetails(false);
             }}
           />
         </label>
-        <select
-          aria-label="Team member"
-          value={owner}
-          onChange={(e) => {
-            setOwner(e.target.value);
-            setClosed([]);
-            setDetails(false);
-          }}
-        >
-          {['Everyone', ...new Set(groups.map((g) => g.owner))].map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
+        {!personal && (
+          <select
+            aria-label="Team member"
+            value={owner}
+            onChange={(e) => {
+              setOwner(e.target.value);
+              setClosed([]);
+              setFolded(false);
+              setLog(false);
+              setDetails(false);
+            }}
+          >
+            {['Everyone', ...new Set(groups.map((g) => g.owner))].map((o) => (
+              <option key={o}>{o}</option>
+            ))}
+          </select>
+        )}
         <select
           aria-label="Task status"
           value={filter}
@@ -173,11 +420,13 @@ export function TreeView({ data }: { data: Plan }) {
             setDetails(false);
           }}
         >
-          {['All', 'Next', 'Pending', 'Verified', 'On hold'].map((o) => (
-            <option key={o} value={o}>
-              {o === 'All' ? 'All states' : o}
-            </option>
-          ))}
+          {['All', 'Next', ...(!personal ? ['Current'] : []), 'Pending', 'Verified', 'On hold'].map(
+            (o) => (
+              <option key={o} value={o}>
+                {o === 'All' ? 'All states' : o}
+              </option>
+            ),
+          )}
         </select>
         <button
           onClick={() => {
@@ -204,7 +453,7 @@ export function TreeView({ data }: { data: Plan }) {
           onClick={() => {
             setLog(!log);
             setDetails(true);
-            if (innerWidth <= 800)
+            if (!map && innerWidth <= 800)
               requestAnimationFrame(() => document.getElementById('tr-detail')?.focus());
           }}
         >
@@ -212,192 +461,131 @@ export function TreeView({ data }: { data: Plan }) {
           Updates
         </button>
       </div>
-      <div className="tr-layout">
-        <section aria-label="Project branches" className="tr-canvas" id="tr-canvas" tabIndex={-1}>
-          <div className="tr-legend">
-            <span>
-              <i className="tr-dot Verified" />
-              Verified
-            </span>
-            <span>
-              <i className="tr-dot Next" />
-              Next
-            </span>
-            <span>
-              <i className="tr-dot" />
-              Pending or held
-            </span>
-          </div>
-          <button
-            className="tr-root"
-            aria-expanded={areas.some((a) => !closed.includes(a))}
-            onClick={() => setClosed(areas.every((a) => closed.includes(a)) ? [] : areas)}
-          >
-            <GitBranch size={17} />
-            FlexHire <small>{visible.reduce((n, g) => n + g.tasks.length, 0)} tasks</small>
-          </button>
-          {!visible.length && (
-            <p>
-              No matching tasks. <button onClick={reset}>Clear filters</button>
-            </p>
-          )}
-          <ul>
-            {areas.map((area) => {
-              const subset = visible.filter((g) => g.area === area);
-              const items = subset.flatMap((g) => g.tasks);
-              const expanded = !closed.includes(area);
-              return (
-                <li key={area}>
-                  <button
-                    className="tr-area"
-                    aria-expanded={expanded}
-                    onClick={() => setClosed(toggle(closed, area))}
-                  >
-                    {expanded ? <ChevronDown /> : <ChevronRight />}
-                    {area}
-                    <small>
-                      {items.filter((t) => t.verified).length}/{items.length}
-                    </small>
-                  </button>
-                  {expanded && (
-                    <ul>
-                      {subset.map((g) => {
-                        const show = searching ? !closed.includes(g.name) : open.includes(g.name);
-                        return (
-                          <li key={g.name}>
-                            <button
-                              className="tr-group"
-                              aria-expanded={show}
-                              onClick={() =>
-                                searching
-                                  ? setClosed(toggle(closed, g.name))
-                                  : setOpen(toggle(open, g.name))
-                              }
-                            >
-                              {show ? <ChevronDown /> : <ChevronRight />}
-                              {g.name}
-                              <small>
-                                {g.owner} · {g.tasks.filter((t) => t.verified).length}/
-                                {g.tasks.length}
-                              </small>
-                            </button>
-                            {show && (
-                              <ul>
-                                {g.tasks.map((t) => (
-                                  <li key={t.id}>
-                                    <button
-                                      className="tr-task"
-                                      id={'tr-' + t.id}
-                                      aria-current={!log && selected === t.id}
-                                      onClick={() => focusNode(t.id)}
-                                    >
-                                      <i className={'tr-dot ' + status(t)}>
-                                        {t.verified && <Check size={10} />}
-                                      </i>
-                                      <small>{t.id}</small>
-                                      <span>{t.title}</span>
-                                      <em>{status(t)}</em>
-                                    </button>
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-        <aside
-          id="tr-detail"
-          tabIndex={-1}
-          aria-label="Task details"
-          className={details ? 'tr-panel tr-open' : 'tr-panel'}
-        >
-          <button
-            className="tr-return"
-            onClick={() => {
-              setDetails(false);
-              setLog(false);
-              requestAnimationFrame(() =>
-                (
-                  document.getElementById('tr-' + selected) || document.getElementById('tr-canvas')
-                )?.focus(),
-              );
-            }}
-          >
-            ↓ Back to tree
-          </button>
-          {log ? (
-            <>
-              <h2>Verification history</h2>
-              {!history.length && <p>No checks recorded.</p>}
-              {history.map((e, i) => (
-                <button className="tr-event" key={i} onClick={() => jump(e.id)}>
-                  <b>
-                    {e.id} · {all.find((t) => t.id === e.id)?.title}
-                  </b>
-                  <Evidence proof={e} />
-                </button>
-              ))}
-            </>
-          ) : (
-            <div key={selected} className="tr-card">
-              <small>
-                {branch.area} / {branch.name}
-              </small>
-              <div className="tr-state">
-                <i className={'tr-dot ' + status(task)} />
-                {status(task)} · {task.id} <span>{branch.owner}</span>
-              </div>
-              <h2>{task.title}</h2>
-              <p className="tr-origin">
-                {branch.source} · Baseline: {task.stage}
-              </p>
-              <h3>How to do it</h3>
-              <p>{task.how}</p>
-              {task.how.includes('FastAPI') && (
-                <p>
-                  FlexHire uses Express. Apply this contract there first. FastAPI is an optional
-                  handbook example.
-                </p>
-              )}
-              <div className="tr-check">
-                <h3>Pass condition</h3>
-                <p>{task.check}</p>
-              </div>
-              <h3>Where to start</h3>
-              <code>{branch.path}</code>
-              {branch.links.map((link) => (
-                <a key={link} href={link} target="_blank" rel="noreferrer">
-                  {link.split('/').slice(-2).join('/')} <ArrowUpRight size={14} />
-                </a>
-              ))}
-              <h3>Agent evidence</h3>
-              {task.stale && <strong>Definition changed. Retest required.</strong>}
-              {task.proof ? (
-                <Evidence proof={task.proof} />
-              ) : (
-                <p>
-                  {task.held
-                    ? 'Wait for owner review before starting.'
-                    : 'No verified result yet. Record a passing check in Git after testing.'}
-                </p>
-              )}
-              <code>npm run tree -- status {task.id}</code>
-              {next && next !== task.id && (
-                <button className="tr-jump" onClick={() => jump(next)}>
-                  Next task · {next} <ArrowRight size={14} />
+      {personal && !mine ? (
+        <div className="tm-choose">
+          <h2>Which branch is yours?</h2>
+          <p>Choose your name above. This browser will remember it for your account.</p>
+        </div>
+      ) : (
+        <div className={'tr-layout' + (map ? ' tm-layout' : '')}>
+          <section aria-label="Project branches" className="tr-canvas" id="tr-canvas" tabIndex={-1}>
+            <div className="tr-legend">
+              {mine && (
+                <button
+                  className="tm-location"
+                  disabled={!data.current[mine]}
+                  onClick={() => data.current[mine] && jump(data.current[mine]!)}
+                >
+                  <Focus size={15} />
+                  {mine} · You {data.current[mine] ? '→ ' + data.current[mine] : '· No open tasks'}
                 </button>
               )}
+              <span>
+                <i className="tr-dot Verified" />
+                Verified
+              </span>
+              <span>
+                <i className="tr-dot Next" />
+                Next / current
+              </span>
+              <span>
+                <i className="tr-dot" />
+                Pending or held
+              </span>
             </div>
-          )}
-        </aside>
-      </div>
+            {!visible.length ? (
+              <p>
+                No matching tasks. <button onClick={reset}>Clear filters</button>
+              </p>
+            ) : map ? (
+              <ProjectMap
+                key={[personal, owner, query, filter].join('/')}
+                folded={folded}
+                setFolded={setFolded}
+                current={data.current}
+                groups={visible}
+                mine={mine}
+                open={expandedGroups}
+                leaf={leaf}
+                toggle={(name) =>
+                  searching ? setClosed(toggle(closed, name)) : setOpen(toggle(open, name))
+                }
+                focus={(id) => focusNode(id)}
+              />
+            ) : (
+              <>
+                <button
+                  className="tr-root"
+                  aria-expanded={areas.some((a) => !closed.includes(a))}
+                  onClick={() => setClosed(areas.every((a) => closed.includes(a)) ? [] : areas)}
+                >
+                  <GitBranch size={17} />
+                  FlexHire <small>{visible.reduce((n, g) => n + g.tasks.length, 0)} tasks</small>
+                </button>
+                <ul>
+                  {areas.map((area) => {
+                    const subset = visible.filter((g) => g.area === area);
+                    const items = subset.flatMap((g) => g.tasks);
+                    const expanded = !closed.includes(area);
+                    return (
+                      <li key={area}>
+                        <button
+                          className="tr-area"
+                          aria-expanded={expanded}
+                          onClick={() => setClosed(toggle(closed, area))}
+                        >
+                          {expanded ? <ChevronDown /> : <ChevronRight />}
+                          {area}
+                          <small>
+                            {items.filter((t) => t.verified).length}/{items.length}
+                          </small>
+                        </button>
+                        {expanded && (
+                          <ul>
+                            {subset.map((g) => {
+                              const show = searching
+                                ? !closed.includes(g.name)
+                                : open.includes(g.name);
+                              return (
+                                <li key={g.name}>
+                                  <button
+                                    className="tr-group"
+                                    aria-expanded={show}
+                                    onClick={() =>
+                                      searching
+                                        ? setClosed(toggle(closed, g.name))
+                                        : setOpen(toggle(open, g.name))
+                                    }
+                                  >
+                                    {show ? <ChevronDown /> : <ChevronRight />}
+                                    {g.name}
+                                    <small>
+                                      {g.owner} · {g.tasks.filter((t) => t.verified).length}/
+                                      {g.tasks.length}
+                                    </small>
+                                  </button>
+                                  {show && (
+                                    <ul>
+                                      {g.tasks.map((t) => (
+                                        <li key={t.id}>{leaf(t)}</li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+          </section>
+          {map ? details && <TreeDialog close={close}>{panel}</TreeDialog> : panel}
+        </div>
+      )}
     </div>
   );
 }

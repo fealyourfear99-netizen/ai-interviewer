@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { apiFetch } from '@/lib/api';
 import { TreeView, type Plan } from './TreeView';
 
-export function ProjectTree({ token }: { token: string }) {
+import type { AdminUser } from './types';
+export function ProjectTree({ token, user }: { token: string; user: AdminUser | null }) {
   const [data, setData] = useState<Plan>();
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -28,7 +29,7 @@ export function ProjectTree({ token }: { token: string }) {
       </div>
     );
   return data ? (
-    <TreeView data={data} />
+    <TreeView data={data} user={user} />
   ) : (
     <p role="status" className="p-8">
       Loading project tree…

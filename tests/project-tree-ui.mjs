@@ -21,6 +21,12 @@ try {
     await page.addInitScript(() =>
       localStorage.setItem('roundone_admin_token', 'fh-admin-00000000-0000-4000-8000-000000000001'),
     );
+    let identity = {
+      id: 'test',
+      role: 'superadmin',
+      full_name: 'Aditya Example',
+      permission: 'owner',
+    };
     await page.route('**/*', (route) => {
       const u = new URL(route.request().url());
       if (u.hostname !== '127.0.0.1') return route.abort();
@@ -29,7 +35,7 @@ try {
         json: u.pathname.endsWith('project-tree')
           ? plan
           : u.pathname.endsWith('/auth/me')
-            ? { user: { id: 'test', role: 'superadmin', permission: 'owner' } }
+            ? { user: identity }
             : {},
       });
     });
@@ -55,6 +61,49 @@ try {
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await check();
       const click = (name) => page.getByRole('button', { name, exact: true }).click();
+      const me = page.locator('.tm-person[data-mine=true]');
+      assert.match(await me.innerText(), /Aditya/);
+      assert.equal(await page.locator('.tm-person').count(), 5);
+      assert.equal(await page.locator('.tm-edges path').count(), 5);
+      for (const [person, id] of Object.entries(plan.current)) {
+        if (!id) continue;
+        const lane = page.getByRole('region', {
+          name: (person === 'Team' ? 'Shared' : person) + ' tasks',
+          exact: true,
+        });
+        assert.match(await lane.locator('.tm-person').innerText(), new RegExp(id));
+        assert.equal(
+          await lane.locator('.tm-leaf.tm-current button').getAttribute('id'),
+          'tr-' + id,
+        );
+      }
+      await page.locator('.tm-fog').waitFor({ state: 'attached' });
+      assert.equal(await me.evaluate((el) => getComputedStyle(el).display), 'grid');
+      if (width === 390)
+        assert.equal(
+          await page
+            .locator('.tm-current>.tr-task')
+            .first()
+            .evaluate((el) => getComputedStyle(el).animationName),
+          'none',
+        );
+      await click('Only me');
+      await check();
+      const myTasks = plan.groups.filter((g) => g.owner === 'Aditya').flatMap((g) => g.tasks);
+      assert.equal(await page.locator('.tm-person').count(), 1);
+      await click('Expand all');
+      assert.equal(await page.locator('.tr-task').count(), myTasks.length);
+      await click('Updates');
+      assert.equal(
+        await page.locator('.tr-event').count(),
+        plan.history.filter((e) => myTasks.some((t) => e.id === t.id)).length,
+      );
+      await page.keyboard.press('Escape');
+      await click('List');
+      await check();
+      assert.equal(await page.locator('.tr-task').count(), myTasks.length);
+      await click('All');
+      await click('Tree');
       await click('Expand all');
       assert.equal(await page.locator('.tr-task').count(), plan.total);
       assert.equal(await page.locator('.tr-task .Next').count(), Number(Boolean(plan.next)));
@@ -64,6 +113,7 @@ try {
       await page.getByLabel('Search tasks').fill('V11');
       await page.locator('#tr-V11').click();
       assert.match(await page.locator('#tr-detail').innerText(), /Barge-in/);
+      await click('Back to tree');
       await page.getByLabel('Search tasks').fill('');
       await page.getByLabel('Team member').selectOption('Piyush');
       assert.equal(
@@ -79,7 +129,7 @@ try {
       }
       await page.getByLabel('Task status').selectOption('Verified');
       assert.equal(await page.locator('.tr-task').count(), plan.verified);
-      await page.locator('.tr-tools button').last().focus();
+      await page.getByRole('button', { name: 'Updates', exact: true }).focus();
       await page.keyboard.press('Enter');
       assert.equal(await page.locator('.tr-event').count(), plan.history.length);
       if (plan.history.length) {
@@ -94,6 +144,33 @@ try {
         await page.locator('.tr-task').count(),
         plan.groups.flatMap((g) => g.tasks).filter((t) => t.held).length,
       );
+      await check();
+      for (const [permission, name] of [
+        ['administrator', 'Piyush'],
+        ['developer', 'Himanshu'],
+        ['developer', 'Harshit'],
+      ]) {
+        identity = { ...identity, id: name, permission, full_name: name + ' Example' };
+        await page.reload();
+        await me.waitFor();
+        assert.ok((await me.innerText()).includes(name));
+        assert.ok((await me.innerText()).includes(plan.current[name]));
+        assert.equal(await page.getByRole('tab', { name: 'Login history' }).count(), 0);
+        await click('Only me');
+        assert.equal(await page.locator('.tm-person').count(), 1);
+        await check();
+      }
+      identity = { ...identity, id: 'unmatched', full_name: 'Example' };
+      await page.reload();
+      await click('Only me');
+      await page.getByText('Which branch is yours?').waitFor();
+      await page.getByLabel('My project name').selectOption('Harshit');
+      await page.reload();
+      await me.waitFor();
+      assert.match(await me.innerText(), /Harshit/);
+      await page.getByRole('button', { name: 'Expand all' }).click();
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.locator('.tm-fog').waitFor({ state: 'detached' });
       await check();
       assert.deepEqual(errors, []);
       console.log(width, 'UI passed');

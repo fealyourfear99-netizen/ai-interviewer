@@ -78,6 +78,7 @@ export function allowed(permission, route, method) {
     ((route === '/support' && method === 'GET') || (route === '/support/:id' && method === 'PATCH'))
   )
     return true;
+  if (route === '/project-tree' && method === 'GET') return true;
   if (['/auth/me', '/auth/logout'].includes(route)) return true;
   if (route === '/main-pages' && method === 'PUT') return true;
   if (['/pages', '/pages/:id', '/resources', '/resources/:id'].includes(route)) return true;

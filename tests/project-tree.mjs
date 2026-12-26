@@ -24,3 +24,20 @@ assert.equal(projectTree([{ ...event, definition: '0'.repeat(64) }]).verified, 0
 assert.throws(() => projectTree([{ ...event, evidence: '' }]));
 assert.equal(projectTree([], [{ tasks: [{ ...item, stage: 'On hold' }] }]).next, null);
 console.log('Tree coverage, progress, holds, stale proof and reopen passed.');
+
+const sample = [
+  { owner: 'A', tasks: [item, { ...item, id: 'Q2' }] },
+  {
+    owner: 'B',
+    tasks: [
+      { ...item, id: 'B1', stage: 'On hold' },
+      { ...item, id: 'B2' },
+    ],
+  },
+];
+assert.deepEqual(projectTree([], sample).current, { A: 'Q1', B: 'B2' });
+assert.deepEqual(projectTree([event], sample).current, { A: 'Q2', B: 'B2' });
+assert.equal(projectTree([{ ...event, definition: '0'.repeat(64) }], sample).current.A, 'Q1');
+assert.equal(projectTree([event], [{ owner: 'A', tasks: [item] }]).current.A, null);
+assert.equal(Object.keys(tree.current).filter((name) => name !== 'Team').length, 4);
+console.log('Individual queues, stale evidence, holds and completed branches passed.');

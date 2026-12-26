@@ -79,8 +79,15 @@ export async function testLoginHistory({ call, db, email, token }) {
       );
       const session = await fixtureSession(admin);
       await call('/api/admin/auth/me', 200, null, session);
-      await call(tree, 403, null, session);
+      const memberPlan = await call(tree, 200, null, session);
+      assert.ok(memberPlan.total >= 160);
+      assert.ok(memberPlan.current.Piyush);
+      const { allowed } = await import('../backend/src/admin/adminAccess.js');
+      for (const method of ['PATCH', 'POST', 'DELETE', 'PUT'])
+        assert.equal(allowed(permission, '/project-tree', method), false);
       await call(url, 403, null, session);
+      await call('/api/admin/auth/logout', 200, {}, session);
+      await call(tree, 403, null, session);
     }
     const plan = await call(tree, 200, null, owner);
     assert.ok(plan.total >= 160);

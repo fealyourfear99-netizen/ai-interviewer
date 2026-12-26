@@ -183,7 +183,6 @@ export async function requireAdmin(req, res, next) {
 
 adminRouter.get('/project-tree', requireAdmin, async (req, res, next) => {
   res.set('Cache-Control', 'private, no-store');
-  if (req.admin?.permission !== 'owner') return res.sendStatus(403);
   try {
     const { projectTree } = await import('./project/tree.js');
     res.json(projectTree());
