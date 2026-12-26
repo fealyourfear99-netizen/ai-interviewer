@@ -1,7 +1,7 @@
 import { db } from '../db/database.js';
 import { getPostgresPool } from '../db/postgres.js';
 import { sqliteTimestamp, hydrateOrgJobsFromPostgres } from './sync/jobs.js';
-import { safeJson } from './sync/serialization.js';
+import { safeJsonStr } from './sync/serialization.js';
 export { persistOrgAndUserToPostgres } from './sync/accounts.js';
 export { hydrateUserFromPostgres } from './sync/accounts.js';
 export { persistJobToPostgres } from './sync/jobs.js';
@@ -318,14 +318,14 @@ export async function pushToSupabase() {
           i.auto_submit_timer,
           i.proctor_warnings,
           i.disqualified_reason,
-          safeJson(i.proctor_logs),
+          safeJsonStr(i.proctor_logs),
           i.dispatch_status,
           i.dispatch_channel,
           i.source,
-          safeJson(i.dsa_result),
+          safeJsonStr(i.dsa_result),
           i.code_draft,
           i.code_lang,
-          safeJson(i.code_history),
+          safeJsonStr(i.code_history),
         ],
       );
     }
@@ -346,7 +346,7 @@ export async function pushToSupabase() {
         [
           r.id,
           r.interview_id,
-          safeJson(r.raw_json || r.json),
+          safeJsonStr(r.raw_json || r.json),
           r.model || 'gemini-2.5-flash',
           r.created_at,
         ],

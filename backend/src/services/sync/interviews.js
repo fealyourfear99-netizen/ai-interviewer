@@ -66,11 +66,13 @@ export async function persistInterviewToPostgres(interviewId) {
         const iv = db.prepare('SELECT * FROM interviews WHERE id = ?').get(interviewId);
         if (!iv) return false;
         const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(iv.job_id);
-        if (job) await persistJobToPostgres(job);
+        // A session may hold an older cached role. Only create missing roles here.
+        const pool = getPostgresPool();
+        if (job && !(await pool.query('SELECT 1 FROM jobs WHERE id=$1', [job.id])).rowCount)
+          await persistJobToPostgres(job);
         const cand = db.prepare('SELECT * FROM candidates WHERE id = ?').get(iv.candidate_id);
         if (cand) await persistCandidateToPostgres(cand);
 
-        const pool = getPostgresPool();
         await pool.query(
           `INSERT INTO interviews (
            id, job_id, candidate_id, token_hash, state, started_at, ended_at, expires_at,
