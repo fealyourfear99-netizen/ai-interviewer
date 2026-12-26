@@ -133,6 +133,14 @@ export async function requireAdmin(req, res, next) {
         .json({ error: 'Access denied: Super Administrator privileges required' });
     }
 
+    if (
+      req.cloudflareAdminEmail &&
+      req.cloudflareAdminEmail !== decoded.email?.trim().toLowerCase()
+    ) {
+      return res
+        .status(403)
+        .json({ error: 'Sign in with the same email used for Cloudflare Access.' });
+    }
     const permission = await permissionFor(decoded);
     if (!allowed(permission, req.route.path, req.method)) {
       return res.status(403).json({ error: 'Access denied for this session.' });

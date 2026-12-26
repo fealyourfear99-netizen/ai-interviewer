@@ -19,8 +19,14 @@ test('Only current signed user tokens for this team and application reach FlexHi
     assert.equal(url.href, issuer + '/cdn-cgi/access/certs');
     return publicKey;
   });
-  const sign = (aud = 'admin', iss = issuer, expiry = '5m', key = privateKey) =>
-    new SignJWT({ email: 'admin@example.test' })
+  const sign = (
+    aud = 'admin',
+    iss = issuer,
+    expiry = '5m',
+    key = privateKey,
+    email = 'admin@example.test',
+  ) =>
+    new SignJWT({ email })
       .setProtectedHeader({ alg: 'RS256' })
       .setIssuedAt()
       .setSubject('test')
@@ -48,6 +54,8 @@ test('Only current signed user tokens for this team and application reach FlexHi
   for (const token of [
     undefined,
     'invalid',
+    await sign('admin', issuer, '5m', privateKey, '  '),
+    await sign('admin', issuer, '5m', privateKey, {}),
     await sign('other'),
     await sign('admin', 'https://other.cloudflareaccess.com'),
     await sign('admin', issuer, 1),

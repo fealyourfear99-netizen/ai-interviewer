@@ -13,12 +13,15 @@ export function adminAccessGate(env = process.env, resolveKeys = createRemoteJWK
   return async (req, res, next) => {
     try {
       const token = req.get('Cf-Access-Jwt-Assertion');
-      await jwtVerify(token, keys, {
+      const { payload } = await jwtVerify(token, keys, {
         algorithms: ['RS256'],
         issuer,
         audience,
         requiredClaims: ['sub', 'exp', 'iat', 'email'],
       });
+      const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
+      if (!/^[^@\s]+@[^@\s]+$/.test(email)) throw new Error('Missing user identity');
+      req.cloudflareAdminEmail = email;
     } catch {
       return res
         .set('Cache-Control', 'private, no-store')

@@ -1,3 +1,5 @@
+import { generateKeyPair, SignJWT } from 'jose';
+import { adminAccessGate } from '../backend/src/middleware/cloudflareAccess.js';
 import { support } from '../backend/src/support/routes.js';
 import { help } from '../backend/src/support/help.js';
 import { verifyToken } from '../backend/src/auth/auth.js';
@@ -28,6 +30,22 @@ const createdUserIds = [];
 const createdActivityIds = [];
 const app = express();
 app.use(express.json());
+const { publicKey, privateKey } = await generateKeyPair('RS256');
+app.use(
+  '/guarded/api/admin',
+  adminAccessGate({ CF_ACCESS_TEAM: 'test', CF_ACCESS_AUD: 'admin' }, () => publicKey),
+  adminRouter,
+);
+const assertionFor = (email) =>
+  new SignJWT({ email })
+    .setProtectedHeader({ alg: 'RS256' })
+    .setIssuer('https://test.cloudflareaccess.com')
+    .setAudience('admin')
+    .setSubject('test')
+    .setIssuedAt()
+    .setExpirationTime('5m')
+    .sign(privateKey);
+
 app.use('/api/admin', adminRouter);
 app.use('/api/support', support);
 const server = await new Promise((resolve) => {
@@ -497,19 +515,38 @@ try {
     assert.ok(issued.code);
     return { fresh, code: issued.code };
   };
+  const guarded = (token, assertion, path) =>
+    http(baseUrl + '/guarded/api/admin/' + path, {
+      headers: {
+        ...(token ? { authorization: 'Bearer ' + token } : {}),
+        ...(assertion ? { 'Cf-Access-Jwt-Assertion': assertion } : {}),
+        'Cf-Access-Authenticated-User-Email': verifyToken(ownerToken).email,
+      },
+    });
+  const ownerJwt = await assertionFor(verifyToken(ownerToken).email.toUpperCase());
+  const memberJwt = await assertionFor(member.email);
+  assert.equal((await guarded(ownerToken, null, 'team')).status, 403);
+  assert.equal((await guarded(null, ownerJwt, 'team')).status, 401);
+  assert.equal((await guarded(ownerToken, memberJwt, 'team')).status, 403);
+  assert.equal((await guarded(ownerToken, ownerJwt, 'team')).status, 200);
   const before = await start();
   const active = await authenticate(await verify(before.fresh, before.code));
+  assert.equal((await guarded(active, memberJwt, 'pages')).status, 200);
+  assert.equal((await guarded(active, memberJwt, 'team')).status, 403);
   assert.equal((await call(active, 'pages')).status, 200);
   assert.equal((await assign('administrator')).status, 200);
   assert.equal((await call(active, 'pages')).status, 403);
   assert.equal((await roster()).admins.find((a) => a.id === member.id).permission, 'administrator');
   const next = await start();
   const elevated = await authenticate(await verify(next.fresh, next.code));
+  assert.equal((await guarded(elevated, memberJwt, 'users')).status, 200);
+  assert.equal((await guarded(elevated, memberJwt, 'team')).status, 403);
   assert.equal((await call(elevated, 'users')).status, 200);
   const outstanding = await start();
   assert.equal((await assign('revoked')).status, 200);
   assert.equal((await verify(outstanding.fresh, outstanding.code)).status, 400);
   assert.equal((await call(elevated, 'users')).status, 403);
+  assert.equal((await guarded(elevated, memberJwt, 'users')).status, 403);
   assert.equal((await call(memberLogin(), 'auth/request-code', {})).status, 403);
   assert.equal((await assign('developer')).status, 200);
   assert.equal((await call(elevated, 'pages')).status, 403);
