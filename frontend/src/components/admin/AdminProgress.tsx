@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react';
 
-export function AdminProgress({ step }: { step: 1 | 2 | 3 }) {
+export function AdminProgress({ step }: { step: 1 | 2 }) {
   return (
     <ol aria-label="Admin sign-in progress" className="fh-admin-steps">
       {['Account', 'Access code'].map((label, index) => (

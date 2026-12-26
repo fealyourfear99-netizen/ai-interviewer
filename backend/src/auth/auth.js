@@ -39,7 +39,7 @@ export function issuedAfterReset(claims) {
   if (!cutoff) return true;
   if (
     claims?.type === 'admin_session' &&
-    claims.mfa === true &&
+    claims.accessCodeVerified === true &&
     claims.role === 'superadmin' &&
     claims.email &&
     claims.email === process.env.ADMIN_EMAIL?.trim().toLowerCase()

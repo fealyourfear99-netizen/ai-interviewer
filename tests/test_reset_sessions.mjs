@@ -16,12 +16,12 @@ initDatabase();
 const { signToken, verifyToken } = await import('../backend/src/auth/auth.js');
 const { issueCandidateSession, readCandidateSession } =
   await import('../backend/src/candidate/candidateSession.js');
-test('reset expires portable sessions and invitations while keeping owner MFA', () => {
+test('reset expires portable sessions and invitations while keeping verified owner access', () => {
   const now = Math.floor(Date.now() / 1000);
   const admin = {
     type: 'admin_session',
     role: 'superadmin',
-    mfa: true,
+    accessCodeVerified: true,
     email: process.env.ADMIN_EMAIL,
     iat: now - 60,
   };
@@ -35,6 +35,6 @@ test('reset expires portable sessions and invitations while keeping owner MFA', 
   assert.equal(readCandidateSession(candidate), null);
   assert.ok(verifyToken(signToken(admin)));
   assert.equal(verifyToken(signToken({ ...admin, email: 'other@example.test' })), null);
-  assert.equal(verifyToken(signToken({ ...admin, mfa: false })), null);
+  assert.equal(verifyToken(signToken({ ...admin, accessCodeVerified: false })), null);
   assert.ok(verifyToken(signToken({ iat: now + 6, type: 'interview_invite' })));
 });

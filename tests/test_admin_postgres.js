@@ -1,3 +1,7 @@
+import { ensurePgJobsAndQBankSchema } from '../backend/src/services/sync/jobs.js';
+import { subject } from '../backend/src/privacy/store.js';
+import { db, initDatabase } from '../backend/src/db/database.js';
+import { postgresHistorySchema } from '../backend/src/services/security/loginHistory.js';
 import { signToken } from '../backend/src/auth/auth.js';
 import { billingRouter, fulfillPaidOrder } from '../backend/src/billing/billingRoutes.js';
 // Run explicitly with a test DATABASE_URL. No fixtures enter public tables.
@@ -13,12 +17,11 @@ import {
   generateAndSendAdminOtp,
   verifyAdminOtp,
 } from '../backend/src/services/security/adminOtpService.js';
-import { totp } from '../backend/src/admin/adminMfa.js';
 import { refreshSettings } from '../backend/src/services/platform/platformConfigService.js';
-import { verifyToken } from '../backend/src/auth/auth.js';
-import { decryptApiKey } from '../backend/src/keys/vault.js';
 if (!process.env.DATABASE_URL || process.env.NODE_ENV !== 'test')
   throw Error('Test database required');
+assert.equal(db.name, ':memory:', 'Run with TEST_SQLITE_IN_MEMORY=1');
+initDatabase();
 const pool = getPostgresPool();
 const client = await pool.connect();
 const release = client.release.bind(client);
@@ -27,7 +30,14 @@ let server;
 try {
   await client.query('BEGIN');
   await client.query('SET LOCAL search_path TO pg_temp');
+  if (
+    !(await client.query("SELECT to_regclass('public.login_history') AS existing")).rows[0].existing
+  ) {
+    await client.query(postgresHistorySchema);
+  }
   const tables = [
+    'login_history',
+    'flexhire_age',
     'users',
     'organizations',
     'admin_invites',
@@ -55,6 +65,7 @@ try {
       .map((t) => 'CREATE TEMP TABLE ' + t + ' (LIKE public.' + t + ' INCLUDING ALL);')
       .join('\n'),
   );
+  await ensurePgJobsAndQBankSchema(client);
   const migration = readFileSync(
     new URL('../backend/src/db/migrations/admin-security.sql', import.meta.url),
     'utf8',
@@ -107,6 +118,7 @@ try {
         signal: AbortSignal.timeout(45000),
       },
     );
+    assert.match(response.headers.get('content-type') || '', /json/, path + ' ' + response.status);
     const data = await response.json();
     assert.ok(response.ok, path + ' ' + response.status + ' ' + data.error);
     return data;
@@ -127,11 +139,12 @@ try {
   ]);
   const pending = pendingAdmin({ id: 'owner', email, role: 'superadmin' });
   await call(pending, 'auth/request-code', {});
-  const { ticket } = await call(pending, 'auth/verify-code', { code });
-  const bytes = Buffer.from(decryptApiKey(verifyToken(ticket).enrollment), 'hex');
-  const { token } = await call(ticket, 'auth/mfa', {
-    code: totp(bytes, Math.floor(Date.now() / 30000)),
-  });
+  const { token } = await call(pending, 'auth/verify-code', { code });
+  assert.ok(token);
+  assert.equal(
+    (await client.query("SELECT email FROM login_history WHERE portal='Admin'")).rows[0]?.email,
+    email,
+  );
   const member = 'member@example.test';
   const { inviteToken } = await call(token, 'invites', { email: member, permission: 'developer' });
   await registerInvitedAdmin(inviteToken, [
@@ -155,6 +168,12 @@ try {
   );
   await call(token, 'pages', { title: 'Sample', slug: 'sample', content: 'Test' });
   await call(token, 'coupons', { code: 'QA100', discountPercent: 100, maxUses: 1 });
+  await client.query(`INSERT INTO users (id, org_id, email, full_name, password_hash, role, is_verified, approval_status)
+    VALUES ('u','org_platform_admins','recruiter@example.test','Test recruiter','unused','recruiter',1,'approved')`);
+  await client.query(
+    "INSERT INTO flexhire_age (subject,state,scope,updated) VALUES ($1,'adult','workspace',$2)",
+    [subject('workspace', 'u'), Date.now()],
+  );
   const workspace = signToken({
     id: 'u',
     email: 'recruiter@example.test',
@@ -165,7 +184,7 @@ try {
   const order = await call(workspace, 'billing/order', {
     type: 'pay_per_use',
     quantity: 1,
-    minutes: 20,
+    minutes: 30,
     couponCode: 'QA100',
   });
   assert.equal(order.paidImmediately, true);

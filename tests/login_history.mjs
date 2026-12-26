@@ -14,7 +14,14 @@ export async function testLoginHistory({ call, db, email, token }) {
       [challenge, user.email, user.id, user.id, Date.now() + 60000, session],
     );
     return signToken(
-      { ...user, role: 'superadmin', type: 'admin_session', challenge, session, mfa: true },
+      {
+        ...user,
+        role: 'superadmin',
+        type: 'admin_session',
+        challenge,
+        session,
+        accessCodeVerified: true,
+      },
       '1m',
     );
   }

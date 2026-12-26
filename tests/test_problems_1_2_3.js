@@ -132,7 +132,7 @@ const adminToken = signToken({
   admin_uid: tempAdminUid,
   role: 'superadmin',
   type: 'admin_session',
-  mfa: true,
+  accessCodeVerified: true,
   challenge: adminChallenge,
   session: adminSessionId,
 });

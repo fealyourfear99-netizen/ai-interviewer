@@ -852,7 +852,7 @@ async function runTests() {
       email: adminEmail,
       role: 'superadmin',
       type: 'admin_session',
-      mfa: true,
+      accessCodeVerified: true,
       challenge: adminChallenge,
       session: adminSessionId,
     });

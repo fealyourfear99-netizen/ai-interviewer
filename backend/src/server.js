@@ -163,7 +163,6 @@ const ttsLimiter = createRateLimiter({
 [
   '/api/admin/auth/request-code',
   '/api/admin/auth/verify-code',
-  '/api/admin/auth/mfa',
   '/api/admin/auth/register-request',
   '/api/admin/auth/register-verify',
   '/api/admin/auth/login-request',

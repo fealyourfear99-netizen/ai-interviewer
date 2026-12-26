@@ -4,7 +4,7 @@ Open **Admin → Team** as the configured owner. Enter a teammate’s email, cho
 
 Developers manage CMS pages and resources. Administrators also have read access to users, orders and coupons. Only the owner can invite people, grant access, change roles or revoke membership. Existing team members without a saved role keep per-session approval until the owner selects **Assign role**.
 
-For each sign-in, compare the request ID with the teammate’s ID before issuing the one-time code. Share it privately. The request expires ten minutes after sign-in. A verified session lasts one hour. Only one verified session per admin email can be active. A successful authenticator check replaces older sessions in the same transaction. Pending requests and failed codes do not sign anyone out. The server checks access on every protected request. An open console also checks every 20 seconds while visible and when the tab becomes visible again.
+For each sign-in, compare the request ID with the teammate’s ID before issuing the one-time code. Share it privately. The request expires ten minutes after sign-in. A verified session lasts one hour. Only one verified session per admin email can be active. A successful access code check replaces older sessions in the same transaction. Pending requests and failed codes do not sign anyone out. The server checks access on every protected request. An open console also checks every 20 seconds while visible and when the tab becomes visible again.
 
 - **End session** closes one session.
 - **Change role** signs the member out everywhere and cancels outstanding codes.
@@ -21,16 +21,14 @@ For each sign-in, compare the request ID with the teammate’s ID before issuing
 
 The server stores roles in admin_team, keyed by normalized email. Production uses PostgreSQL with row-level security enabled. The owner is configured separately through ADMIN_EMAIL. No team endpoint can grant or revoke owner privileges.
 
-## Authenticator setup and login
+## Sign-in
 
-After email verification or owner approval, scan the QR code in a TOTP app. The manual setup key works on a single device. Save a protected backup before entering the six-digit code. FlexHire never sends the QR code to an external generator. The setup key is shown only during enrollment. If setup is interrupted before confirmation, sign in again and scan the new code. Once enrolled, use the saved entry each time. There is no universal recovery password. Losing both the device and the backup requires a controlled reset by the database operator after identity verification.
-
-POST /api/admin/auth/verify-code returns a five-minute MFA ticket. Only POST /api/admin/auth/mfa accepts that ticket and exchanges a valid code for a one-hour session. Five unsuccessful attempts require another sign-in. The server accepts one clock step on either side of the current 30-second window and rejects previously used steps. Sessions created before MFA was required must sign in again.
+Verify your email or sign in through a verified provider. Owners receive their access code by email. Team members request a code from the owner. POST /api/admin/auth/verify-code consumes the correct code and returns a one-hour session. Five failed attempts require a fresh sign-in. No authenticator app is required. Sessions issued before this change must sign in again.
 
 ## Security history and storage
 
-The owner can open Team → Security history or GET /api/admin/security-events for the latest 100 entries. Invitation creation, delivery, acceptance and cancellation, role changes, revocations, restores, session approvals and authenticator verification use platform_activities. The owner can also use the paginated audit feed for older events. Access mutations and their history entries commit together. No invitation code, QR code, OTP or token belongs in an audit entry.
+The owner can open Team → Security history or GET /api/admin/security-events for the latest 100 entries. Invitation creation, delivery, acceptance and cancellation, role changes, revocations, restores, session approvals and access code verification use platform_activities. The owner can also use the paginated audit feed for older events. Access mutations and their history entries commit together. No invitation code, QR code, OTP or token belongs in an audit entry.
 
-Apply backend/src/db/migrations/admin-security.sql once before deployment. Keep ENCRYPTION_MASTER_KEY stable and backed up. Changing it without re-encrypting enrolled keys prevents sign-in. The new admin_mfa table stores AES-GCM ciphertext and the last accepted step. Admin email challenges expire after ten minutes and store a keyed digest only. Production requires PostgreSQL. SQLite remains available for offline development. Never import a serverless scratch database or live OTPs into production.
+Apply backend/src/db/migrations/admin-security.sql once before deployment. Keep ENCRYPTION_MASTER_KEY stable and backed up. Existing encrypted authenticator records are unused. Admin email challenges expire after ten minutes and store a keyed digest only. Production requires PostgreSQL. SQLite remains available for offline development. Never import a serverless scratch database or live OTPs into production.
 
 Run NODE_ENV=test TEST_SQLITE_IN_MEMORY=1 node tests/test_admin_system.js. To test the PostgreSQL paths use the same environment with a test DATABASE_URL and node tests/test_admin_postgres.js. The latter uses temporary tables and rolls back its transaction.
