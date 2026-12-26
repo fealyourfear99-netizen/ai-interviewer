@@ -60,6 +60,7 @@ export function useRoleWizard({
   const [customRules, setCustomRules] = useState('');
 
   // Step 5: Tools & Compiler
+  const [codingOnly, setCodingOnly] = useState(false);
   const [terminalRequired, setTerminalRequired] = useState(true);
   const [wordEditorRequired, setWordEditorRequired] = useState(false);
   const [compilerLangs, setCompilerLangs] = useState<string[]>(['javascript', 'python', 'sql']);
@@ -116,6 +117,7 @@ export function useRoleWizard({
     jdText,
     selectedRuleKeys,
     customRules,
+    codingOnly,
     terminalRequired,
     wordEditorRequired,
     compilerLangs,
@@ -129,6 +131,7 @@ export function useRoleWizard({
   // Hydrate initial state on open
   useEffect(() => {
     if (!open) return;
+    setCodingOnly(editingJob?.interview_type === 'coding_only');
     setStep(1);
     setRoleDraft(null);
     setError('');
@@ -240,7 +243,7 @@ export function useRoleWizard({
       setJdText('');
       setSelectedRuleKeys(['Camera', 'Focus', 'Objective', 'DPDP', 'Code']);
       setCustomRules('');
-      setTerminalRequired(true);
+      setTerminalRequired(false);
       setWordEditorRequired(false);
       setCompilerLangs(['javascript', 'python', 'sql']);
       setQuestionMode('ai_adaptive');
@@ -267,6 +270,7 @@ export function useRoleWizard({
         if (saved.jdText !== undefined) setJdText(saved.jdText);
         if (saved.selectedRuleKeys !== undefined) setSelectedRuleKeys(saved.selectedRuleKeys);
         if (saved.customRules !== undefined) setCustomRules(saved.customRules);
+        if (saved.codingOnly !== undefined) setCodingOnly(Boolean(saved.codingOnly));
         if (saved.terminalRequired !== undefined) setTerminalRequired(saved.terminalRequired);
         if (saved.wordEditorRequired !== undefined) setWordEditorRequired(saved.wordEditorRequired);
         if (saved.compilerLangs !== undefined) setCompilerLangs(saved.compilerLangs);
@@ -315,6 +319,7 @@ export function useRoleWizard({
     jdText,
     selectedRuleKeys,
     customRules,
+    codingOnly,
     terminalRequired,
     wordEditorRequired,
     compilerLangs,
@@ -408,6 +413,7 @@ export function useRoleWizard({
   };
 
   const changeCompiler = (enabled: boolean) => {
+    setOpenQSection(null);
     setTerminalRequired(enabled);
     if (!enabled) {
       setDsaEnabled(false);
@@ -527,7 +533,7 @@ export function useRoleWizard({
   const goToStep = (nextStep: number) => {
     setRoleDraft(null);
     setStep(nextStep);
-    if (nextStep === 8 && previewQs.length === 0) {
+    if (!codingOnly && nextStep === 8 && previewQs.length === 0) {
       runPreview();
     }
   };
@@ -569,6 +575,11 @@ export function useRoleWizard({
       );
       const effectiveDsaEnabled = dsaEnabled || effectiveDsaIds.length > 0;
 
+      if ((codingOnly || terminalRequired || effectiveDsaEnabled) && !effectiveDsaIds.length) {
+        setStep(6);
+        setError('Choose at least one coding problem.');
+        return;
+      }
       const payload = {
         title: title.trim(),
         jd_text: jdText.trim(),
@@ -577,16 +588,17 @@ export function useRoleWizard({
         purpose,
         experience_required: experienceRequired,
         assessment_rules: ruleLines.join('\n'),
-        interview_type:
-          terminalRequired || effectiveDsaEnabled
+        interview_type: codingOnly
+          ? 'coding_only'
+          : terminalRequired || effectiveDsaEnabled
             ? 'coding'
             : wordEditorRequired
               ? 'written'
               : 'technical',
         question_mode: finalCustomQuestionsText ? 'custom_questions' : questionMode,
-        custom_questions: finalCustomQuestionsText,
+        custom_questions: codingOnly ? '' : finalCustomQuestionsText,
         terminal_required: terminalRequired || effectiveDsaEnabled ? 1 : 0,
-        word_editor_required: wordEditorRequired ? 1 : 0,
+        word_editor_required: !codingOnly && wordEditorRequired ? 1 : 0,
         resume_required: 1,
         leetcode_problem: effectiveDsaEnabled ? effectiveDsaIds.join(',') : '',
         compiler_languages: compilerLangs.join(',') || 'javascript,python,sql',
@@ -683,14 +695,18 @@ export function useRoleWizard({
     setSelectedRuleKeys,
     customRules,
     setCustomRules,
+    codingOnly,
     terminalRequired,
     dsaEnabled,
     compilerLangs,
     wordEditorRequired,
     setCompilerLangs,
     setWordEditorRequired,
+    setCodingOnly,
     changeCompiler,
-    selectedQuestions,
+    selectedQuestions: codingOnly
+      ? selectedQuestions.filter((q) => q.source === 'leetcode')
+      : selectedQuestions,
     selectedProblemIds,
     questionMode,
     openQSection,

@@ -97,7 +97,14 @@ export function registerAnswersRoutes(
             .split(',')
             .map((s) => s.trim())
             .filter(Boolean)[0];
-          if (!ivRow?.dsa_result && primaryProbId && finalCode.trim().length > 10) {
+          if (
+            interview.interview_type !== 'coding_only' &&
+            !req.body?.explicitSubmission &&
+            !session.interview.dsa_result &&
+            !ivRow?.dsa_result &&
+            primaryProbId &&
+            finalCode.trim().length > 10
+          ) {
             const customSuite = loadCustomProblemMeta(primaryProbId);
             const autoRes = await judgeLeetCodeSolution(
               primaryProbId,
@@ -145,7 +152,11 @@ export function registerAnswersRoutes(
         ).run(interview.id);
 
         // Generate evidence-backed report automatically
-        const report = await generateReport(interview.id, session.turns);
+        const report = await generateReport(
+          interview.id,
+          session.turns,
+          session.interview.dsa_result,
+        );
         if (session.client) {
           const row = db
             .prepare('SELECT id, model FROM reports WHERE interview_id=?')

@@ -41,6 +41,15 @@ export async function changeInterviewSession(token, change) {
 export function candidateScorecard(raw) {
   if (!raw) return null;
   const report = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  if (report.assessment_type === 'coding_only')
+    return {
+      coding: true,
+      submitted: report.submitted_count,
+      total: report.task_count,
+      blind: report.blind,
+      score: report.blind ? null : report.overall_score,
+      questions: [],
+    };
   return {
     score: report.overall_score,
     questions: (report.question_evaluations || []).map((q) => ({

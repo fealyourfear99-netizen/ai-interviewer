@@ -171,6 +171,14 @@ export function registerJobManagementRoutes(
         dsa_questions_count = 1,
         dsa_blind_mode = 1,
       } = req.body;
+      if (
+        interview_type === 'coding_only' &&
+        (!terminal_required ||
+          !String(leetcode_problem || '')
+            .split(',')
+            .some((id) => id.trim() && id.trim() !== 'None'))
+      )
+        return res.status(400).json({ error: 'Choose at least one coding problem.' });
 
       if (!title) {
         return res.status(400).json({ error: 'Interview title is required' });

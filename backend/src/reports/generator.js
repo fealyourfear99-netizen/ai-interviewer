@@ -1,3 +1,4 @@
+import { codingReport } from './coding.js';
 import {
   pairQuestions,
   evidenceFor,
@@ -79,7 +80,7 @@ export function validateEvidenceQuotes(reportJson, transcriptTurns) {
 /**
  * Generate evidence-backed structured hiring report
  */
-export async function generateReport(interviewId, transcript) {
+export async function generateReport(interviewId, transcript, codingResult) {
   const interview = db.prepare('SELECT * FROM interviews WHERE id = ?').get(interviewId);
   if (!interview) throw new Error('Interview not found');
 
@@ -89,6 +90,14 @@ export async function generateReport(interviewId, transcript) {
     transcript ??
     db.prepare('SELECT * FROM turns WHERE interview_id = ? ORDER BY idx ASC').all(interviewId);
 
+  if (job.interview_type === 'coding_only') {
+    const result = codingResult ?? interview.dsa_result;
+    return saveReport(
+      interviewId,
+      codingReport(job, typeof result === 'string' ? JSON.parse(result) : result),
+      'coding-tests',
+    );
+  }
   const pairs = pairQuestions(turns);
   const promptInput = JSON.stringify({
     title: job.title,
@@ -150,9 +159,10 @@ export async function generateReport(interviewId, transcript) {
   const validatedReport = enforceStrictScoringAudit(validateEvidenceQuotes(parsedReport, turns));
 
   // Attach LeetCode & DSA Automated Judge Evaluation if available
-  if (interview.dsa_result) {
+  const submittedCode = codingResult ?? interview.dsa_result;
+  if (submittedCode) {
     try {
-      const dsaData = JSON.parse(interview.dsa_result);
+      const dsaData = typeof submittedCode === 'string' ? JSON.parse(submittedCode) : submittedCode;
       validatedReport.dsa_evaluation = {
         problem_id: dsaData.problemId,
         problem_title: dsaData.problemTitle || `Problem #${dsaData.problemId}`,
@@ -198,7 +208,9 @@ export async function generateReport(interviewId, transcript) {
     }
   }
 
-  // Save report in DB
+  return saveReport(interviewId, validatedReport, aiResult?.model || 'unavailable');
+}
+function saveReport(interviewId, validatedReport, model) {
   const reportId = 'rep_' + crypto.randomUUID();
   db.prepare(
     `
@@ -209,7 +221,7 @@ export async function generateReport(interviewId, transcript) {
       model = excluded.model,
       created_at = CURRENT_TIMESTAMP
   `,
-  ).run(reportId, interviewId, JSON.stringify(validatedReport), aiResult?.model || 'unavailable');
+  ).run(reportId, interviewId, JSON.stringify(validatedReport), model);
 
   // Mark interview state as report_ready
   db.prepare(`UPDATE interviews SET state = 'report_ready' WHERE id = ?`).run(interviewId);

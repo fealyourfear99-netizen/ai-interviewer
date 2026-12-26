@@ -141,11 +141,15 @@ export function RoleWizardModal(props: RoleWizardModalProps) {
               title="Interview tools"
               description={
                 [
-                  terminalRequired || dsaEnabled ? 'Compiler (' + compilerLangs.length + ')' : '',
+                  model.codingOnly
+                    ? 'Coding only'
+                    : terminalRequired || dsaEnabled
+                      ? 'AI + coding (' + compilerLangs.length + ')'
+                      : '',
                   wordEditorRequired ? 'Written docs' : '',
                 ]
                   .filter(Boolean)
-                  .join(' · ') || 'Standard interview'
+                  .join(' · ') || 'AI only'
               }
             >
               <Tools model={model} />
@@ -165,7 +169,10 @@ export function RoleWizardModal(props: RoleWizardModalProps) {
             </Step>
 
             {/* STEP 8: REVIEW & LAUNCH */}
-            <Step title="Launch" description={`${maxQuestions} Q · ${maxMinutes}m`}>
+            <Step
+              title="Launch"
+              description={model.codingOnly ? 'Coding only' : `${maxQuestions} Q · ${maxMinutes}m`}
+            >
               <Launch model={model} />
             </Step>
           </Stepper>

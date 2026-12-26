@@ -1,5 +1,9 @@
 import { ChevronDown, CheckCircle, BookOpen } from 'lucide-react';
 export interface FinalReport {
+  coding?: boolean;
+  submitted?: number;
+  total?: number;
+  blind?: boolean;
   score: number | null;
   questions: {
     question: string;
@@ -11,6 +15,20 @@ export interface FinalReport {
 }
 const displayScore = (value: number | null) => (value == null ? 'Pending review' : value + '/100');
 export function CandidateScorecard({ report }: { report: FinalReport }) {
+  if (report.coding)
+    return (
+      <div className="fh-report">
+        <h2 className="text-xl font-semibold">Coding report</h2>
+        <p>
+          {report.submitted} of {report.total} solutions submitted
+        </p>
+        <p>
+          {report.blind
+            ? 'Test results are shared with the hiring team.'
+            : displayScore(report.score)}
+        </p>
+      </div>
+    );
   return (
     <div className="fh-report">
       <div className="fh-score-summary">

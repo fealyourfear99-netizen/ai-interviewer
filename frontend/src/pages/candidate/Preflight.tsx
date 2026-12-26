@@ -43,6 +43,25 @@ function Check({
 }
 
 export function Preflight({ model }: { model: CandidatePortalModel }) {
+  if (model.stage === 'preflight' && model.session?.interview_type === 'coding_only')
+    return (
+      <section className="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6">
+        <h1 className="text-3xl">Coding assessment</h1>
+        <p>
+          {model.problems.length} coding {model.problems.length === 1 ? 'problem' : 'problems'} · No
+          voice questions
+        </p>
+        <p>Run tests as often as you like. Submit each solution before finishing.</p>
+        {model.errorMsg && <p role="alert">{model.errorMsg}</p>}
+        <button
+          className="r1-btn-primary"
+          disabled={model.preflightBusy || !model.problems.length}
+          onClick={() => void model.beginLiveInterview()}
+        >
+          {model.problems.length ? 'Start coding' : 'No problems available. Contact the recruiter.'}
+        </button>
+      </section>
+    );
   return model.stage === 'preflight' ? <DevicePanel model={model} /> : null;
 }
 

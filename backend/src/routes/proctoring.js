@@ -1,3 +1,4 @@
+import { changeInterviewSession } from '../interview/sessionStore.js';
 import { recordProctorEvent } from '../interview/proctor.js';
 
 import { hiringBlocked } from '../interview/hiring.js';
@@ -119,41 +120,46 @@ export function registerProctoringRoutes(app, { getOrHydrateInterview, permitsCo
       const keyframe =
         req.body?.keyframe && typeof req.body.keyframe === 'object' ? req.body.keyframe : null;
 
-      let history = [];
-      try {
-        history = interview.code_history ? JSON.parse(interview.code_history) : [];
-      } catch {
-        history = [];
-      }
-      if (!Array.isArray(history)) history = [];
-
-      if (keyframe) {
-        history.push({
-          t: Number(keyframe.t) || Date.now(),
-          lang: codeLang,
-          len: codeDraft.length,
-          pasteDelta: Number(keyframe.pasteDelta) || 0,
-          code: codeDraft.slice(0, 20_000),
-        });
-        if (history.length > 60) history = history.slice(-60);
-        db.prepare(
-          'UPDATE interviews SET code_draft = ?, code_lang = ?, code_history = ? WHERE id = ?',
-        ).run(codeDraft, codeLang, JSON.stringify(history), interview.id);
-      } else {
-        db.prepare('UPDATE interviews SET code_draft = ?, code_lang = ? WHERE id = ?').run(
-          codeDraft,
-          codeLang,
-          interview.id,
-        );
-      }
+      const count = await changeInterviewSession(
+        req.params.token,
+        async ({ interview: record, client }) => {
+          if (record.state !== 'in_progress')
+            throw Object.assign(new Error('Interview closed.'), { status: 409 });
+          const existing =
+            typeof record.code_history === 'string'
+              ? JSON.parse(record.code_history || '[]')
+              : record.code_history;
+          const history = Array.isArray(existing) ? existing.slice(-59) : [];
+          if (keyframe)
+            history.push({
+              t: Date.now(),
+              problemId: String(keyframe.problemId || '').slice(0, 128),
+              lang: codeLang,
+              len: codeDraft.length,
+              pasteDelta: Number(keyframe.pasteDelta) || 0,
+              code: codeDraft.slice(0, 20000),
+            });
+          const args = [codeDraft, codeLang, JSON.stringify(history), record.id];
+          if (client)
+            await client.query(
+              'UPDATE interviews SET code_draft=$1,code_lang=$2,code_history=$3 WHERE id=$4',
+              args,
+            );
+          db.prepare(
+            'UPDATE interviews SET code_draft=?,code_lang=?,code_history=? WHERE id=?',
+          ).run(...args);
+          return history.length;
+        },
+      );
 
       res.json({
         success: true,
         savedBytes: codeDraft.length,
         lang: codeLang,
-        keyframesCount: history.length,
+        keyframesCount: count,
       });
     } catch (err) {
+      if (err.status) return res.status(err.status).json({ error: err.message });
       res.locals.incidentCause = err;
       res.status(500).json({ error: err.message });
     }

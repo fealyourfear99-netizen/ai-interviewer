@@ -57,6 +57,7 @@ export function InterviewDetailPage() {
   const [maxQuestions, setMaxQuestions] = useState(6);
   const [showTimer, setShowTimer] = useState(true);
   const [autoSubmitTimer, setAutoSubmitTimer] = useState(true);
+  const [codingOnly, setCodingOnly] = useState(false);
   const [terminalRequired, setTerminalRequired] = useState(false);
   const [wordEditorRequired, setWordEditorRequired] = useState(false);
   const [compilerLangs, setCompilerLangs] = useState<string[]>(['javascript', 'python', 'sql']);
@@ -141,6 +142,7 @@ export function InterviewDetailPage() {
         setMaxQuestions(questionCount(j.max_questions));
         setShowTimer(j.show_timer !== 0);
         setAutoSubmitTimer(j.auto_submit_timer !== 0);
+        setCodingOnly(j.interview_type === 'coding_only');
         setTerminalRequired(Boolean(j.terminal_required));
         setWordEditorRequired(Boolean(j.word_editor_required));
         setCompilerLangs(compilerLanguages(j.compiler_languages));
@@ -179,6 +181,8 @@ export function InterviewDetailPage() {
 
   const handleSaveConfig = async (e: FormEvent) => {
     e.preventDefault();
+    if ((terminalRequired || codingOnly) && !leetcodeProblem)
+      return setError('Choose a coding problem or select AI only.');
     setSaving(true);
     setError('');
     setMessage('');
@@ -201,16 +205,18 @@ export function InterviewDetailPage() {
           show_timer: showTimer ? 1 : 0,
           auto_submit_timer: autoSubmitTimer ? 1 : 0,
           terminal_required: terminalRequired || Boolean(leetcodeProblem) ? 1 : 0,
-          word_editor_required: wordEditorRequired ? 1 : 0,
+          word_editor_required: !codingOnly && wordEditorRequired ? 1 : 0,
           resume_required: 1,
           compiler_languages: compilerLangs.join(',') || 'javascript,python,sql',
           leetcode_problem: leetcodeProblem,
+          dsa_questions_count: leetcodeProblem.split(',').filter(Boolean).length || 1,
           dsa_question_mode: dsaQuestionMode,
           dsa_time_limit_ms: dsaTimeLimit,
           dsa_memory_limit_mb: dsaMemLimit,
           dsa_blind_mode: dsaBlindMode ? 1 : 0,
-          interview_type:
-            terminalRequired || leetcodeProblem
+          interview_type: codingOnly
+            ? 'coding_only'
+            : terminalRequired || leetcodeProblem
               ? 'coding'
               : wordEditorRequired
                 ? 'written'
@@ -652,6 +658,8 @@ export function InterviewDetailPage() {
               </div>
 
               <InterviewTools
+                codingOnly={codingOnly}
+                onCodingOnly={setCodingOnly}
                 compiler={terminalRequired || Boolean(leetcodeProblem)}
                 written={wordEditorRequired}
                 hasTasks={Boolean(leetcodeProblem)}
@@ -697,6 +705,7 @@ export function InterviewDetailPage() {
                     Primary Coding Problem / Custom ID
                   </label>
                   <select
+                    disabled={!terminalRequired && !leetcodeProblem}
                     value={leetcodeProblem.split(',')[0] || ''}
                     onChange={(e) => setLeetcodeProblem(e.target.value)}
                     className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"

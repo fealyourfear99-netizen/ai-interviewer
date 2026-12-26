@@ -13,6 +13,8 @@ export function Tools({ model }: { model: RoleWizardModel }) {
   return (
     <>
       <InterviewTools
+        codingOnly={model.codingOnly}
+        onCodingOnly={model.setCodingOnly}
         compiler={terminalRequired || dsaEnabled}
         written={wordEditorRequired}
         hasTasks={dsaEnabled}

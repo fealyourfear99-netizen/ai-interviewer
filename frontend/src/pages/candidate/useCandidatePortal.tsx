@@ -16,6 +16,16 @@ import {
   type CodingProblem,
 } from './types';
 
+function starter(p: CodingProblem | undefined, lang: string, mode?: string) {
+  return (
+    (mode === 'fix_bug' ? p?.buggy_starter?.[lang] : undefined) ??
+    p?.starter?.[lang] ??
+    p?.starter_code_map?.[lang] ??
+    p?.starterCode ??
+    p?.starter_code ??
+    ''
+  );
+}
 export function useCandidatePortal() {
   const params = useParams<{ token?: string }>();
   const [searchParams] = useSearchParams();
@@ -85,11 +95,22 @@ export function useCandidatePortal() {
   const compilerEnabled = Boolean(
     session?.terminal_required || session?.leetcode_problems?.length || session?.custom_problem,
   );
+  const [codingReview, setCodingReview] = useState(false);
   const [showCodePanel, setShowCodePanel] = useState(false);
   const [activeProbIdx, setActiveProbIdx] = useState(0);
   const [codeLang, setCodeLang] = useState('javascript');
   const [codeText, setCodeText] = useState('// Write your solution here\n');
-  const [judgeOutput, setJudgeOutput] = useState<string | null>(null);
+  const [judgeOutput, setJudgeOutput] = useState<{
+    title: string;
+    details?: string;
+    passed?: number;
+    total?: number;
+    runtime?: number;
+  } | null>(null);
+  const drafts = useRef(new Map<string, string>());
+  const [submissions, setSubmissions] = useState<Record<number, { lang: string; code: string }>>(
+    {},
+  );
   const [judgeBusy, setJudgeBusy] = useState(false);
   const [draftSaving, setDraftSaving] = useState(false);
   const [draftNote, setDraftNote] = useState<string | null>(null);
@@ -120,6 +141,22 @@ export function useCandidatePortal() {
 
   const activeProblem = problems[activeProbIdx] || problems[0] || null;
 
+  function changeEditor(index: number, lang: string) {
+    drafts.current.set(activeProbIdx + ':' + codeLang, codeText);
+    setCodeText(
+      drafts.current.get(index + ':' + lang) ??
+        starter(problems[index], lang, session?.dsa_question_mode),
+    );
+    setCodeLang(lang);
+    setActiveProbIdx(index);
+    setJudgeOutput(null);
+    setDraftNote(null);
+  }
+  function editCode(text: string) {
+    setCodeText(text);
+    setJudgeOutput(null);
+    setDraftNote(null);
+  }
   const lastAiTurn = useMemo(() => {
     for (let i = turns.length - 1; i >= 0; i -= 1) {
       if (turns[i].role === 'ai') return turns[i];
@@ -298,16 +335,50 @@ export function useCandidatePortal() {
           setRemainingSeconds(maxCapSecs);
         }
         const languages = compilerLanguages(data.compiler_languages);
-        setCodeLang(
-          data.code_lang && languages.includes(data.code_lang) ? data.code_lang : languages[0],
-        );
-        if (data.code_draft) {
-          setCodeText(data.code_draft);
-        } else if (data.leetcode_problems?.[0]?.starterCode || data.custom_problem?.starterCode) {
-          setCodeText(
-            data.leetcode_problems?.[0]?.starterCode || data.custom_problem?.starterCode || '',
-          );
+        const restored: typeof submissions = {};
+        drafts.current.clear();
+        data.leetcode_problems?.forEach((problem, index) => {
+          const saved = data.solutions?.[problem.id];
+          if (saved && languages.includes(saved.lang)) {
+            restored[index] = saved;
+            drafts.current.set(index + ':' + saved.lang, saved.code);
+          }
+        });
+        let firstDraftLang = '';
+        for (const draft of data.drafts || []) {
+          const i =
+            data.leetcode_problems?.findIndex((p) => String(p.id) === draft.problemId) ?? -1;
+          if (i < 0 || !languages.includes(draft.lang)) continue;
+          drafts.current.set(i + ':' + draft.lang, draft.code);
+          if (i === 0) firstDraftLang = draft.lang;
         }
+        setCodingReview(
+          Boolean(
+            data.terminal_required &&
+            data.leetcode_problems?.length &&
+            data.turns?.at(-1)?.role === 'candidate' &&
+            data.turns.filter((t) => t.role === 'ai').length >=
+              Math.min(data.max_questions || 6, 6),
+          ),
+        );
+        const language =
+          firstDraftLang ||
+          restored[0]?.lang ||
+          (data.code_lang && languages.includes(data.code_lang) ? data.code_lang : languages[0]);
+        setSubmissions(restored);
+        setActiveProbIdx(0);
+        setCodeLang(language);
+        setJudgeOutput(null);
+        setDraftNote(null);
+        setCodeText(
+          drafts.current.get('0:' + language) ||
+            ((data.leetcode_problems?.length || 0) < 2 && data.code_draft) ||
+            starter(
+              data.leetcode_problems?.[0] ?? data.custom_problem ?? undefined,
+              language,
+              data.dsa_question_mode,
+            ),
+        );
         if (
           (data.leetcode_problems && data.leetcode_problems.length > 0) ||
           Boolean(data.custom_problem)
@@ -521,7 +592,7 @@ export function useCandidatePortal() {
   const beginLiveInterview = async () => {
     if (!resolvedToken) return;
     stopAiAudio();
-    enableVoice();
+    if (session?.interview_type !== 'coding_only') enableVoice();
     setPreflightBusy(true);
     if (!(await room.enter())) {
       setPreflightBusy(false);
@@ -584,7 +655,9 @@ export function useCandidatePortal() {
           method: 'POST',
           skipAuth: true,
           body: JSON.stringify(
-            compilerEnabled ? { code_draft: codeText, code_lang: codeLang } : {},
+            compilerEnabled
+              ? { code_draft: codeText, code_lang: codeLang, explicitSubmission: true }
+              : {},
           ),
         },
       );
@@ -651,6 +724,11 @@ export function useCandidatePortal() {
       }
 
       if (res.isCompleted) {
+        if ('codingReview' in res && res.codingReview && problems.length) {
+          setCodingReview(true);
+          setShowCodePanel(true);
+          return;
+        }
         await completeInterviewSession();
         return;
       }
@@ -768,7 +846,7 @@ export function useCandidatePortal() {
         body: JSON.stringify({
           code: codeText,
           lang: codeLang,
-          keyframe: { t: Date.now(), pasteDelta: 0 },
+          keyframe: { t: Date.now(), problemId: activeProblem?.id, pasteDelta: 0 },
         }),
       });
       setDraftNote(`Saved ${codeText.length} chars`);
@@ -780,7 +858,7 @@ export function useCandidatePortal() {
     }
   };
 
-  const handleRunCode = async () => {
+  const handleRunCode = async (submit = false) => {
     if (!resolvedToken || !codeText.trim()) return;
     setJudgeBusy(true);
     setJudgeOutput(null);
@@ -789,34 +867,47 @@ export function useCandidatePortal() {
         success?: boolean;
         blindMode?: boolean;
         message?: string;
-        result?: { passed?: number; total?: number; output?: string; error?: string };
+        result?: {
+          passedCount: number;
+          totalCount: number;
+          status: string;
+          runtimeMs: number;
+          error?: string;
+        };
       }>('/api/compiler/judge', {
         method: 'POST',
         skipAuth: true,
         body: JSON.stringify({
+          action: submit ? 'submit' : 'run',
           problemId: activeProblem?.id || session?.leetcode_problem || 'custom',
           lang: codeLang,
           code: codeText,
           token: resolvedToken,
         }),
       });
-      if (res.blindMode) {
-        setJudgeOutput(
-          res.message ||
-            'Your solution has been evaluated. The results are in your interview report.',
-        );
-      } else if (res.result) {
-        const passed = res.result.passed ?? 0;
-        const total = res.result.total ?? 0;
-        setJudgeOutput(
-          `Passed ${passed}/${total} test cases.${res.result.output ? `\n\n${res.result.output}` : ''}`,
-        );
-      } else {
-        setJudgeOutput(res.message || 'Submission recorded.');
-      }
+      if (submit && res.success)
+        setSubmissions((prev) => ({
+          ...prev,
+          [activeProbIdx]: { lang: codeLang, code: codeText },
+        }));
+      const result = res.result;
+      setJudgeOutput(
+        result
+          ? {
+              title: (submit ? 'Submitted · ' : '') + result.status,
+              passed: result.passedCount,
+              total: result.totalCount,
+              runtime: result.runtimeMs,
+              details: result.error,
+            }
+          : { title: res.message || 'No test results available.' },
+      );
     } catch (err) {
       if (handleClosed(err)) return;
-      setJudgeOutput(err instanceof ApiError ? err.message : 'Execution failed.');
+      setJudgeOutput({
+        title: submit ? 'Could not submit' : 'Could not run tests',
+        details: err instanceof ApiError ? err.message : 'Try again.',
+      });
     } finally {
       setJudgeBusy(false);
     }
@@ -899,6 +990,7 @@ export function useCandidatePortal() {
     beginLiveInterview,
     proctorBanner,
     setProctorBanner,
+    codingReview,
     compilerEnabled,
     showCodePanel,
     lastAiTurn,
@@ -917,12 +1009,12 @@ export function useCandidatePortal() {
     completeInterviewSession,
     turns,
     problems,
-    setActiveProbIdx,
-    setCodeText,
+    changeEditor,
+    editCode,
+    submissions,
     activeProbIdx,
     activeProblem,
     codeLang,
-    setCodeLang,
     allowedLanguages,
     draftNote,
     draftSaving,

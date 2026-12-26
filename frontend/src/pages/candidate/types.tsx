@@ -15,6 +15,9 @@ export interface CodingProblem {
   difficulty?: string;
   description?: string;
   problem_statement?: string;
+  starter?: Record<string, string>;
+  buggy_starter?: Record<string, string>;
+  constraints?: string;
   starterCode?: string;
   starter_code?: string;
   starter_code_map?: Record<string, string>;
@@ -23,6 +26,9 @@ export interface CodingProblem {
 }
 
 export interface InterviewSessionPayload {
+  interview_type?: string;
+  drafts?: { problemId: string; lang: string; code: string }[];
+  solutions?: Record<string, { lang: string; code: string }>;
   terminal_required?: number;
   word_editor_required?: number;
   compiler_languages?: string;
@@ -45,6 +51,7 @@ export interface InterviewSessionPayload {
   max_questions?: number;
   show_timer?: number | boolean;
   remainingSeconds?: number;
+  dsa_question_mode?: string;
   leetcode_problem?: string;
   leetcode_problems?: CodingProblem[];
   custom_problem?: CodingProblem | null;

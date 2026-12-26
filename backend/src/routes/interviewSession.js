@@ -76,7 +76,14 @@ export function registerInterviewSessionRoutes(
         }
       }
 
-      const customProblem = loadCustomProblemMeta(interview.leetcode_problem);
+      const publicProblem = (p) => {
+        if (!p) return null;
+        const { cases, test_cases, ...visible } = p;
+        return visible;
+      };
+      const customProblem = interview.leetcode_problem?.includes(',')
+        ? null
+        : publicProblem(loadCustomProblemMeta(interview.leetcode_problem));
       const probIds = String(interview.leetcode_problem || '')
         .split(',')
         .map((s) => s.trim())
@@ -89,13 +96,32 @@ export function registerInterviewSessionRoutes(
       const leetcodeProblems = selectedIds
         .map((pid) =>
           pid.startsWith('cprob_')
-            ? loadCustomProblemMeta(pid)
+            ? publicProblem(loadCustomProblemMeta(pid))
             : getLeetCodeProblem(pid, { includeTests: false }),
         )
         .filter(Boolean);
 
+      const saved = session.interview.dsa_result;
+      const submissions =
+        (typeof saved === 'string' ? JSON.parse(saved) : saved)?.submissions || {};
+      const history = session.interview.code_history;
+      const frames = typeof history === 'string' ? JSON.parse(history || '[]') : history;
+      const drafts = (Array.isArray(frames) ? frames : [])
+        .filter(
+          (f) =>
+            f?.problemId && f.t > Date.parse(submissions[f.problemId]?.timestamp || '1970-01-01'),
+        )
+        .map(({ problemId, lang, code }) => ({ problemId, lang, code }));
+      const solutions = Object.fromEntries(
+        Object.entries(submissions).map(([key, v]) => [key, { lang: v.lang, code: v.code }]),
+      );
       res.json({
         ...interview,
+        solutions,
+        code_history: undefined,
+        code_draft: session.interview.code_draft,
+        code_lang: session.interview.code_lang,
+        drafts,
         consentAccepted: Boolean(consentFor(session.interview)),
         resume_attached: await resumeOnFile(interview),
         custom_problem: customProblem,

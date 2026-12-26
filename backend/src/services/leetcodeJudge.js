@@ -66,6 +66,14 @@ export async function judgeLeetCodeSolution(
     };
   }
 
+  if (limitOptions.assessment && (!suite.cases?.length || lang === 'sql'))
+    return {
+      verdict: 'MANUAL_REVIEW',
+      status: 'Manual review required',
+      passedCount: 0,
+      totalCount: 0,
+      runtimeMs: 0,
+    };
   const limits = clampLimits({
     timeLimitMs: limitOptions.timeLimitMs ?? limitOptions.time_limit_ms ?? suite.time_limit_ms,
     memoryLimitMb:

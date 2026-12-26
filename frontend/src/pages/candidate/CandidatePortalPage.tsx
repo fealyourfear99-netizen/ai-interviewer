@@ -189,6 +189,7 @@ export function CandidatePortalPage() {
                     </span>
                   )}
                   <button
+                    hidden={model.session?.interview_type === 'coding_only' || model.codingReview}
                     type="button"
                     onClick={() => {
                       stopAiAudio();

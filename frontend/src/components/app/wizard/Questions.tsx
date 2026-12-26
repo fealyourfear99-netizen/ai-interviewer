@@ -11,7 +11,7 @@ import {
 import type { RoleWizardModel } from './useRoleWizard';
 export function Questions({ model }: { model: RoleWizardModel }) {
   const {
-    openQSection,
+    openQSection: section,
     setOpenQSection,
     selectedQuestions,
     selectedProblemIds,
@@ -39,7 +39,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
     syncingLc,
     terminalRequired,
     dsaEnabled,
-    changeCompiler,
+
     dsaMode,
     setDsaMode,
     dsaTimeLimit,
@@ -56,19 +56,20 @@ export function Questions({ model }: { model: RoleWizardModel }) {
     orgProblems,
     problems,
   } = model;
+  const openQSection = model.codingOnly ? 'leetcode' : section;
   return (
     <>
       <div className="space-y-4">
         {/* Top Live Selected Questions Counter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-4 py-3">
           <div className="flex items-center gap-2.5">
-            {openQSection !== null && (
+            {!model.codingOnly && openQSection !== null && (
               <button
                 type="button"
                 onClick={() => setOpenQSection(null)}
                 className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--text)] transition hover:border-[var(--accent)]"
               >
-                <ArrowLeft className="h-3.5 w-3.5" /> All 4 Categories
+                <ArrowLeft className="h-3.5 w-3.5" /> All categories
               </button>
             )}
             <span className="font-mono text-[12px] font-semibold text-[var(--text)]">
@@ -183,33 +184,34 @@ export function Questions({ model }: { model: RoleWizardModel }) {
               </div>
             </button>
 
-            {/* BOX 4: LEETCODE QUESTIONS */}
-            <button
-              type="button"
-              onClick={() => setOpenQSection('leetcode')}
-              className="group flex flex-col justify-between rounded-[12px] border border-[var(--border)] bg-[var(--bg)] p-5 text-left transition hover:border-[var(--accent)] hover:bg-[var(--surface)]"
-            >
-              <div className="flex w-full items-start justify-between gap-2">
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--accent-tint)] text-[var(--accent)]">
-                  <Code2 className="h-5 w-5" />
+            {(terminalRequired || dsaEnabled) && (
+              <button
+                type="button"
+                onClick={() => setOpenQSection('leetcode')}
+                className="group flex flex-col justify-between rounded-[12px] border border-[var(--border)] bg-[var(--bg)] p-5 text-left transition hover:border-[var(--accent)] hover:bg-[var(--surface)]"
+              >
+                <div className="flex w-full items-start justify-between gap-2">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--accent-tint)] text-[var(--accent)]">
+                    <Code2 className="h-5 w-5" />
+                  </div>
+                  <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--muted)]">
+                    {selectedProblemIds.length} selected
+                  </span>
                 </div>
-                <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--muted)]">
-                  {selectedProblemIds.length} selected
-                </span>
-              </div>
-              <div className="mt-4">
-                <strong className="block text-[15px] text-[var(--text)]">
-                  LeetCode DSA Coding
-                </strong>
-                <p className="mt-1 text-[12px] leading-relaxed text-[var(--muted)]">
-                  Pick live coding challenges &amp; bug-fix tasks with hidden test cases.
-                </p>
-              </div>
-              <div className="mt-4 inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--accent)]">
-                Open LeetCode DSA{' '}
-                <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-              </div>
-            </button>
+                <div className="mt-4">
+                  <strong className="block text-[15px] text-[var(--text)]">
+                    LeetCode DSA Coding
+                  </strong>
+                  <p className="mt-1 text-[12px] leading-relaxed text-[var(--muted)]">
+                    Pick live coding challenges &amp; bug-fix tasks with hidden test cases.
+                  </p>
+                </div>
+                <div className="mt-4 inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--accent)]">
+                  Open LeetCode DSA{' '}
+                  <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                </div>
+              </button>
+            )}
           </div>
         )}
 
@@ -466,14 +468,6 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                 {syncingLc ? 'Syncing...' : 'Sync 4,000+ Problems'}
               </button>
             </div>
-            <label className="inline-flex items-center gap-2 text-[13px] font-medium">
-              <input
-                type="checkbox"
-                checked={terminalRequired || dsaEnabled}
-                onChange={(e) => changeCompiler(e.target.checked)}
-              />
-              Compiler (selecting a coding task enables it)
-            </label>
 
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               <div>

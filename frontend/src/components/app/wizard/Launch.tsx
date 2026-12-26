@@ -25,7 +25,11 @@ export function Launch({ model }: { model: RoleWizardModel }) {
       <div className="space-y-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <QuestionCount value={maxQuestions} onChange={setMaxQuestions} />
+            {model.codingOnly ? (
+              <strong>Coding only · {selectedProblemIds.length} tasks</strong>
+            ) : (
+              <QuestionCount value={maxQuestions} onChange={setMaxQuestions} />
+            )}
           </div>
           <div>
             <label className="block font-mono text-xs text-[var(--muted)]">Duration</label>
@@ -65,40 +69,42 @@ export function Launch({ model }: { model: RoleWizardModel }) {
           </div>
         </div>
 
-        <div className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-xs text-[var(--muted)]">
-              AI Planned Questions Preview
-            </span>
-            <button
-              type="button"
-              onClick={runPreview}
-              disabled={loadingPreview}
-              className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-xs"
-            >
-              <Eye className="h-3 w-3" />
-              {loadingPreview ? 'Generating...' : 'Refresh Preview'}
-            </button>
-          </div>
-          <div className="mt-2.5 space-y-2 text-[13px]">
-            {previewQs.slice(0, 4).map((q, i) => (
-              <div
-                key={i}
-                className="rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
+        {!model.codingOnly && (
+          <div className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-xs text-[var(--muted)]">
+                AI Planned Questions Preview
+              </span>
+              <button
+                type="button"
+                onClick={runPreview}
+                disabled={loadingPreview}
+                className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-xs"
               >
-                <span className="font-mono text-xs text-[var(--accent)]">
-                  Q{i + 1} · {q.skill || q.type || 'Core'}:
-                </span>{' '}
-                {q.question || q.text}
-              </div>
-            ))}
-            {previewQs.length === 0 && !loadingPreview && (
-              <p className="text-[12px] text-[var(--muted)]">
-                Click Refresh Preview to inspect planned questions for this role.
-              </p>
-            )}
+                <Eye className="h-3 w-3" />
+                {loadingPreview ? 'Generating...' : 'Refresh Preview'}
+              </button>
+            </div>
+            <div className="mt-2.5 space-y-2 text-[13px]">
+              {previewQs.slice(0, 4).map((q, i) => (
+                <div
+                  key={i}
+                  className="rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
+                >
+                  <span className="font-mono text-xs text-[var(--accent)]">
+                    Q{i + 1} · {q.skill || q.type || 'Core'}:
+                  </span>{' '}
+                  {q.question || q.text}
+                </div>
+              ))}
+              {previewQs.length === 0 && !loadingPreview && (
+                <p className="text-[12px] text-[var(--muted)]">
+                  Click Refresh Preview to inspect planned questions for this role.
+                </p>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </>
   );

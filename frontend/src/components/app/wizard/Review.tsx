@@ -2,6 +2,16 @@ import { Trash2 } from 'lucide-react';
 import type { RoleWizardModel } from './useRoleWizard';
 export function Review({ model }: { model: RoleWizardModel }) {
   const { selectedQuestions, questionMode, updateFinalQuestionText, removeFinalQuestion } = model;
+  if (model.codingOnly)
+    return (
+      <section className="space-y-3">
+        <h3 className="font-semibold">Coding problems ({model.selectedProblemIds.length})</h3>
+        {!model.selectedProblemIds.length && <p>Choose at least one problem in step 6.</p>}
+        {model.selectedProblemIds.map((id) => (
+          <p key={id}>{selectedQuestions.find((q) => q.problemId === id)?.text || id}</p>
+        ))}
+      </section>
+    );
   return (
     <>
       <div className="space-y-4">

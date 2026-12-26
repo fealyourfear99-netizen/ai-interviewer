@@ -1,19 +1,7 @@
 import { useState, useEffect } from 'react';
 import { questionCount } from '@/components/shared/QuestionCount';
-import { COMPILER_LANGUAGE_OPTIONS } from '@/data/roleCatalog';
-import {
-  Code2,
-  Loader2,
-  Mic,
-  MicOff,
-  Play,
-  RotateCcw,
-  Save,
-  Send,
-  ShieldAlert,
-  Square,
-  Terminal,
-} from 'lucide-react';
+import { CodingDesk } from './CodingDesk';
+import { Code2, Loader2, Mic, MicOff, RotateCcw, Send, ShieldAlert, Square } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import type { CandidatePortalModel } from './useCandidatePortal';
 export function LiveInterview({ model }: { model: CandidatePortalModel }) {
@@ -43,27 +31,55 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
     errorMsg,
     completeInterviewSession,
     turns,
-    problems,
-    setActiveProbIdx,
-    setCodeText,
-    activeProbIdx,
-    activeProblem,
-    codeLang,
-    setCodeLang,
-    allowedLanguages,
-    draftNote,
-    draftSaving,
-    handleSaveDraft,
     judgeBusy,
-    handleRunCode,
-    codeText,
-    judgeOutput,
+    draftSaving,
   } = model;
   const total = questionCount(session?.max_questions);
   const current = turns.filter((t) => t.role === 'ai').length;
   const [confirmFinish, setConfirmFinish] = useState(false);
   useEffect(() => setConfirmFinish(false), [current, stage, submittingAnswer]);
-  const busy = finishing || submittingAnswer || recording || transcribing;
+  const busy =
+    judgeBusy || draftSaving || finishing || submittingAnswer || recording || transcribing;
+  if (
+    stage === 'in_progress' &&
+    (session?.interview_type === 'coding_only' || model.codingReview)
+  ) {
+    const count = Object.keys(model.submissions).length;
+    return (
+      <div className="space-y-4">
+        {proctorBanner && <p role="alert">{proctorBanner}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl">
+            {model.codingReview ? 'Review your code' : 'Coding assessment'}
+          </h1>
+          <span>
+            {count} of {model.problems.length} submitted
+          </span>
+        </div>
+        <CodingDesk model={model} />
+        {errorMsg && <p role="alert">{errorMsg}</p>}
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {confirmFinish && (
+            <>
+              <p role="alert">Only submitted solutions count. You can’t edit after finishing.</p>
+              <button className="r1-btn-secondary" onClick={() => setConfirmFinish(false)}>
+                Keep editing
+              </button>
+            </>
+          )}
+          <button
+            className="r1-btn-primary"
+            disabled={busy}
+            onClick={() =>
+              confirmFinish ? void completeInterviewSession() : setConfirmFinish(true)
+            }
+          >
+            {finishing ? 'Finishing…' : confirmFinish ? 'Confirm and finish' : 'Finish assessment'}
+          </button>
+        </div>
+      </div>
+    );
+  }
   return (
     <>
       {stage === 'in_progress' && (
@@ -94,7 +110,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
           <div
             className={`grid gap-6 ${
               compilerEnabled && showCodePanel
-                ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]'
+                ? 'lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]'
                 : 'mx-auto max-w-3xl'
             }`}
           >
@@ -319,134 +335,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
             </section>
 
             {/* Right Column: Embedded Coding / SQL Workbench */}
-            {compilerEnabled && showCodePanel && (
-              <MagicBentoPanel as="section" bodyClassName="flex flex-col" radius={12}>
-                {problems.length > 0 && (
-                  <div className="border-b border-[var(--border)] p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-sans text-[13px] text-[var(--muted)]">
-                        Coding Challenge
-                      </span>
-                      {problems.length > 1 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {problems.map((p, idx) => (
-                            <button
-                              key={p.id || idx}
-                              type="button"
-                              onClick={() => {
-                                setActiveProbIdx(idx);
-                                if (p.starterCode || p.starter_code) {
-                                  setCodeText(p.starterCode || p.starter_code || '');
-                                }
-                              }}
-                              className="rounded-[6px] border px-2 py-1 font-sans text-[13px]"
-                              style={{
-                                borderColor:
-                                  idx === activeProbIdx ? 'var(--accent)' : 'var(--border)',
-                                backgroundColor:
-                                  idx === activeProbIdx ? 'var(--accent-tint)' : 'transparent',
-                                color: idx === activeProbIdx ? 'var(--accent)' : 'var(--muted)',
-                              }}
-                            >
-                              Problem {idx + 1}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    {activeProblem && (
-                      <>
-                        <h2 className="mt-2 font-sans text-[17px] font-semibold">
-                          {activeProblem.title || activeProblem.id}
-                        </h2>
-                        <p className="mt-2 whitespace-pre-wrap text-[14px] leading-[1.55] text-[var(--muted)]">
-                          {activeProblem.description ||
-                            activeProblem.problem_statement ||
-                            'Implement your solution cleanly in the editor below.'}
-                        </p>
-                      </>
-                    )}
-                  </div>
-                )}
-
-                {/* Toolbar */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--bg)] px-4 py-2.5">
-                  <div className="flex items-center gap-2">
-                    <Terminal className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
-                    <select
-                      value={codeLang}
-                      onChange={(e) => setCodeLang(e.target.value)}
-                      aria-label="Programming language"
-                      className="h-8 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-[12px]"
-                    >
-                      {COMPILER_LANGUAGE_OPTIONS.filter((lang) =>
-                        allowedLanguages.includes(lang.id),
-                      ).map((lang) => (
-                        <option key={lang.id} value={lang.id}>
-                          {lang.label}
-                        </option>
-                      ))}
-                    </select>
-                    {draftNote && (
-                      <span className="font-sans text-[13px] text-[var(--muted)]">{draftNote}</span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={draftSaving}
-                      onClick={() => void handleSaveDraft()}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-[var(--border)] bg-[var(--surface)] px-2.5 font-mono text-[12px]"
-                    >
-                      <Save className="h-3.5 w-3.5" />
-                      Save draft
-                    </button>
-                    <button
-                      type="button"
-                      disabled={judgeBusy}
-                      onClick={() => void handleRunCode()}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-[7px] px-3 font-mono text-[12px] font-semibold"
-                      style={{
-                        backgroundColor: 'var(--accent-btn, var(--accent))',
-                        color: 'var(--accent-ink)',
-                      }}
-                    >
-                      {judgeBusy ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Play className="h-3.5 w-3.5" />
-                      )}
-                      Run code
-                    </button>
-                  </div>
-                </div>
-
-                {/* Code Surface */}
-                <textarea
-                  rows={14}
-                  spellCheck={false}
-                  value={codeText}
-                  onChange={(e) => setCodeText(e.target.value)}
-                  className="min-h-[300px] w-full flex-1 resize-y p-4 font-mono text-[13px] leading-[1.6] outline-none"
-                  style={{
-                    backgroundColor: 'var(--code-surface)',
-                    color: 'var(--code-text)',
-                  }}
-                />
-
-                {judgeOutput && (
-                  <pre
-                    className="m-0 max-h-40 overflow-y-auto border-t border-[var(--border)] p-3.5 font-mono text-[12px] whitespace-pre-wrap"
-                    style={{
-                      backgroundColor: 'var(--bg)',
-                      color: 'var(--text)',
-                    }}
-                  >
-                    {judgeOutput}
-                  </pre>
-                )}
-              </MagicBentoPanel>
-            )}
+            {compilerEnabled && showCodePanel && <CodingDesk model={model} />}
           </div>
         </div>
       )}

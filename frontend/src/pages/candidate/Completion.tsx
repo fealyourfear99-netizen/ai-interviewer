@@ -48,7 +48,9 @@ export function Completion({ model }: { model: CandidatePortalModel }) {
                     ? 'Interview ended due to integrity alert'
                     : pending
                       ? 'Check your submission'
-                      : 'Thank you for your answers'}
+                      : finalReport?.coding
+                        ? 'Coding assessment complete'
+                        : 'Thank you for your answers'}
                 </h1>
                 <p className="mt-3 text-[15px] leading-[1.6] text-[var(--muted)]">
                   {stage === 'disqualified'

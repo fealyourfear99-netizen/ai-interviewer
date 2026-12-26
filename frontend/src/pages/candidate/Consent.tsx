@@ -30,8 +30,13 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
             </h1>
             <p className="mt-3 text-[15px] leading-[1.6] text-[var(--muted)]">
               {session?.candidate_name && <>{session.candidate_name} · </>}
-              {session?.job_title || 'Interview'} · {questionCount(session?.max_questions)}{' '}
-              questions · Up to {session?.max_minutes || 15} minutes.
+              {session?.job_title || 'Interview'} ·{' '}
+              {session?.interview_type === 'coding_only'
+                ? model.problems.length +
+                  ' coding ' +
+                  (model.problems.length === 1 ? 'problem' : 'problems')
+                : questionCount(session?.max_questions) + ' questions'}{' '}
+              · Up to {session?.max_minutes || 15} minutes.
             </p>
             <section
               aria-label="How your interview works"

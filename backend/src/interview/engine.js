@@ -84,6 +84,20 @@ export async function processInterviewTurn({
   if (['completed', 'report_ready'].includes(interview.state)) return { isCompleted: true };
   if (interview.state === 'disqualified')
     throw Object.assign(new Error('Interview closed.'), { status: 409 });
+  async function startSession() {
+    if (interview.state !== 'in_progress') {
+      const sql =
+        "UPDATE interviews SET state='in_progress', started_at=COALESCE(started_at,CURRENT_TIMESTAMP) WHERE id=";
+      if (client) await client.query(sql + '$1', [interviewId]);
+      else db.prepare(sql + '?').run(interviewId);
+    }
+  }
+  if (job.interview_type === 'coding_only') {
+    if (candidateText)
+      throw Object.assign(new Error('Submit code in the editor.'), { status: 400 });
+    await startSession();
+    return { isCompleted: false, state: 'in_progress', codingOnly: true };
+  }
   if (
     (!candidateText && last?.role === 'ai') ||
     (candidateText && questionIndex != null && last?.idx !== questionIndex)
@@ -117,6 +131,8 @@ export async function processInterviewTurn({
     else db.prepare(sql + '(?,?,?,?,?,?,?)').run(...values);
   };
   const finish = async () => {
+    if (job.terminal_required && job.leetcode_problem && job.leetcode_problem !== 'None')
+      return { isCompleted: true, codingReview: true, state: 'in_progress' };
     if (client)
       await client.query(
         "UPDATE interviews SET state='completed',ended_at=CURRENT_TIMESTAMP WHERE id=$1",
@@ -355,12 +371,7 @@ Add an action field (advance or probe) to the required JSON.`,
     skill,
     parsedQuestion.level || 1,
   );
-  if (interview.state !== 'in_progress') {
-    const sql =
-      "UPDATE interviews SET state='in_progress', started_at=COALESCE(started_at,CURRENT_TIMESTAMP) WHERE id=";
-    if (client) await client.query(sql + '$1', [interviewId]);
-    else db.prepare(sql + '?').run(interviewId);
-  }
+  await startSession();
   return {
     isCompleted: false,
     question: parsedQuestion.question,
