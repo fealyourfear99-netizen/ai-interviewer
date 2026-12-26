@@ -1,0 +1,15 @@
+name: FlexHire database health
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '29 7 * * *'
+permissions: {}
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check production database readiness
+        run: |
+          set -eo pipefail
+          curl -fsS --retry 2 --max-time 20 'https://www.flexhire.live/health?require=postgres' | jq -e '.status == "ok"'

@@ -1,0 +1,5 @@
+{$APP_DOMAIN} {
+  encode gzip
+  header Strict-Transport-Security "max-age=86400"
+  reverse_proxy app:3001
+}

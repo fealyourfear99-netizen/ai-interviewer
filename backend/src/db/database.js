@@ -10,7 +10,7 @@ const dbPath =
     ? ':memory:'
     : isVercel
       ? path.join('/tmp', 'ai_interviewer.db')
-      : path.resolve(__dirname, '../../../ai_interviewer.db');
+      : process.env.SQLITE_DATA_PATH || path.resolve(__dirname, '../../../ai_interviewer.db');
 
 export const db = new Database(
   (process.env.NODE_ENV === 'test' && process.env.SQLITE_TEST_PATH) || dbPath,

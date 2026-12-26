@@ -90,7 +90,11 @@ function ConfirmEmailLink({ token, admin }: { token: string; admin: boolean }) {
             </button>
           </>
         )}
-        <Link to={admin ? '/admin' : '/signin'} className="r1-btn-secondary mt-3 w-full">
+        <Link
+          reloadDocument={admin}
+          to={admin ? '/admin' : '/signin'}
+          className="r1-btn-secondary mt-3 w-full"
+        >
           Return to sign in
         </Link>
         <footer className="mt-4 text-center">

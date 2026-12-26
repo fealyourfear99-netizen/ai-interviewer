@@ -107,6 +107,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link
+                  reloadDocument
                   to="/admin"
                   className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
                 >

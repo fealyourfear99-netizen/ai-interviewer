@@ -53,10 +53,6 @@ const LegalPage = lazy(() =>
 const CandidatePortalPage = lazy(() =>
   import('@/pages/candidate/CandidatePortalPage').then((m) => ({ default: m.CandidatePortalPage })),
 );
-const AdminPage = lazy(() =>
-  import('@/pages/admin/AdminPage').then((m) => ({ default: m.AdminPage })),
-);
-
 // Recruiter workspace (/app/*)
 const OverviewPage = lazy(() =>
   import('@/pages/app/OverviewPage').then((m) => ({ default: m.OverviewPage })),
@@ -269,10 +265,6 @@ export function App() {
               <Route path="/share" element={<ShareScorecardPage />} />
               <Route path="/share/:token" element={<ShareScorecardPage />} />
               <Route path="/share.html" element={<ShareScorecardPage />} />
-
-              {/* Superadmin Operations */}
-              <Route path="/admin" element={<AdminPage />} />
-              <Route path="/admin.html" element={<AdminPage />} />
 
               {/* Recruiter App */}
               <Route element={<RequireAuth />}>

@@ -3,10 +3,11 @@ import path from 'node:path';
 
 // Only application sources go into the private server artifact.
 // Neither vendor code nor maps are copied to the static site.
-export function extractIncidentMaps(assets, destination) {
+export function extractIncidentMaps(assets, destination, append = false) {
   fs.mkdirSync(destination, { recursive: true });
-  for (const name of fs.readdirSync(destination))
-    if (/^[\w-]+\.js\.map$/.test(name)) fs.unlinkSync(path.join(destination, name));
+  if (!append)
+    for (const name of fs.readdirSync(destination))
+      if (/^[\w-]+\.js\.map$/.test(name)) fs.unlinkSync(path.join(destination, name));
   let count = 0;
   for (const name of fs.readdirSync(assets).filter((file) => file.endsWith('.map'))) {
     const file = path.join(assets, name);

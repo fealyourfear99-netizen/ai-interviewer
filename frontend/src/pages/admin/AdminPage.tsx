@@ -113,6 +113,7 @@ export function AdminPage() {
         <div className="r1-container flex h-16 items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link
+              reloadDocument
               to="/"
               className="flex items-center gap-2 no-underline"
               style={{ color: 'var(--text)' }}

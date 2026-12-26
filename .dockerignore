@@ -16,6 +16,8 @@ tests
 .gemini
 .github
 docs
-scripts
+scripts/*
+!scripts/build-frontend.mjs
+!scripts/incident-maps.mjs
 legacy_manual_system_backup
 mcp
