@@ -3,7 +3,8 @@ import { LoginHistory } from './LoginHistory';
 import { FlexHireIcon } from '@/components/layout/BrandMark';
 import { SupportInbox } from '@/components/support/Support';
 import { IncidentCenter } from './incidents/IncidentCenter';
-import { LifeBuoy, ShieldAlert } from 'lucide-react';
+import { ProjectTree } from './ProjectTree';
+import { LifeBuoy, ShieldAlert, Network } from 'lucide-react';
 import { AdminCode, AdminTeam } from '@/components/admin/AdminAccess';
 import { Link } from 'react-router-dom';
 import {
@@ -87,6 +88,7 @@ export function AdminPage() {
   const pendingAccounts = Number(statsData?.users.pending || 0);
   const allTabs: Array<{ id: AdminTab; label: string; icon: typeof Activity }> = [
     { id: 'overview', label: 'Overview', icon: Activity },
+    { id: 'tree', label: 'Project tree', icon: Network },
     { id: 'team', label: 'Team', icon: UserPlus },
     { id: 'users', label: 'Accounts', icon: Users },
     { id: 'history', label: 'Login history', icon: History },
@@ -133,7 +135,7 @@ export function AdminPage() {
             <button
               type="button"
               onClick={() =>
-                ['incidents', 'support', 'history'].includes(tab)
+                ['incidents', 'support', 'history', 'tree'].includes(tab)
                   ? refreshTeam((n) => n + 1)
                   : void loadConsoleTab(tab, adminToken)
               }
@@ -199,86 +201,107 @@ export function AdminPage() {
         </div>
       </header>
 
-      <main className="r1-container flex-1 py-8">
-        <h1 key={tab} className="r1-operations-title">
-          {TABS.find((item) => item.id === tab)?.label}
-        </h1>
-        <MagicBentoGroup>
-          {notice && (
-            <div
-              className="mb-6 flex items-center justify-between gap-3 rounded-[10px] border px-4 py-3 text-[14px]"
-              style={{
-                borderColor:
-                  notice.kind === 'ok' ? 'var(--status-green-text)' : 'var(--status-red-text)',
-                backgroundColor:
-                  notice.kind === 'ok' ? 'var(--status-green-bg)' : 'var(--status-red-bg)',
-                color: notice.kind === 'ok' ? 'var(--status-green-text)' : 'var(--status-red-text)',
-              }}
-            >
-              <span>{notice.text}</span>
-              <button type="button" onClick={() => setNotice(null)} className="font-mono text-xs">
-                Close
-              </button>
-            </div>
-          )}
+      <main className={tab === 'tree' ? 'w-full min-w-0 flex-1' : 'r1-container flex-1 py-8'}>
+        {tab === 'tree' && isOwner ? (
+          <ProjectTree key={teamRevision} token={adminToken} />
+        ) : (
+          <>
+            <h1 key={tab} className="r1-operations-title">
+              {TABS.find((item) => item.id === tab)?.label}
+            </h1>
+            <MagicBentoGroup>
+              {notice && (
+                <div
+                  className="mb-6 flex items-center justify-between gap-3 rounded-[10px] border px-4 py-3 text-[14px]"
+                  style={{
+                    borderColor:
+                      notice.kind === 'ok' ? 'var(--status-green-text)' : 'var(--status-red-text)',
+                    backgroundColor:
+                      notice.kind === 'ok' ? 'var(--status-green-bg)' : 'var(--status-red-bg)',
+                    color:
+                      notice.kind === 'ok' ? 'var(--status-green-text)' : 'var(--status-red-text)',
+                  }}
+                >
+                  <span>{notice.text}</span>
+                  <button
+                    type="button"
+                    onClick={() => setNotice(null)}
+                    className="font-mono text-xs"
+                  >
+                    Close
+                  </button>
+                </div>
+              )}
 
-          {tab === 'support' && (isOwner || adminUser?.permission === 'administrator') && (
-            <SupportInbox token={adminToken} revision={teamRevision} />
-          )}
-          {isOwner && tab === 'incidents' && (
-            <IncidentCenter token={adminToken} revision={teamRevision} />
-          )}
-          {isOwner && tab === 'history' && (
-            <LoginHistory key={teamRevision} token={adminToken} onExpired={clearAdminSession} />
-          )}
-          {isOwner && tab === 'team' && <AdminTeam token={adminToken} revision={teamRevision} />}
-          {isOwner && tab === 'overview' && (
-            <div role="group" aria-label="Quick actions" className="mb-6 grid gap-2 sm:grid-cols-3">
-              <button type="button" className="r1-btn-primary" onClick={() => setTab('team')}>
-                <UserPlus size={17} /> Manage team
-              </button>
-              <button
-                type="button"
-                className="r1-btn-secondary"
-                onClick={() => {
-                  setUserSearch('');
-                  setUserStatusFilter(pendingAccounts ? 'pending_approval' : 'all');
-                  setTab('users');
-                }}
-              >
-                <Users size={17} />
-                {pendingAccounts ? 'Review pending (' + pendingAccounts + ')' : 'View accounts'}
-              </button>
-              <button type="button" className="r1-btn-secondary" onClick={() => setTab('support')}>
-                <LifeBuoy size={17} /> Support inbox
-              </button>
-            </div>
-          )}
-          {tab === 'overview' && loadingData && !statsData && (
-            <p role="status" className="text-sm text-[var(--muted)]">
-              Loading overview…
-            </p>
-          )}
-          <Overview model={model} />
+              {tab === 'support' && (isOwner || adminUser?.permission === 'administrator') && (
+                <SupportInbox token={adminToken} revision={teamRevision} />
+              )}
+              {isOwner && tab === 'incidents' && (
+                <IncidentCenter token={adminToken} revision={teamRevision} />
+              )}
+              {isOwner && tab === 'history' && (
+                <LoginHistory key={teamRevision} token={adminToken} onExpired={clearAdminSession} />
+              )}
+              {isOwner && tab === 'team' && (
+                <AdminTeam token={adminToken} revision={teamRevision} />
+              )}
+              {isOwner && tab === 'overview' && (
+                <div
+                  role="group"
+                  aria-label="Quick actions"
+                  className="mb-6 grid gap-2 sm:grid-cols-3"
+                >
+                  <button type="button" className="r1-btn-primary" onClick={() => setTab('team')}>
+                    <UserPlus size={17} /> Manage team
+                  </button>
+                  <button
+                    type="button"
+                    className="r1-btn-secondary"
+                    onClick={() => {
+                      setUserSearch('');
+                      setUserStatusFilter(pendingAccounts ? 'pending_approval' : 'all');
+                      setTab('users');
+                    }}
+                  >
+                    <Users size={17} />
+                    {pendingAccounts ? 'Review pending (' + pendingAccounts + ')' : 'View accounts'}
+                  </button>
+                  <button
+                    type="button"
+                    className="r1-btn-secondary"
+                    onClick={() => setTab('support')}
+                  >
+                    <LifeBuoy size={17} /> Support inbox
+                  </button>
+                </div>
+              )}
+              {tab === 'overview' && loadingData && !statsData && (
+                <p role="status" className="text-sm text-[var(--muted)]">
+                  Loading overview…
+                </p>
+              )}
+              <Overview model={model} />
 
-          <UsersPanel model={model} />
+              <UsersPanel model={model} />
 
-          <Billing model={model} />
+              <Billing model={model} />
 
-          {tab === 'cms' && (
-            <CmsContentStudio
-              mainPages={model.mainPages}
-              loading={model.loadingData}
-              adminToken={adminToken}
-              resources={resources}
-              pages={pages}
-              onRefresh={() => void loadConsoleTab('cms', adminToken)}
-              onNotice={setNotice}
-            />
-          )}
+              {tab === 'cms' && (
+                <CmsContentStudio
+                  mainPages={model.mainPages}
+                  loading={model.loadingData}
+                  adminToken={adminToken}
+                  resources={resources}
+                  pages={pages}
+                  onRefresh={() => void loadConsoleTab('cms', adminToken)}
+                  onNotice={setNotice}
+                />
+              )}
 
-          <SystemSettings model={model} />
-        </MagicBentoGroup>
+              <SystemSettings model={model} />
+            </MagicBentoGroup>
+          </>
+        )}
       </main>
       <PrivacyFooter />
     </div>

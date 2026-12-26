@@ -1,6 +1,10 @@
 {
   "version": 2,
-  "functions": { "api/index.js": { "includeFiles": "backend/{src/**/*.js,incident-maps/*.map}" } },
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "backend/{src/**/*.js,src/admin/project/*.json,incident-maps/*.map}"
+    }
+  },
   "buildCommand": "npm run vercel-build",
   "outputDirectory": "public",
   "headers": [

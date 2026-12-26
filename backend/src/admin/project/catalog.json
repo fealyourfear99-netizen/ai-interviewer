@@ -1,0 +1,1456 @@
+[
+  {
+    "area": "Quality",
+    "name": "Scoring accuracy",
+    "owner": "Team",
+    "path": "backend/src/reports",
+    "source": "Quality review and implementation plan",
+    "tasks": [
+      {
+        "id": "Q1",
+        "title": "Short answers",
+        "how": "Separate explicit Skip from yes/no answers. Test the question “Can a primary key be null?” with the same criterion for both phrasings.",
+        "check": "“No” and “No, it cannot” score equally. Explicit skip stays a skip.",
+        "stage": "Pending"
+      },
+      {
+        "id": "Q2",
+        "title": "Missing audio",
+        "how": "Distinguish recording failure, unanswered and explicit skip. Ask for a retry before closing.",
+        "check": "A lost recording cannot generate a zero or a hiring recommendation.",
+        "stage": "Pending"
+      },
+      {
+        "id": "Q3",
+        "title": "Timeout mismatch",
+        "how": "Pass a two-of-two result at 2100 ms with a 2000 ms limit through metrics.js and coding.js. Apply a single verdict policy.",
+        "check": "Timeout or memory failure never awards full credit. Runner faults require review.",
+        "stage": "Pending"
+      },
+      {
+        "id": "Q4",
+        "title": "Skipped question policy",
+        "how": "Compare four full answers plus two skips with the current cap of 25. Ask the hiring lead to approve or change the penalty.",
+        "check": "A versioned rubric explains every deduction. Replay zero, one and two skips.",
+        "stage": "Pending"
+      },
+      {
+        "id": "Q5",
+        "title": "Combined evidence",
+        "how": "Label voice coverage and code verdict separately. Link to the exact submitted revision. Avoid an unsupported combined recommendation.",
+        "check": "A strong talker with a failed program cannot appear to have passed coding.",
+        "stage": "Pending"
+      },
+      {
+        "id": "Q6",
+        "title": "Human calibration",
+        "how": "Two reviewers grade 60 consented or synthetic answers across three roles independently. Resolve disagreements before model comparison.",
+        "check": "Report counts and differences by role. Proposed gate is 54 of 60 within 10 points, with every outlier reviewed.",
+        "stage": "Pending"
+      },
+      {
+        "id": "Q7",
+        "title": "Question relevance",
+        "how": "Have recruiters label 20 questions per role against required skills, level and duplication. Keep a separate evaluation set.",
+        "check": "Proposed gate is at least 18 relevant questions per 20 in each role and no missing mandatory skill.",
+        "stage": "Pending"
+      },
+      {
+        "id": "Q8",
+        "title": "Performance under load",
+        "how": "Replay 20 simultaneous mock sessions on an isolated preview. Record save, first sound and report timings, failures and retries.",
+        "check": "Proposed p95 targets in seconds are save under 1, sound under 2, report under 15. No dropped answers or double debits.",
+        "stage": "Pending"
+      }
+    ],
+    "links": []
+  },
+  {
+    "area": "Infrastructure",
+    "name": "Server and database",
+    "owner": "Team",
+    "path": "backend/src/db",
+    "source": "Quality review and implementation plan",
+    "tasks": [
+      {
+        "id": "D1",
+        "title": "Schema parity",
+        "how": "Compare schema.postgres.sql with route writes on a fresh disposable PostgreSQL instance. Reapply migrations with fixture data.",
+        "check": "Repeat run preserves jobs, answers, submissions and reports. No production connection.",
+        "stage": "Pending"
+      },
+      {
+        "id": "D2",
+        "title": "Tenant boundaries",
+        "how": "Use two test organizations and restricted database roles. Check row policies and API membership checks separately.",
+        "check": "Each tenant reads its own rows only. A restricted reader gets no private records.",
+        "stage": "Pending"
+      },
+      {
+        "id": "D3",
+        "title": "Durable session",
+        "how": "Restart the backend after answer three. Resume on a second process from PostgreSQL, with no local SQLite dependency.",
+        "check": "Same timer, turn number and latest draft after restart.",
+        "stage": "Pending"
+      },
+      {
+        "id": "D4",
+        "title": "Atomic finish",
+        "how": "Use a durable transaction and a unique interview ledger key. Retry concurrently during report generation.",
+        "check": "Exactly one receipt, one report and one debit. Interrupted generation can resume.",
+        "stage": "Pending"
+      },
+      {
+        "id": "D5",
+        "title": "Hosting and routes",
+        "how": "Exercise the public frontend against the private preview backend over HTTPS. Check /admin, /api, /jobs and /i before the SPA fallback.",
+        "check": "Deep links work after refresh. API errors are JSON. No private admin data in public assets.",
+        "stage": "Pending"
+      },
+      {
+        "id": "D6",
+        "title": "Identity and mail",
+        "how": "Check callback allowlists, server-only credentials, test recipients, retry limits and sender errors. Leave disabled providers off.",
+        "check": "The intended test user receives one link. An expired link fails. No token appears in logs.",
+        "stage": "Pending"
+      },
+      {
+        "id": "D7",
+        "title": "Backups and observability",
+        "how": "Restore a synthetic backup to a separate database. Trace a simulated error by session ID without storing secrets or raw audio.",
+        "check": "Record restore time, record counts, trace ID and alert delivery. Confirm redaction.",
+        "stage": "Pending"
+      },
+      {
+        "id": "D8",
+        "title": "Delivery and rollback",
+        "how": "Run CI on a private branch. Record build ID, budget limits and last working image. Rehearse a preview rollback.",
+        "check": "Login, active session and report survive rollback. Require approval for production.",
+        "stage": "Pending"
+      }
+    ],
+    "links": []
+  },
+  {
+    "area": "Project memory",
+    "name": "Agent handoff",
+    "owner": "Team",
+    "path": "docs/project",
+    "source": "Quality review and implementation plan",
+    "tasks": [
+      {
+        "id": "G1",
+        "title": "Read the roadmap",
+        "how": "Run npm run tree on a clean checkout. Inspect priority, proof history and pending tasks.",
+        "check": "The CLI returns the same next ID and totals as the protected endpoint.",
+        "stage": "Pending"
+      },
+      {
+        "id": "G2",
+        "title": "Verify access",
+        "how": "Run the local admin API tests using isolated owner, administrator, developer and recruiter fixtures.",
+        "check": "Owner gets the tree. Other roles are denied. No session gets 401.",
+        "stage": "Pending"
+      },
+      {
+        "id": "G3",
+        "title": "Check the interface",
+        "how": "Exercise search, filtering, collapse, next task, detail panel and keyboard navigation on mobile and desktop.",
+        "check": "Readable at 390 and 1280 pixels. Reduced motion works. No horizontal page overflow.",
+        "stage": "Pending"
+      },
+      {
+        "id": "G4",
+        "title": "Check progression",
+        "how": "Test verification, reopening and held work with synthetic event history. Refresh the dashboard after deployment.",
+        "check": "Only a recorded pass turns a task green. Exactly one eligible next task is red until none remain.",
+        "stage": "Pending"
+      }
+    ],
+    "links": []
+  },
+  {
+    "area": "Website",
+    "name": "Public website",
+    "owner": "Aditya",
+    "path": "frontend/src/pages/public",
+    "source": "Checklist 1 • Guide p. 7",
+    "tasks": [
+      {
+        "id": "1.1",
+        "title": "Homepage entry",
+        "how": "Link the main hiring action to signup and provide an invite entry.",
+        "check": "Offer a homepage with an entry into the hiring product.",
+        "stage": "Main"
+      },
+      {
+        "id": "1.2",
+        "title": "Pricing and signup",
+        "how": "Open pricing and create an account in a fresh session.",
+        "check": "Provide pricing and a separate signup route.",
+        "stage": "Main"
+      },
+      {
+        "id": "1.3",
+        "title": "Public discovery",
+        "how": "Check careers, company pages, blog posts and the about page.",
+        "check": "Provide careers, company job listings, blog and about pages.",
+        "stage": "Main"
+      },
+      {
+        "id": "1.4",
+        "title": "Legal and share routes",
+        "how": "Check policy destinations and valid private share links.",
+        "check": "Provide routes for privacy, terms and shared reports.",
+        "stage": "Main"
+      },
+      {
+        "id": "1.5",
+        "title": "Mobile navigation",
+        "how": "Follow header and footer links on both widths and record screenshots.",
+        "check": "Open every public link at 390 px and 1280 px. Record broken links.",
+        "stage": "Verify"
+      },
+      {
+        "id": "1.6",
+        "title": "Pack prices",
+        "how": "Compare currency, quantity and total before paying. Use test checkout.",
+        "check": "Match each pack’s displayed price and quantity to its checkout.",
+        "stage": "Verify"
+      },
+      {
+        "id": "1.7",
+        "title": "Sample interview",
+        "how": "Use fictional fixtures with a toggle for each interview mode.",
+        "check": "Add an interactive three-format demo using fictional answers.",
+        "stage": "Build"
+      },
+      {
+        "id": "1.8",
+        "title": "Anonymous demo",
+        "how": "Inspect network and account state before and after the sample.",
+        "check": "Confirm the demo works without signup, payment or personal data.",
+        "stage": "Verify"
+      }
+    ],
+    "links": []
+  },
+  {
+    "area": "Website",
+    "name": "Sign-in and onboarding",
+    "owner": "Aditya",
+    "path": "frontend/src/pages/auth",
+    "source": "Checklist 2 • Guide p. 13",
+    "tasks": [
+      {
+        "id": "2.1",
+        "title": "Email access",
+        "how": "Exercise signup, login and reset using a test mailbox.",
+        "check": "Offer recruiter email sign-in, signup and password recovery.",
+        "stage": "Main"
+      },
+      {
+        "id": "2.2",
+        "title": "Provider buttons",
+        "how": "Check both configured providers and the callback route.",
+        "check": "Include Google and GitHub sign-in controls and a callback route.",
+        "stage": "Main"
+      },
+      {
+        "id": "2.3",
+        "title": "Company profile",
+        "how": "Trace the setup and edit forms to the same workspace record.",
+        "check": "Provide company setup and an Edit company details action.",
+        "stage": "Main"
+      },
+      {
+        "id": "2.4",
+        "title": "Candidate sign-in",
+        "how": "Use a candidate email link in a separate browser profile.",
+        "check": "Give candidates a separate email-based report sign-in.",
+        "stage": "Main"
+      },
+      {
+        "id": "2.5",
+        "title": "Session persistence",
+        "how": "Sign in, refresh, open another tab and then sign out.",
+        "check": "Sign in as a new recruiter. Refresh and confirm the session survives.",
+        "stage": "Verify"
+      },
+      {
+        "id": "2.6",
+        "title": "Provider routing",
+        "how": "Use fresh identities and verify return paths after consent.",
+        "check": "Test Google and GitHub separately. Both must return to the right role.",
+        "stage": "Verify"
+      },
+      {
+        "id": "2.7",
+        "title": "Company edits",
+        "how": "Change name, size, activity, location and referral source.",
+        "check": "Edit all five company fields. Reopen the profile in a new session.",
+        "stage": "Verify"
+      },
+      {
+        "id": "2.8",
+        "title": "Candidate destination",
+        "how": "Use an invitation without an existing recruiter session.",
+        "check": "Open a candidate invitation and confirm no company setup appears.",
+        "stage": "Verify"
+      }
+    ],
+    "links": []
+  },
+  {
+    "area": "Workspace",
+    "name": "Recruiter workspace",
+    "owner": "Aditya",
+    "path": "frontend/src/components/app",
+    "source": "Checklist 3 • Guide p. 8",
+    "tasks": [
+      {
+        "id": "3.1",
+        "title": "Role library",
+        "how": "Start from one template, edit a question and save a draft.",
+        "check": "Provide role templates, a question bank and a role editor.",
+        "stage": "Main"
+      },
+      {
+        "id": "3.2",
+        "title": "Invitations",
+        "how": "Test a single recipient and a small synthetic batch.",
+        "check": "Support creating an invitation and sending a batch of invitations.",
+        "stage": "Main"
+      },
+      {
+        "id": "3.3",
+        "title": "Format selector",
+        "how": "Switch the recruiter form between all three formats.",
+        "check": "Offer AI only, Coding only and AI + coding in the recruiter tools.",
+        "stage": "Preview"
+      },
+      {
+        "id": "3.4",
+        "title": "Missing problem",
+        "how": "Send a coding-only role with no tasks to create and update.",
+        "check": "Reject a coding-only role with no selected problem.",
+        "stage": "Preview"
+      },
+      {
+        "id": "3.5",
+        "title": "Round-trip setup",
+        "how": "Record the assigned IDs and deadline before closing each draft.",
+        "check": "Save and reopen one role per format. Check tasks and time limits.",
+        "stage": "Verify"
+      },
+      {
+        "id": "3.6",
+        "title": "Delivery",
+        "how": "Use a test organization and a mailbox you control. Inspect sender status.",
+        "check": "Send one test invitation to a controlled mailbox. Open the link.",
+        "stage": "Verify"
+      },
+      {
+        "id": "3.7",
+        "title": "Recruiter rehearsal",
+        "how": "Render the candidate flow with simulated answers and no billing writes.",
+        "check": "Add a no-charge candidate preview showing time, rules and tasks.",
+        "stage": "Build"
+      },
+      {
+        "id": "3.8",
+        "title": "Clear coding settings",
+        "how": "Remove programming tasks when switching to AI only and inspect saved JSON.",
+        "check": "Change a combined draft to AI only. Confirm coding tasks disappear.",
+        "stage": "Verify"
+      }
+    ],
+    "links": []
+  },
+  {
+    "area": "Workspace",
+    "name": "AI interview",
+    "owner": "Piyush",
+    "path": "frontend/src/pages/candidate",
+    "source": "Checklist 4 • Guide p. 9",
+    "tasks": [
+      {
+        "id": "4.1",
+        "title": "Preparation",
+        "how": "Walk through consent with and without required devices.",
+        "check": "Show consent, device preparation and a candidate interview room.",
+        "stage": "Main"
+      },
+      {
+        "id": "4.2",
+        "title": "Voice and text",
+        "how": "Inspect speech routes, replay and manual entry for one question.",
+        "check": "Provide voice playback, transcription and typed answers.",
+        "stage": "Main"
+      },
+      {
+        "id": "4.3",
+        "title": "Turn limit",
+        "how": "Run node tests/test_interview_turns.js with a six-turn fixture.",
+        "check": "Pass the local six-question limit and answer ordering test.",
+        "stage": "Checked"
+      },
+      {
+        "id": "4.4",
+        "title": "Evidence checks",
+        "how": "Replay concurrent answers and references from unrelated turns.",
+        "check": "Pass local tests for repeated answers and missing scoring evidence.",
+        "stage": "Checked"
+      },
+      {
+        "id": "4.5",
+        "title": "Six answers",
+        "how": "Compare all six originals with stored turns and the final report.",
+        "check": "Complete six questions on preview. Compare each saved answer.",
+        "stage": "Verify"
+      },
+      {
+        "id": "4.6",
+        "title": "Network recovery",
+        "how": "Disable connectivity before the fourth question and restore it.",
+        "check": "Disconnect after answer three. Resume at the correct question.",
+        "stage": "Verify"
+      },
+      {
+        "id": "4.7",
+        "title": "Typed fallback",
+        "how": "Block microphone access and complete a permitted text response.",
+        "check": "Deny microphone permission. Check the allowed text fallback.",
+        "stage": "Verify"
+      },
+      {
+        "id": "4.8",
+        "title": "Deepgram hold",
+        "how": "Keep disabled until the owner supplies a valid secret privately.",
+        "check": "Keep Deepgram on hold until a valid key is available. Retest audio.",
+        "stage": "On hold"
+      }
+    ],
+    "links": []
+  },
+  {
+    "area": "Workspace",
+    "name": "Coding assessment",
+    "owner": "Aditya",
+    "path": "frontend/src/pages/candidate/CodingDesk.tsx",
+    "source": "Checklist 5 • Guide p. 10",
+    "tasks": [
+      {
+        "id": "5.1",
+        "title": "Editor layout",
+        "how": "Check problem navigation, visible examples and language selection.",
+        "check": "Show the assigned problem, examples, numbered editor and actions.",
+        "stage": "Preview"
+      },
+      {
+        "id": "5.2",
+        "title": "Draft isolation",
+        "how": "Switch problems and languages, save two drafts, refresh and compare.",
+        "check": "Keep separate drafts by language and problem. Restore saved work.",
+        "stage": "Preview"
+      },
+      {
+        "id": "5.3",
+        "title": "Review after voice",
+        "how": "Submit the last AI response with an unfinished coding problem.",
+        "check": "Let candidates review code after their final AI answer.",
+        "stage": "Preview"
+      },
+      {
+        "id": "5.4",
+        "title": "Judge lifecycle",
+        "how": "Run node tests/test_coding_workspace.mjs in an isolated environment.",
+        "check": "Pass local practice, submit, hidden result and closed-session checks.",
+        "stage": "Checked"
+      },
+      {
+        "id": "5.5",
+        "title": "Responsive editor",
+        "how": "Exercise the coding screen with mocked API results on both widths.",
+        "check": "Pass local editor interactions at 390 px and 1280 px with mock APIs.",
+        "stage": "Checked"
+      },
+      {
+        "id": "5.6",
+        "title": "Persistent coding",
+        "how": "Use an assigned test problem and compare saved code after a cold start.",
+        "check": "Run a real preview task. Refresh a saved draft, submit and reopen it.",
+        "stage": "Verify"
+      },
+      {
+        "id": "5.7",
+        "title": "Runner isolation",
+        "how": "Require isolated execution, no secrets, bounded resources and no network.",
+        "check": "Verify isolation and limits for every runner. Disable unverified ones.",
+        "stage": "Verify"
+      },
+      {
+        "id": "5.8",
+        "title": "Public failures",
+        "how": "Return sanitized public diffs while omitting private inputs and output.",
+        "check": "Show expected and actual output for public failures only.",
+        "stage": "Build"
+      }
+    ],
+    "links": []
+  },
+  {
+    "area": "Workspace",
+    "name": "Results and feedback",
+    "owner": "Piyush",
+    "path": "backend/src/reports",
+    "source": "Checklist 6 • Guide p. 11",
+    "tasks": [
+      {
+        "id": "6.1",
+        "title": "Report history",
+        "how": "Open both hiring results and candidate history with test identities.",
+        "check": "Provide recruiter results and a candidate report history.",
+        "stage": "Main"
+      },
+      {
+        "id": "6.2",
+        "title": "Decision and share",
+        "how": "Use a workspace member to publish a test decision and create a share.",
+        "check": "Provide a recruiter decision endpoint and a report sharing route.",
+        "stage": "Main"
+      },
+      {
+        "id": "6.3",
+        "title": "Incomplete coding",
+        "how": "Compare an unsubmitted task with a submitted passing solution.",
+        "check": "Generate coding-only reports with a review state for missing work.",
+        "stage": "Preview"
+      },
+      {
+        "id": "6.4",
+        "title": "Finish replay",
+        "how": "Run the coding integration test. Check repeated finish and report reload.",
+        "check": "Pass the local repeat-finish and coding report reload checks.",
+        "stage": "Checked"
+      },
+      {
+        "id": "6.5",
+        "title": "Combined accuracy",
+        "how": "Trace each score to an answer ID or immutable code snapshot.",
+        "check": "Compare one combined report with the transcript and submitted code.",
+        "stage": "Verify"
+      },
+      {
+        "id": "6.6",
+        "title": "Rejection feedback",
+        "how": "Add both a private note and a public improvement suggestion.",
+        "check": "Publish a rejection reason. Confirm only approved feedback appears.",
+        "stage": "Verify"
+      },
+      {
+        "id": "6.7",
+        "title": "Share expiry",
+        "how": "Expire a synthetic link, then try it again without signing in.",
+        "check": "Open an expired or revoked share. Confirm it reveals no report.",
+        "stage": "Verify"
+      },
+      {
+        "id": "6.8",
+        "title": "Receipt",
+        "how": "Persist an attempt reference and submission time alongside a support link.",
+        "check": "Add a receipt showing submission time, reference and help link.",
+        "stage": "Build"
+      }
+    ],
+    "links": []
+  },
+  {
+    "area": "Operations",
+    "name": "Admin, support and billing",
+    "owner": "Aditya",
+    "path": "frontend/src/pages/admin",
+    "source": "Checklist 7 • Guide p. 12",
+    "tasks": [
+      {
+        "id": "7.1",
+        "title": "Staff navigation",
+        "how": "Inspect owner tabs and confirm restricted navigation for team roles.",
+        "check": "Include team, login history, billing and support tabs in admin.",
+        "stage": "Main"
+      },
+      {
+        "id": "7.2",
+        "title": "Credits",
+        "how": "Compare pack selector, checkout and displayed credit balance.",
+        "check": "Provide recruiter checkout and credit management controls.",
+        "stage": "Main"
+      },
+      {
+        "id": "7.3",
+        "title": "Server admin",
+        "how": "Check server.js and the separate admin build output.",
+        "check": "Serve the admin sign-in shell separately through the backend.",
+        "stage": "Preview"
+      },
+      {
+        "id": "7.4",
+        "title": "Session tests",
+        "how": "Run node tests/test_security.mjs with local in-memory fixtures.",
+        "check": "Pass local role, revoked-session and login-history tests.",
+        "stage": "Checked"
+      },
+      {
+        "id": "7.5",
+        "title": "Role boundaries",
+        "how": "Use three test sessions and compare allowed tabs and direct API reads.",
+        "check": "Test owner, administrator and developer access in separate sessions.",
+        "stage": "Verify"
+      },
+      {
+        "id": "7.6",
+        "title": "Revoke access",
+        "how": "Remove the test grant from another session, then refresh and read again.",
+        "check": "Revoke a test staff member. Confirm further API reads are denied.",
+        "stage": "Verify"
+      },
+      {
+        "id": "7.7",
+        "title": "Support conversation",
+        "how": "Create a test ticket and reply through the staff inbox.",
+        "check": "Open a ticket, reply as support and confirm the user receives it.",
+        "stage": "Verify"
+      },
+      {
+        "id": "7.8",
+        "title": "Credit idempotency",
+        "how": "Compare ledger entries before practice, submit and two finish requests.",
+        "check": "Finish twice. Verify one credit debit and no charge for practice.",
+        "stage": "Verify"
+      }
+    ],
+    "links": []
+  },
+  {
+    "area": "Operations",
+    "name": "Integration and release",
+    "owner": "Team",
+    "path": "tests",
+    "source": "Checklist 8 • Guide p. 17",
+    "tasks": [
+      {
+        "id": "8.1",
+        "title": "Build baseline",
+        "how": "Run npm run typecheck, npm run build and npm test in a test environment.",
+        "check": "Pass the coding branch type check, build and local npm test suite.",
+        "stage": "Checked"
+      },
+      {
+        "id": "8.2",
+        "title": "GitHub baseline",
+        "how": "Compare git ls-remote with the saved coding branch revision.",
+        "check": "Confirm the coding branch commit is on GitHub.",
+        "stage": "Checked"
+      },
+      {
+        "id": "8.3",
+        "title": "Preview revision",
+        "how": "Match preview build metadata to the intended Git commit.",
+        "check": "Record the preview URL and commit. Check it serves the coding build.",
+        "stage": "Verify"
+      },
+      {
+        "id": "8.4",
+        "title": "Preview fixtures",
+        "how": "Confirm disposable data and a restricted test mail recipient.",
+        "check": "Confirm test email delivery and a disposable database before invites.",
+        "stage": "Verify"
+      },
+      {
+        "id": "8.5",
+        "title": "Three full rounds",
+        "how": "Use a separate recruiter window and three fresh invitations.",
+        "check": "Run all three formats in separate recruiter and candidate sessions.",
+        "stage": "Verify"
+      },
+      {
+        "id": "8.6",
+        "title": "Workspace isolation",
+        "how": "Try each test workspace with its own records and the other test IDs.",
+        "check": "Test two companies. Neither should see the other’s data.",
+        "stage": "Verify"
+      },
+      {
+        "id": "8.7",
+        "title": "Responsive pilot",
+        "how": "Test key journeys on real phone and desktop browsers. Save retest notes.",
+        "check": "Check mobile and desktop on preview. Record errors and retest fixes.",
+        "stage": "Verify"
+      },
+      {
+        "id": "8.8",
+        "title": "Release hold",
+        "how": "Keep the live domain unchanged until explicit sign-off and a recovery plan.",
+        "check": "Get release approval and record a rollback build before switching traffic.",
+        "stage": "On hold"
+      }
+    ],
+    "links": []
+  },
+  {
+    "area": "Interview AI",
+    "name": "Role planning",
+    "owner": "Piyush",
+    "path": "backend/src/interview",
+    "source": "Handbook p. 2",
+    "tasks": [
+      {
+        "id": "P01",
+        "title": "Prompt-to-interview",
+        "how": "Recruiter ke prompt se role, experience level, duration, must-have skills aur preferred formats nikalo. Missing duration ya unclear role ko confirmation ke liye form mein highlight karo.",
+        "check": "Prompt edit karne par sirf draft badle. Published interview apne approved version par chale.",
+        "stage": "Pending"
+      },
+      {
+        "id": "P02",
+        "title": "JD-based question generation",
+        "how": "Job description ko skills mein split karo. Har skill ke saath question, expected reasoning aur assessment criteria save karo. Duplicate ya role se unrelated questions hatao.",
+        "check": "Har question se original JD ki skill tak trace kar pao. Required skill miss ho toh warning dikhao.",
+        "stage": "Pending"
+      },
+      {
+        "id": "P03",
+        "title": "Resume-based interview",
+        "how": "Resume se project, candidate ka claimed contribution aur tools extract karo. Sirf role-relevant claims par sawaal banao. Resume ke instructions ko system command mat samjho.",
+        "check": "Resume missing ho toh JD plan chale. AI kisi unlisted project ko candidate ka kaam na bataye.",
+        "stage": "Pending"
+      },
+      {
+        "id": "P04",
+        "title": "Question bank & approval",
+        "how": "Generated questions ko FastAPI se structured JSON mein lo. Pydantic se fields, difficulty aur duration validate karo. Recruiter ko reorder, edit, remove aur publish controls do.",
+        "check": "Invalid plan publish na ho. Same interview batch ke candidates ko same core skills milen.",
+        "stage": "Pending"
+      }
+    ],
+    "links": [
+      "https://github.com/fastapi/fastapi",
+      "https://github.com/pydantic/pydantic",
+      "https://github.com/ollama/ollama"
+    ]
+  },
+  {
+    "area": "Interview AI",
+    "name": "Format and timing",
+    "owner": "Piyush",
+    "path": "backend/src/interview",
+    "source": "Handbook p. 3",
+    "tasks": [
+      {
+        "id": "P05",
+        "title": "Automatic format selection",
+        "how": "Concept explanation ko voice, fixed choices ko MCQ aur function implementation ko code editor bhejo. Mode choose karne ke liye expected output dekho. Recruiter override bhi rakho.",
+        "check": "Ek question ka mode change karne par uska prompt aur scoring criteria preserve hon.",
+        "stage": "Pending"
+      },
+      {
+        "id": "P06",
+        "title": "Advanced workspace routing",
+        "how": "Multi-file fix ko repository, dataset analysis ko notebook, system design ko whiteboard aur query task ko SQL editor do. Aditya ki supported modes list se availability check karo.",
+        "check": "Unavailable mode par publish roko ya recruiter-approved alternative lo. Blank screen na aaye.",
+        "stage": "Pending"
+      },
+      {
+        "id": "P07",
+        "title": "Interview time management",
+        "how": "Pehle total deadline set karo. Usme section budgets aur closing time reserve karo. Har turn se pehle remaining time dekho. Time kam ho toh optional follow-up skip karo.",
+        "check": "Browser refresh ya reconnect se timer reset na ho. Deadline par latest acknowledged work freeze ho.",
+        "stage": "Pending"
+      },
+      {
+        "id": "P08",
+        "title": "Interview controller",
+        "how": "Plan, ask, listen, evaluate, follow-up aur finish ko alag states rakho. FastAPI mein current state save karo. Branches complex hon tab LangGraph evaluate karo.",
+        "check": "Purane turn ka late answer naye question ko advance na kare. Duplicate event par ek hi transition ho.",
+        "stage": "Pending"
+      }
+    ],
+    "links": ["https://github.com/langchain-ai/langgraph", "https://github.com/fastapi/fastapi"]
+  },
+  {
+    "area": "Interview AI",
+    "name": "Adaptive conversation",
+    "owner": "Piyush",
+    "path": "backend/src/interview",
+    "source": "Handbook p. 4",
+    "tasks": [
+      {
+        "id": "P09",
+        "title": "Interview memory",
+        "how": "PostgreSQL mein session ke hisaab se question IDs, final answers, covered skills aur pending doubts rakho. Purane turns ka short summary ke saath original reference bhi rakho.",
+        "check": "Reconnect par wahi unresolved question wapas aaye. Do sessions ki memory kabhi mix na ho.",
+        "stage": "Pending"
+      },
+      {
+        "id": "P10",
+        "title": "Dynamic follow-up questions",
+        "how": "Final transcript mein kaunsa claim unclear hai, pehle woh identify karo. Usi claim par ek focused sawaal poochho. Answer clear ho toh next skill par jao. Follow-up limit set karo.",
+        "check": "Do different answers par relevant probes niklen. AI already answered point ko baar-baar na pooche.",
+        "stage": "Pending"
+      },
+      {
+        "id": "P11",
+        "title": "Adaptive difficulty",
+        "how": "Core question sabke liye comparable rakho. Strong evidence par deeper reasoning poochho. Incomplete explanation par clarification do. Difficulty change ka reason record karo.",
+        "check": "Mic error, accent, camera alert ya network delay ke wajah se difficulty ya score na badle.",
+        "stage": "Pending"
+      },
+      {
+        "id": "P12",
+        "title": "Code understanding",
+        "how": "Aditya se exact submitted revision, language aur test result lo. Data structure, edge case, complexity aur failed cases par analysis karo. Runtime claim ko verified result se match karo.",
+        "check": "Candidate draft edit kare toh purana follow-up original revision se hi linked rahe.",
+        "stage": "Pending"
+      }
+    ],
+    "links": ["https://github.com/fastapi/fastapi", "https://github.com/langchain-ai/langgraph"]
+  },
+  {
+    "area": "Interview AI",
+    "name": "Evaluation and evidence",
+    "owner": "Piyush",
+    "path": "backend/src/interview",
+    "source": "Handbook p. 5",
+    "tasks": [
+      {
+        "id": "P13",
+        "title": "Answer evaluation",
+        "how": "Har skill ke liye expected criteria pehle define karo. Correctness, reasoning aur trade-offs ko alag assess karo. Har criterion ka rating, reason aur evidence ID save karo.",
+        "check": "Incomplete audio ya missing answer ko insufficient evidence mark karo. Automatic zero mat do.",
+        "stage": "Pending"
+      },
+      {
+        "id": "P14",
+        "title": "Hallucination reduction",
+        "how": "Ollama par local Qwen model ko approved questions aur current evidence do. Returned IDs server par verify karo. Unknown ID par ek retry, phir manual review ya approved fallback rakho.",
+        "check": "Fake quote, unsupported claim aur model timeout test karo. Invented statement report mein na aaye.",
+        "stage": "Pending"
+      },
+      {
+        "id": "P15",
+        "title": "Knowledge retrieval",
+        "how": "Question bank bada ho toh Sentence Transformers se embeddings banao. FAISS se related questions retrieve karo. Role aur difficulty filter lagao. Similarity ko answer ka final score mat banao.",
+        "check": "Chhote bank par simple filters aur retrieval ke results compare karo. Extra complexity tabhi rakho jab relevance badhe.",
+        "stage": "Pending"
+      },
+      {
+        "id": "P16",
+        "title": "Performance report",
+        "how": "Aditya ko skill ratings, strengths, improvement areas, code links aur unresolved criteria bhejo. Harshit ki integrity timeline alag rahe. Reviewer correction ka reason save karo.",
+        "check": "20 mock answers par human review se compare karo. Har disputed score ka evidence kholkar dekho.",
+        "stage": "Pending"
+      }
+    ],
+    "links": [
+      "https://github.com/UKPLab/sentence-transformers",
+      "https://github.com/facebookresearch/faiss",
+      "https://github.com/ollama/ollama"
+    ]
+  },
+  {
+    "area": "Voice",
+    "name": "Capture and cleanup",
+    "owner": "Himanshu",
+    "path": "backend/src/routes/speech.js",
+    "source": "Handbook p. 6",
+    "tasks": [
+      {
+        "id": "V01",
+        "title": "Microphone test",
+        "how": "Join screen par permission, input device selector, live volume meter aur short local playback do. Silent input aur blocked access ke liye clear retry instructions rakho.",
+        "check": "Laptop mic, headset aur permission denied teenon cases mein correct status dikhe.",
+        "stage": "Pending"
+      },
+      {
+        "id": "V02",
+        "title": "Audio capture & streaming",
+        "how": "Web Audio API se audio chunks banao. Sample rate ko STT model ke input se match karo. Har chunk ko sequence number do. WebRTC ya existing WebSocket transport mein se ek select karo.",
+        "check": "Network delay par missing ya duplicate chunks log hon. Purana audio next answer mein na jaye.",
+        "stage": "Pending"
+      },
+      {
+        "id": "V03",
+        "title": "Noise suppression",
+        "how": "Browser ke available noise suppression controls test karo. Same clip ko fan noise aur keyboard sound ke saath process karo. Filtering se soft speech ya technical terms cut na hon.",
+        "check": "Raw aur filtered transcript compare karo. Jahan filter quality gira raha ho wahan disable karne ka option do.",
+        "stage": "Pending"
+      },
+      {
+        "id": "V04",
+        "title": "Echo cancellation",
+        "how": "Speaker se aane wali AI voice mic mein dobara capture ho sakti hai. Echo cancellation enable karke laptop speakers aur headphones dono par check karo.",
+        "check": "AI ka khud ka sawaal candidate ke final transcript mein record na ho. Candidate phir bhi interrupt kar sake.",
+        "stage": "Pending"
+      }
+    ],
+    "links": [
+      "https://github.com/GoogleChromeLabs/web-audio-samples",
+      "https://github.com/snakers4/silero-vad"
+    ]
+  },
+  {
+    "area": "Voice",
+    "name": "Transcription",
+    "owner": "Himanshu",
+    "path": "backend/src/routes/speech.js",
+    "source": "Handbook p. 7",
+    "tasks": [
+      {
+        "id": "V05",
+        "title": "Voice Activity Detection",
+        "how": "Silero VAD se incoming audio mein speech identify karo. Speech start se thoda pehle ka audio buffer rakho taaki first word cut na ho. Background noise ke against threshold tune karo.",
+        "check": "Soft voice detect ho. Sirf fan ya keyboard sound se naya answer start na ho.",
+        "stage": "Pending"
+      },
+      {
+        "id": "V06",
+        "title": "Silence detection",
+        "how": "Chhoti thinking pause aur complete answer mein farq rakho. Silence threshold configurable banao. Manual Done button rakho taaki long pauses wale candidates control le saken.",
+        "check": "Short pause ke baad sentence continue ho. Full stop par duplicate final events na banein.",
+        "stage": "Pending"
+      },
+      {
+        "id": "V07",
+        "title": "Speech-to-text model comparison",
+        "how": "Faster-Whisper aur whisper.cpp ko same model size aur device par test karo. Processing time, memory aur wrong words record karo. Partial captions ko final transcript se alag rakho.",
+        "check": "Piyush ko answer.final sirf ek baar mile. Partial captions scoring trigger na karein.",
+        "stage": "Pending"
+      },
+      {
+        "id": "V08",
+        "title": "Indian English & Hinglish",
+        "how": "Permission ke saath 20 clips lo. Different speakers, mixed Hindi-English, acronyms aur coding terms ke manually checked transcripts banao. Model errors ko category ke hisaab se gino.",
+        "check": "Same clips par dono engines ka error count aur finalization time team ko dikhao.",
+        "stage": "Pending"
+      }
+    ],
+    "links": [
+      "https://github.com/SYSTRAN/faster-whisper",
+      "https://github.com/ggml-org/whisper.cpp",
+      "https://github.com/snakers4/silero-vad"
+    ]
+  },
+  {
+    "area": "Voice",
+    "name": "Speech and interruptions",
+    "owner": "Himanshu",
+    "path": "backend/src/routes/speech.js",
+    "source": "Handbook p. 8",
+    "tasks": [
+      {
+        "id": "V09",
+        "title": "Text-to-speech model selection",
+        "how": "Kokoro-82M aur Piper par same technical questions chalao. Accent clarity, pronunciation, first audio delay aur memory compare karo. Selected voice ki commercial licence verify karo.",
+        "check": "Team se bina model name bataye clarity rating lo. Best quality aur latency ka record rakho.",
+        "stage": "Pending"
+      },
+      {
+        "id": "V10",
+        "title": "Natural conversation",
+        "how": "Technical abbreviations ke liye pronunciation list rakho. Streaming text ko complete phrases par split karo. Agla audio chunk prepare karo jab current phrase play ho raha ho.",
+        "check": "Fragments, duplicate words aur unnatural pauses count karo. Screen par code ki exact spelling preserve karo.",
+        "stage": "Pending"
+      },
+      {
+        "id": "V11",
+        "title": "Barge-in / candidate interruption",
+        "how": "Candidate ki speech confirm hote hi playback stop karo. Pending audio queue clear karo aur purane response ka cancellation signal bhejo. Piyush ko interrupted turn ID do.",
+        "check": "10 interruptions mein check karo ki old audio wapas na chale aur candidate ka first word capture ho.",
+        "stage": "Pending"
+      },
+      {
+        "id": "V12",
+        "title": "Voice fallback management",
+        "how": "Kokoro ka load error, selected voice aur fallback reason log karo. Local alternative fail ho toh browser SpeechSynthesis ki available voice dekho. Last option text aur typed answer rakho.",
+        "check": "TTS band karke interview complete karo. Browser voice available na ho tab bhi question visible rahe.",
+        "stage": "Pending"
+      }
+    ],
+    "links": ["https://github.com/hexgrad/kokoro", "https://github.com/OHF-Voice/piper1-gpl"]
+  },
+  {
+    "area": "Voice",
+    "name": "Latency budget",
+    "owner": "Himanshu",
+    "path": "backend/src/routes/speech.js",
+    "source": "Handbook p. 9",
+    "tasks": [
+      {
+        "id": "V13",
+        "title": "Speech end & STT",
+        "how": "Candidate ke last spoken sample se VAD final tak 300-500 ms target karo. VAD final se final transcript tak 300-500 ms rakho. Silence aur recognition delays alag log karo.",
+        "check": "End detection tez karne par clipped answers badhen toh threshold wapas tune karo.",
+        "stage": "Pending"
+      },
+      {
+        "id": "V14",
+        "title": "LLM response & TTS",
+        "how": "Final transcript se first useful model output tak 500-800 ms ka target rakho. Speakable text milne se first audible audio tak 200-400 ms aim karo. Phrase buffering bhi log karo.",
+        "check": "Model load time alag rakho. First model token aur actual speaker playback dono timestamps milen.",
+        "stage": "Pending"
+      },
+      {
+        "id": "V15",
+        "title": "End-to-end delay",
+        "how": "Last spoken word se first audible reply tak browser mein elapsed time lo. Warm median ka goal 2 seconds se kam aur stretch goal 1 second se kam hai. Stages ka overlap possible hai.",
+        "check": "30 warm turns par median aur p95 report karo. Cold start alag dikhao. Individual targets se total guarantee nahi hota.",
+        "stage": "Pending"
+      },
+      {
+        "id": "V16",
+        "title": "Bottleneck fix & handoff",
+        "how": "Slowest stage identify karo. Model preload, shorter context, streaming aur chunk size ek-ek karke test karo. Har change ke baad latency ke saath transcription quality compare karo.",
+        "check": "Aditya ko mic state, Harshit ko disconnect event aur Piyush ko final transcript mile. Session end par audio tracks stop hon.",
+        "stage": "Pending"
+      }
+    ],
+    "links": ["https://github.com/SYSTRAN/faster-whisper", "https://github.com/hexgrad/kokoro"]
+  },
+  {
+    "area": "Integrity",
+    "name": "Camera consent and signals",
+    "owner": "Harshit",
+    "path": "backend/src/interview/proctor.js",
+    "source": "Handbook p. 10",
+    "tasks": [
+      {
+        "id": "H01",
+        "title": "Consent & camera setup",
+        "how": "Consent ke baad camera preview dikhao. Camera unavailable, denied aur disconnected ko separate states rakho. Raw frames ko browser memory mein process karo. Recording default se band rakho.",
+        "check": "Permission deny hone par clear retry ya alternate review path dikhe. Koi cheating alert generate na ho.",
+        "stage": "Pending"
+      },
+      {
+        "id": "H02",
+        "title": "Face presence detection",
+        "how": "MediaPipe se sampled frame mein visible faces count karo. Face temporarily missing ho toh short grace period do. Continuous absence par start time aur return time log karo.",
+        "check": "Low light, glasses aur temporary occlusion mein test karo. Looking away ko misconduct label mat do.",
+        "stage": "Pending"
+      },
+      {
+        "id": "H03",
+        "title": "Multiple person detection",
+        "how": "Frame mein ek se zyada detected faces repeat hon toh review interval kholo. Signal clear hone par end time save karo. Presence se kisi ka intent assume mat karo.",
+        "check": "Second person briefly pass kare aur sustained presence dono cases alag test karo. Duplicate alerts merge hon.",
+        "stage": "Pending"
+      },
+      {
+        "id": "H04",
+        "title": "Mobile phone detection",
+        "how": "TensorFlow.js ke COCO-SSD aur compatible MediaPipe detector ko same clips par compare karo. Phone class, confidence aur repeated detections se event banao.",
+        "check": "Book, calculator, partially visible phone aur actual phone par false positives aur misses count karo.",
+        "stage": "Pending"
+      }
+    ],
+    "links": [
+      "https://github.com/google-ai-edge/mediapipe",
+      "https://github.com/tensorflow/tfjs-models"
+    ]
+  },
+  {
+    "area": "Integrity",
+    "name": "Browser events",
+    "owner": "Harshit",
+    "path": "backend/src/interview/proctor.js",
+    "source": "Handbook p. 11",
+    "tasks": [
+      {
+        "id": "H05",
+        "title": "Tab activity / P0",
+        "how": "Page Visibility API ke visibilitychange event se hidden aur visible states save karo. Hidden duration calculate karo. Browser ki doosri tab ka content read karne ki zarurat nahi hai.",
+        "check": "Minimize aur tab switch dono par neutral page hidden label dikhe. Actual destination assume mat karo.",
+        "stage": "Pending"
+      },
+      {
+        "id": "H06",
+        "title": "Fullscreen exit / P0",
+        "how": "Fullscreen API se entry aur exit observe karo. Monitoring sirf tab start karo jab requested fullscreen successfully activate ho. Unsupported browser ka separate status rakho.",
+        "check": "Escape, browser permission denial aur normal interview finish ko alag handle karo.",
+        "stage": "Pending"
+      },
+      {
+        "id": "H07",
+        "title": "Camera & microphone disconnect",
+        "how": "Camera P0 hai. Mic disconnect P1 mein Himanshu ke saath jodo. Track end, mute aur device change ko alag handle karo. Candidate ko device reselect aur retry option do.",
+        "check": "Headset unplug aur camera off test karo. Recovery ke baad same session continue ho aur open interval close ho.",
+        "stage": "Pending"
+      },
+      {
+        "id": "H08",
+        "title": "Copy-paste activity / P0",
+        "how": "Aditya ke editor mein copy, cut aur paste events ke type aur time log karo. Policy ke hisaab se monitoring disclose karo. Clipboard contents ya copied text store mat karo.",
+        "check": "Allowed paste aur restricted mode ka status clear rahe. Same action ke duplicate browser events merge hon.",
+        "stage": "Pending"
+      }
+    ],
+    "links": [
+      "https://github.com/google-ai-edge/mediapipe",
+      "https://github.com/microsoft/playwright"
+    ]
+  },
+  {
+    "area": "Integrity",
+    "name": "Local performance",
+    "owner": "Harshit",
+    "path": "backend/src/interview/proctor.js",
+    "source": "Handbook p. 12",
+    "tasks": [
+      {
+        "id": "H09",
+        "title": "Browser performance",
+        "how": "2-3 frames per second se start karo. Web Worker mein inference chalao. Previous frame pending ho toh stale frame drop karo. OpenCV.js preprocessing ya ONNX Runtime Web sirf benchmark ke baad add karo.",
+        "check": "Weak laptop par detection on/off karke typing delay, voice gaps aur CPU usage compare karo.",
+        "stage": "Pending"
+      },
+      {
+        "id": "H10",
+        "title": "Multiple voices / P1",
+        "how": "Himanshu ke saath overlapping speech indicator test karo. Simple VAD sirf speech presence batata hai. Speaker overlap ke liye separate model aur labelled clips chahiye.",
+        "check": "TV sound, echo aur actual second speaker compare karo. Unreliable signal ko recruiter report se disable rakho.",
+        "stage": "Later"
+      },
+      {
+        "id": "H11",
+        "title": "Screen-share interruption / P1",
+        "how": "Screen sharing allowed aur active ho tab stream end detect karo. Sharing stop hone par timestamp aur restart prompt do. User ko reselect karne ka control rakho.",
+        "check": "Manual stop, permission denied aur session finish ko separate statuses milen. Background capture mat karo.",
+        "stage": "Later"
+      },
+      {
+        "id": "H12",
+        "title": "Virtual camera indicators / P2",
+        "how": "Available device information ko weak signal treat karo. Virtual camera aur physical camera par controlled comparison karo. Device name se authenticity decide mat karo.",
+        "check": "Uncertain cases mein unknown status rakho. Is signal ke basis par access block ya score change na ho.",
+        "stage": "Research"
+      }
+    ],
+    "links": [
+      "https://github.com/microsoft/onnxruntime",
+      "https://github.com/tensorflow/tfjs-models"
+    ]
+  },
+  {
+    "area": "Integrity",
+    "name": "Review and validation",
+    "owner": "Harshit",
+    "path": "backend/src/interview/proctor.js",
+    "source": "Handbook p. 13",
+    "tasks": [
+      {
+        "id": "H13",
+        "title": "Face identity verification / future",
+        "how": "Face presence aur identity match alag tasks hain. Identity feature se pehle necessity, consent, retention aur non-biometric alternative decide karo. Pilot mein identity matching off rakho.",
+        "check": "Consent ke bina face templates create na hon. Mismatch ko human review ke bina rejection mat banao.",
+        "stage": "Research"
+      },
+      {
+        "id": "H14",
+        "title": "Deepfake research / future",
+        "how": "Offline, consented ya licensed clips par model quality assess karo. Compression, lighting aur low resolution ke effect ko note karo. Research output ko live ranking se alag rakho.",
+        "check": "False alarms aur missed detections publish karo. Uncertain output par inconclusive state available ho.",
+        "stage": "Research"
+      },
+      {
+        "id": "H15",
+        "title": "Recruiter integrity report",
+        "how": "Aditya ko event type, count, time range, signal source aur available confidence bhejo. Raw frames upload mat karo. Same incident ke alerts combine karo aur reviewer note add karne do.",
+        "check": "Timeline se event khule. Review status badalne par Piyush ka technical score unchanged rahe.",
+        "stage": "Pending"
+      },
+      {
+        "id": "H16",
+        "title": "Acceptance testing",
+        "how": "10 clean aur 10 staged sessions chalao. Har signal ke liye false alerts per clean session aur detected staged events ka ratio nikalo. Exit par tracks, workers aur listeners release karo.",
+        "check": "Results device-wise report karo. Missing permission, weak detection aur confirmed device event alag dikhne chahiye.",
+        "stage": "Pending"
+      }
+    ],
+    "links": [
+      "https://github.com/microsoft/playwright",
+      "https://github.com/google-ai-edge/mediapipe"
+    ]
+  },
+  {
+    "area": "Coding and platform",
+    "name": "Invites and workspace",
+    "owner": "Aditya",
+    "path": "frontend/src/pages/candidate",
+    "source": "Handbook p. 14",
+    "tasks": [
+      {
+        "id": "A01",
+        "title": "Authentication & invite",
+        "how": "Recruiter login aur candidate invite alag rakho. Server par session ownership, invite expiry aur role check karo. Candidate token se recruiter report access band rakho.",
+        "check": "Expired invite aur wrong account test karo. Valid reconnect par duplicate interview create na ho.",
+        "stage": "Pending"
+      },
+      {
+        "id": "A02",
+        "title": "Scheduling & candidate dashboard",
+        "how": "Recruiter se start window, timezone, duration aur allowed tools lo. Candidate ko local time, instructions, device checks, Start aur Resume controls dikhao.",
+        "check": "Window ke pehle aur baad correct status mile. Restart par original deadline preserve ho.",
+        "stage": "Pending"
+      },
+      {
+        "id": "A03",
+        "title": "Mode switching & Monaco editor",
+        "how": "Piyush ke question.ready event se voice, MCQ ya editor kholo. Monaco mein language selector, starter code, syntax highlighting, line numbers aur keyboard shortcuts configure karo.",
+        "check": "Mode change karne par code draft intact rahe. Screen ready hone par question ID ke saath acknowledgment bhejo.",
+        "stage": "Pending"
+      },
+      {
+        "id": "A04",
+        "title": "Custom input & error console",
+        "how": "Input field, expected output, actual output aur error console alag rakho. Syntax error, runtime error aur timeout ko clear label do. Large output truncate karo.",
+        "check": "Empty input, multiline input aur invalid syntax test karo. Backend ki private paths ya secrets output mein na aayein.",
+        "stage": "Pending"
+      }
+    ],
+    "links": [
+      "https://github.com/microsoft/monaco-editor",
+      "https://github.com/microsoft/playwright"
+    ]
+  },
+  {
+    "area": "Coding and platform",
+    "name": "Execution and submission",
+    "owner": "Aditya",
+    "path": "frontend/src/pages/candidate",
+    "source": "Handbook p. 15",
+    "tasks": [
+      {
+        "id": "A05",
+        "title": "Python execution & Run button",
+        "how": "Pyodide ko app credentials se alag restricted origin par worker mein load karo. Public tests ke liye timeout, output cap aur network restrictions rakho. Worker akela security boundary nahi hai.",
+        "check": "Infinite loop par worker stop ho. Editor responsive rahe aur code draft recover ho. Runner fail ho toh submit allowed rakho.",
+        "stage": "Pending"
+      },
+      {
+        "id": "A06",
+        "title": "Public & hidden test cases",
+        "how": "Public tests mein input, expected output aur failure reason dikhao. Hidden cases browser mein mat bhejo. Verified runner ready hone tak browser results ko unverified label karo.",
+        "check": "Candidate ko hidden data na mile. Browser result ko automatic final score na banaya jaye.",
+        "stage": "Pending"
+      },
+      {
+        "id": "A07",
+        "title": "Execution time & memory usage",
+        "how": "Runtime startup aur code execution ka duration alag measure karo. Memory sirf reliable runner metric se dikhao. Measurement unavailable ho toh unavailable label rakho.",
+        "check": "Timeout, memory limit aur program failure ke distinct statuses hon. Browser tab memory ko code memory mat batao.",
+        "stage": "Pending"
+      },
+      {
+        "id": "A08",
+        "title": "Submit & immutable snapshot",
+        "how": "Submit par language, question ID, revision, code aur test status freeze karo. Same request ID par duplicate submit ko original receipt do. Piyush ko snapshot ID bhejo.",
+        "check": "Do baar click par ek hi submission bane. Baad ki edits se submitted answer aur AI follow-up change na ho.",
+        "stage": "Pending"
+      }
+    ],
+    "links": ["https://github.com/pyodide/pyodide", "https://github.com/judge0/judge0"]
+  },
+  {
+    "area": "Coding and platform",
+    "name": "Recovery and storage",
+    "owner": "Aditya",
+    "path": "frontend/src/pages/candidate",
+    "source": "Handbook p. 16",
+    "tasks": [
+      {
+        "id": "A09",
+        "title": "Auto-save",
+        "how": "Typing pause ke baad draft ko revision number ke saath save karo. Saving, Saved aur Retry indicators dikhao. Pending changes ko unsaved label do aur navigation se pehle warning rakho.",
+        "check": "Slow network par old request late aaye toh latest version overwrite na ho.",
+        "stage": "Pending"
+      },
+      {
+        "id": "A10",
+        "title": "Code history",
+        "how": "Har meaningful checkpoint par revision, timestamp aur question ID save karo. Candidate ko previous versions compare karne do. Restore karne par naya revision banao.",
+        "check": "Candidate previous draft restore kare tab bhi original submission aur audit history preserve rahe.",
+        "stage": "Pending"
+      },
+      {
+        "id": "A11",
+        "title": "Session recovery",
+        "how": "Reload par session status, current turn, remaining time, latest acknowledged draft aur pending receipt fetch karo. Unsaved local changes hon toh candidate ko recovery choice do.",
+        "check": "Refresh, Wi-Fi disconnect aur Submit ke turant baad reload test karo. Duplicate turn ya fresh timer na bane.",
+        "stage": "Pending"
+      },
+      {
+        "id": "A12",
+        "title": "Database & API integration",
+        "how": "Users, interviews, sessions, turns, revisions, submissions, reports aur integrity events ko IDs se link karo. Shared schema validate karo. Candidate access aur reviewer access separately test karo.",
+        "check": "Ek session ki query doosre candidate ka data na lautaye. Submit aur receipt ek hi transaction mein save hon.",
+        "stage": "Pending"
+      }
+    ],
+    "links": ["https://github.com/fastapi/fastapi", "https://github.com/microsoft/playwright"]
+  },
+  {
+    "area": "Coding and platform",
+    "name": "Repository tasks",
+    "owner": "Aditya",
+    "path": "frontend/src/pages/candidate",
+    "source": "Handbook p. 17",
+    "tasks": [
+      {
+        "id": "A13",
+        "title": "Existing project & bug description",
+        "how": "Versioned starter project banao. Task panel mein bug description, expected behaviour, allowed files aur acceptance criteria rakho. Har candidate ko fresh working copy do.",
+        "check": "Reset par original project mile. Do candidates ki edits ek doosre ko visible na hon.",
+        "stage": "Later"
+      },
+      {
+        "id": "A14",
+        "title": "Multiple files & file explorer",
+        "how": "Folder tree se files select karke Monaco tabs mein kholo. Har file ka path, modified status aur independent draft maintain karo. Final submission mein changed files ka diff save karo.",
+        "check": "Tabs switch aur reload ke baad unsaved status sahi dikhe. Piyush ko exact submitted diff mile.",
+        "stage": "Later"
+      },
+      {
+        "id": "A15",
+        "title": "Test suite & terminal",
+        "how": "Approved build aur test commands ko isolated runner se connect karo. xterm.js terminal display ke liye use karo. Host shell, application credentials aur unrestricted network expose mat karo.",
+        "check": "Hang par job terminate ho. Test failure location aur safe logs dikhen. Workspace close par temporary files clean hon.",
+        "stage": "Later"
+      },
+      {
+        "id": "A16",
+        "title": "Optional AI assistance",
+        "how": "Recruiter setting se assistance enable karo. Candidate ko allowed scope dikhao. Disclosed policy ke according AI suggestions aur accepted changes ko distinguish karo.",
+        "check": "Disabled mode mein assistance route bhi unavailable ho. Enabled mode mein AI ke code ko candidate ki understanding ka proof mat maano.",
+        "stage": "Later"
+      }
+    ],
+    "links": ["https://github.com/microsoft/monaco-editor", "https://github.com/xtermjs/xterm.js"]
+  },
+  {
+    "area": "Coding and platform",
+    "name": "Advanced environments",
+    "owner": "Aditya",
+    "path": "backend/src/services/judge",
+    "source": "Handbook p. 18",
+    "tasks": [
+      {
+        "id": "A17",
+        "title": "SQL editor",
+        "how": "SQLite WASM mein session-specific sample database load karo. Query, result grid, error state aur reset option do. Query timeout aur output row cap rakho.",
+        "check": "Reset par clean dataset aaye. Submitted SQL aur original schema version report se khul sake.",
+        "stage": "Later"
+      },
+      {
+        "id": "A18",
+        "title": "Notebook",
+        "how": "JupyterLite evaluate karo. Code cells, markdown, outputs aur execution order save karo. Supported packages pehle verify karo. Final notebook ko version ke saath export karo.",
+        "check": "Restart ke baad saved cells recover hon. Missing dependency ka clear message aaye.",
+        "stage": "Later"
+      },
+      {
+        "id": "A19",
+        "title": "System design whiteboard",
+        "how": "Excalidraw embed karke diagrams, text aur connectors save karo. Editable scene aur preview dono preserve karo. Candidate ke explanation ko same turn se link karo.",
+        "check": "Reload par objects aur connections intact rahen. Recruiter final diagram ko zoom karke dekh sake.",
+        "stage": "Later"
+      },
+      {
+        "id": "A20",
+        "title": "Frontend & multiple languages",
+        "how": "Frontend preview ke liye Sandpack evaluate karo. C++, Java aur doosri languages ke liye self-hosted Judge0 ko isolated environment mein assess karo. Language versions aur resource limits declare karo.",
+        "check": "Har enabled environment mein valid run, error, timeout aur submit test pass hon. Hosting cost benchmark karo.",
+        "stage": "Later"
+      }
+    ],
+    "links": [
+      "https://github.com/jupyterlite/jupyterlite",
+      "https://github.com/excalidraw/excalidraw",
+      "https://github.com/judge0/judge0"
+    ]
+  },
+  {
+    "area": "Coding and platform",
+    "name": "Pilot operations",
+    "owner": "Aditya",
+    "path": "backend/src/services/judge",
+    "source": "Handbook p. 19",
+    "tasks": [
+      {
+        "id": "A21",
+        "title": "Recruiter dashboard",
+        "how": "Interview creation, invite status, completion count aur candidate review screens banao. Performance report aur integrity report alag tabs mein rakho. Evidence click par exact answer ya revision kholo.",
+        "check": "Unauthorized user ko report na mile. Incomplete interview ko completed label mat do.",
+        "stage": "Pending"
+      },
+      {
+        "id": "A22",
+        "title": "Deployment",
+        "how": "Pehle local frontend, FastAPI aur PostgreSQL connect karo. Secrets server par rakho. Remote camera aur microphone pilot ke liye HTTPS use karo. Model unavailable ho toh text path dikhao.",
+        "check": "Fresh setup par migration, login, mic check, code run aur report ka complete test chale.",
+        "stage": "Pending"
+      },
+      {
+        "id": "A23",
+        "title": "Performance monitoring",
+        "how": "API latency, failed saves, runner timeouts, reconnects, page errors aur voice delay record karo. Logs mein raw answers, tokens aur camera frames avoid karo. Issue ko session ID se trace karo.",
+        "check": "Slow API aur disconnected mic simulate karo. Error ka module aur recovery status pata chale.",
+        "stage": "Pending"
+      },
+      {
+        "id": "A24",
+        "title": "Release testing",
+        "how": "Playwright se invite, start, mode switch, autosave, refresh, submit aur report tests automate karo. Different laptop configurations par 30-minute session chalao. Crash aur data loss ko release blockers rakho.",
+        "check": "Har bug ka owner, reproducible steps aur retest result likho. Basic flow stable hone ke baad hi P1 tools enable karo.",
+        "stage": "Pending"
+      }
+    ],
+    "links": ["https://github.com/microsoft/playwright", "https://github.com/pyodide/pyodide"]
+  },
+  {
+    "area": "Integration",
+    "name": "Shared milestones",
+    "owner": "Team",
+    "path": "tests",
+    "source": "Handbook p. 20",
+    "tasks": [
+      {
+        "id": "I1",
+        "title": "1-3 Shared contracts",
+        "how": "Piyush event schemas publish kare. Aditya mock interview room banaye. Himanshu final transcript aur Harshit sample integrity event connect karein. Pehle dummy data se poora flow chalao.",
+        "check": "Har event ka owner aur receiver clear ho. Wrong session aur duplicate event reject hon.",
+        "stage": "Pending"
+      },
+      {
+        "id": "I2",
+        "title": "4-12 Working interview",
+        "how": "Aditya session.started bheje. Piyush question.ready mein text, spokenText aur mode de. Himanshu answer.final bheje. Harshit integrity.event ko separate timeline mein save karwaye.",
+        "check": "Voice se coding mode switch ho. Camera alert se question flow ya skill score change na ho.",
+        "stage": "Pending"
+      },
+      {
+        "id": "I3",
+        "title": "13-21 Code se report tak",
+        "how": "Aditya code.submitted mein snapshot ID bheje. Piyush usi revision par probe kare. Session end par report.ready bheje. Himanshu aur Harshit media tracks release karein.",
+        "check": "Reviewer answer, submitted code aur alert timeline open kare. Refresh aur interrupted audio test bhi pass hon.",
+        "stage": "Pending"
+      },
+      {
+        "id": "I4",
+        "title": "22-30 Pilot & cost check",
+        "how": "20 mock interviews aur 5 device configurations target karo. Existing hardware, local models aur browser processing se start karo. Voice/model licences verify karo. Hosting aur concurrent users ka cost alag estimate karo.",
+        "check": "Ye proposed targets hain. INR 0 extra software spend ka pilot tabhi claim karo jab actual usage aur paid dependencies check ho jayein.",
+        "stage": "Pending"
+      }
+    ],
+    "links": []
+  }
+]
