@@ -24,7 +24,7 @@ jobs:
           docker build -t flexhire:build -f docker/Dockerfile .
           docker run --rm --network none -v "$PWD/tests:/app/tests:ro" \
             -e NODE_ENV=test -e TEST_SQLITE_IN_MEMORY=1 flexhire:build \
-            node --test tests/test_preview_tls.mjs \
+            node --test tests/test_preview_tls.mjs tests/test_cf_access.mjs \
               tests/test_admin_system.js tests/test_interview_voice.mjs \
               tests/test_candidate_profiles.js tests/test_interview_turns.js
           docker run --rm -d --name flexhire-test -p 127.0.0.1:3001:3001 \

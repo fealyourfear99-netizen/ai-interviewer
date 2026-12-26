@@ -25,3 +25,18 @@ The GitHub ARM build runs on pull requests. Only main can publish to ECR.
 Publishing an image does not update the running host. Keep production
 routing unchanged until a stable origin, provider callbacks, sign-in, email,
 payments, real speech and independent backups are verified.
+
+## Cloudflare Access
+
+For the preview only, create one self-hosted application covering the Worker's
+/admin, /admin/, /admin.html, /admin-assets/* and /api/admin/* paths, including
+the base API path. Start with an allow policy for the verified owner email.
+Keep the existing FlexHire session and role checks enabled. The public job and
+candidate routes must remain accessible.
+
+Set CF_ACCESS_REQUIRED=1, CF_ACCESS_TEAM (team slug only) and CF_ACCESS_AUD
+(the application audience) in the server's private environment after activating
+the application. Missing settings then stop startup. The origin verifies the
+signed Cloudflare assertion against the team's current keys, including issuer,
+audience and expiry. Test both a signed-out browser challenge and an allowed
+owner before changing any production route.

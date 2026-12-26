@@ -1,3 +1,4 @@
+import { adminAccessGate } from './cloudflareAccess.js';
 import cors from 'cors';
 const headers = {
   'X-Content-Type-Options': 'nosniff',
@@ -56,6 +57,7 @@ export function installSecurity(app) {
     };
     next();
   });
+  app.use(['/admin', '/admin.html', '/admin-assets', '/api/admin'], adminAccessGate());
   app.use(
     cors({
       origin(origin, done) {
