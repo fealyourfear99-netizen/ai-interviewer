@@ -7,10 +7,9 @@ Parameters:
     Type: AWS::EC2::Subnet::Id
   KeyPair:
     Type: AWS::EC2::KeyPair::KeyName
-  Operator:
-    Type: String
-    Description: SSH source IPv4 with /32
-    AllowedPattern: '([0-9]{1,3}\.){3}[0-9]{1,3}/32'
+  ConnectEndpointGroup:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: Existing EC2 Instance Connect endpoint security group in the same VPC
   Ubuntu:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
     Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id
@@ -27,9 +26,7 @@ Resources:
       VpcId: !Ref Vpc
       GroupDescription: Web and single operator SSH
       SecurityGroupIngress:
-        - {IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: !Ref Operator}
-        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
-        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 22, ToPort: 22, SourceSecurityGroupId: !Ref ConnectEndpointGroup}
   SpeechRole:
     Type: AWS::IAM::Role
     Condition: UseSpeech
