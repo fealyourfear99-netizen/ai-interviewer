@@ -52,6 +52,9 @@ function pending(req, res, next) {
   if (claims?.type !== 'admin_pending' || !claims.challenge || claims.role !== 'superadmin') {
     return res.status(401).json({ error: 'Sign in again to request access.' });
   }
+  const identity = req.privateAdminEmail || req.cloudflareAdminEmail;
+  if (identity && identity !== claims.email?.trim().toLowerCase())
+    return res.status(403).json({ error: 'Admin identity mismatch.' });
   req.pending = claims;
   next();
 }

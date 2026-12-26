@@ -1,3 +1,4 @@
+import { privateAdmin } from './privateAdmin.js';
 import { adminAccessGate } from './cloudflareAccess.js';
 import cors from 'cors';
 const headers = {
@@ -57,7 +58,11 @@ export function installSecurity(app) {
     };
     next();
   });
-  app.use(['/admin', '/admin.html', '/admin-assets', '/api/admin'], adminAccessGate());
+  app.use(
+    ['/admin', '/admin.html', '/admin-assets', '/api/admin'],
+    adminAccessGate(),
+    privateAdmin(),
+  );
   app.use(
     cors({
       origin(origin, done) {

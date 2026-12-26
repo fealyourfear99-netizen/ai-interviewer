@@ -141,6 +141,8 @@ export async function requireAdmin(req, res, next) {
         .status(403)
         .json({ error: 'Sign in with the same email used for Cloudflare Access.' });
     }
+    if (req.privateAdminEmail && req.privateAdminEmail !== decoded.email?.trim().toLowerCase())
+      return res.status(403).json({ error: 'Admin identity mismatch.' });
     const permission = await permissionFor(decoded);
     if (!allowed(permission, req.route.path, req.method)) {
       return res.status(403).json({ error: 'Access denied for this session.' });

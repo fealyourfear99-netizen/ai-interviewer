@@ -1,3 +1,5 @@
+import { privateAdmin } from '../backend/src/middleware/privateAdmin.js';
+import { randomBytes, createHash } from 'node:crypto';
 import { generateKeyPair, SignJWT } from 'jose';
 import { adminAccessGate } from '../backend/src/middleware/cloudflareAccess.js';
 import { support } from '../backend/src/support/routes.js';
@@ -523,6 +525,31 @@ try {
         'Cf-Access-Authenticated-User-Email': verifyToken(ownerToken).email,
       },
     });
+  const previewKey = randomBytes(32).toString('base64url');
+  const previewOrigin = 'https://preview.example.test';
+  const privateGate = privateAdmin({
+    ADMIN_GATE_REQUIRED: '1',
+    PUBLIC_APP_URL: previewOrigin,
+    ADMIN_GATE_KEYS:
+      verifyToken(ownerToken).email + ':' + createHash('sha256').update(previewKey).digest('hex'),
+  });
+  app.use('/admin', privateGate);
+  app.use('/private/api/admin', privateGate, adminRouter);
+  const gateResponse = await http(baseUrl + '/admin', {
+    method: 'POST',
+    redirect: 'manual',
+    headers: { origin: previewOrigin },
+    body: new URLSearchParams({ key: previewKey }),
+  });
+  assert.equal(gateResponse.status, 303);
+  const cookie = gateResponse.headers.get('set-cookie').split(';')[0];
+  const privateCall = (token, path, method = 'GET') =>
+    http(baseUrl + '/private/api/admin/' + path, {
+      method,
+      headers: { cookie, authorization: 'Bearer ' + token },
+    });
+  assert.equal((await privateCall(ownerToken, 'team')).status, 200);
+  assert.equal((await privateCall(memberLogin(), 'auth/request-code', 'POST')).status, 403);
   const ownerJwt = await assertionFor(verifyToken(ownerToken).email.toUpperCase());
   const memberJwt = await assertionFor(member.email);
   assert.equal((await guarded(ownerToken, null, 'team')).status, 403);
@@ -531,6 +558,7 @@ try {
   assert.equal((await guarded(ownerToken, ownerJwt, 'team')).status, 200);
   const before = await start();
   const active = await authenticate(await verify(before.fresh, before.code));
+  assert.equal((await privateCall(active, 'pages')).status, 403);
   assert.equal((await guarded(active, memberJwt, 'pages')).status, 200);
   assert.equal((await guarded(active, memberJwt, 'team')).status, 403);
   assert.equal((await call(active, 'pages')).status, 200);

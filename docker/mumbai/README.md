@@ -26,7 +26,26 @@ Publishing an image does not update the running host. Keep production
 routing unchanged until a stable origin, provider callbacks, sign-in, email,
 payments, real speech and independent backups are verified.
 
-## Cloudflare Access
+## Private preview access
+
+The single-instance preview uses a server-side key check before admin HTML,
+assets and API requests. Set ADMIN_GATE_REQUIRED=1, PUBLIC_APP_URL to the
+exact HTTPS Worker origin and ADMIN_GATE_KEYS to comma-separated
+email:sha256hex pairs in the private runtime environment. Generate a separate
+32-byte random base64url key per authorized admin. Hash the encoded string
+without a trailing newline. Never put the keys or environment files in Git.
+The email must match the FlexHire admin session. Normal sign-in, owner approval
+and role checks still apply.
+
+Remove the corresponding hash and recreate the container to withdraw gate
+access. Revoke the FlexHire role separately. Cookies expire in one hour,
+on the next key entry for that email, on logout or on server restart.
+Keep this single-instance gate on the preview. It does not provide edge filtering.
+Run node --test tests/test_mumbai_preview.mjs for public checks.
+Set PREVIEW_GATE_KEY_FILE to a local key file for the optional authenticated
+gate test, which replaces and ends that email's gate session.
+
+## Optional Cloudflare Access
 
 For the preview only, create one self-hosted application covering the Worker's
 /admin, /admin/, /admin.html, /admin-assets/* and /api/admin/* paths, including
