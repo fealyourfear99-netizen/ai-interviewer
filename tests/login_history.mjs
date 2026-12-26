@@ -53,6 +53,9 @@ export async function testLoginHistory({ call, db, email, token }) {
   ])
     assert.deepEqual(deviceInfo(ua), { device, os, browser });
   const url = '/api/admin/login-history';
+  const tree = '/api/admin/project-tree';
+  await call(tree, 401);
+  await call(tree, 403, null, token);
   await call(url, 401);
   await call(url, 403, null, token);
   const user = db.prepare('SELECT id,email,full_name FROM users WHERE email=?').get(email);
@@ -76,8 +79,17 @@ export async function testLoginHistory({ call, db, email, token }) {
       );
       const session = await fixtureSession(admin);
       await call('/api/admin/auth/me', 200, null, session);
+      await call(tree, 403, null, session);
       await call(url, 403, null, session);
     }
+    const plan = await call(tree, 200, null, owner);
+    assert.ok(plan.total >= 160);
+    const { execFileSync } = await import('node:child_process');
+    const cli = JSON.parse(
+      execFileSync(process.execPath, ['scripts/project-tree.mjs', 'json'], { encoding: 'utf8' }),
+    );
+    assert.deepEqual(plan, cli);
+    assert.equal(plan.total, plan.groups.flatMap((g) => g.tasks).length);
     const read = () => call(url, 200, null, owner);
     const first = await read();
     assert.equal(first.entries.length, 1, 'Only successful verification counts');
@@ -104,6 +116,7 @@ export async function testLoginHistory({ call, db, email, token }) {
     assert.equal(end.next, null);
     assert.equal(end.entries.at(-1).id, first.entries[0].id);
     await call('/api/admin/auth/logout', 200, {}, owner);
+    await call(tree, 403, null, owner);
     await call(url, 403, null, owner);
     console.log('PASS login history, role checks, revoked sessions, refresh and pagination');
   } finally {

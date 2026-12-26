@@ -121,6 +121,7 @@ export interface AdminSettingsPayload {
 }
 
 export type AdminTab =
+  | 'tree'
   | 'history'
   | 'incidents'
   | 'support'

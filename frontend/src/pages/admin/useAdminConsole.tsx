@@ -164,7 +164,15 @@ export function useAdminConsole() {
           setChallenge({ token: adminToken, owner: !!owner });
           return;
         }
-        setTab(user.permission === 'owner' ? (openIncidents ? 'incidents' : 'overview') : 'cms');
+        setTab(
+          user.permission === 'owner'
+            ? openIncidents
+              ? 'incidents'
+              : new URLSearchParams(location.search).get('tab') === 'tree'
+                ? 'tree'
+                : 'overview'
+            : 'cms',
+        );
         if (user?.role !== 'superadmin') throw new Error('Invalid administrator session.');
         setAdminUser(user);
         setVerifiedToken(adminToken);

@@ -1,3 +1,7 @@
+# FlexHire handoff
+
+Read [the project tree guide](docs/project/README.md) before changes. Check the current branch, preserve local edits, fast-forward when safe, then run `npm run tree`. Use the task ID and pass condition in your plan. After work, record observed verification or the blocker with TREE_AGENT and the tree CLI, commit the evidence, push the intended preview branch and report the next ID. Extend the catalog for new work. Never treat the presence of code as evidence of live readiness.
+
 <!-- BEGIN AWS Agent Toolkit rules -->
 # AWS Guidance for the new AWS experience
 
