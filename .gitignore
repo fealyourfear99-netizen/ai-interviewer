@@ -21,3 +21,4 @@ dist/
 *.p12
 *.pfx
 *.dump
+/backend/admin-ui/

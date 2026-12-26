@@ -37,18 +37,23 @@ function preloadDossierFonts(): Plugin {
   };
 }
 
+const admin = process.env.BUILD_ADMIN_UI === '1';
 export default defineConfig({
   plugins: [react(), tailwindcss(), preloadDossierFonts()],
   publicDir: false,
   worker: { format: 'es' },
   resolve: {
     alias: {
+      ...(admin
+        ? { '@/App': path.resolve(import.meta.dirname, 'frontend/src/pages/admin/AdminApp.tsx') }
+        : {}),
       '@': path.resolve(import.meta.dirname, 'frontend/src'),
     },
   },
   server: {
     port: 5173,
     proxy: {
+      '/admin': 'http://127.0.0.1:3001',
       '/api': 'http://127.0.0.1:3001',
       '/auth': 'http://127.0.0.1:3001',
       '/jobs': 'http://127.0.0.1:3001',
@@ -58,9 +63,9 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: 'frontend/public',
-    emptyOutDir: false,
-    assetsDir: 'assets',
+    outDir: admin ? 'backend/admin-ui' : 'frontend/public',
+    emptyOutDir: admin,
+    assetsDir: admin ? 'admin-assets' : 'assets',
     sourcemap: process.env.PRIVATE_INCIDENT_MAPS === '1' ? 'hidden' : false,
     rollupOptions: {
       output: {

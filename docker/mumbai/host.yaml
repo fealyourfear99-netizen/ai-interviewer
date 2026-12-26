@@ -1,0 +1,91 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: FlexHire single ARM host. Root disk is disposable. Back up before replacement.
+Parameters:
+  Vpc:
+    Type: AWS::EC2::VPC::Id
+  PublicSubnet:
+    Type: AWS::EC2::Subnet::Id
+  KeyPair:
+    Type: AWS::EC2::KeyPair::KeyName
+  ConnectEndpointGroup:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: Existing EC2 Instance Connect endpoint security group in the same VPC
+  Ubuntu:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id
+  Speech:
+    Type: String
+    AllowedValues: ['off', 'on']
+    Default: 'off'
+Conditions:
+  UseSpeech: !Equals [!Ref Speech, 'on']
+Resources:
+  Firewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref Vpc
+      GroupDescription: Web and single operator SSH
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 22, ToPort: 22, SourceSecurityGroupId: !Ref ConnectEndpointGroup}
+  SpeechRole:
+    Type: AWS::IAM::Role
+    Condition: UseSpeech
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: StandardSpeech
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: polly:SynthesizeSpeech
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: !Ref AWS::Region
+  Profile:
+    Type: AWS::IAM::InstanceProfile
+    Condition: UseSpeech
+    Properties:
+      Roles: [!Ref SpeechRole]
+  Launch:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        ImageId: !Ref Ubuntu
+        InstanceType: t4g.small
+        KeyName: !Ref KeyPair
+        CreditSpecification: {CpuCredits: standard}
+        MetadataOptions:
+          HttpTokens: required
+          HttpPutResponseHopLimit: 2
+        IamInstanceProfile: !If [UseSpeech, {Arn: !GetAtt Profile.Arn}, !Ref 'AWS::NoValue']
+        NetworkInterfaces:
+          - DeviceIndex: 0
+            AssociatePublicIpAddress: true
+            SubnetId: !Ref PublicSubnet
+            Groups: [!Ref Firewall]
+        BlockDeviceMappings:
+          - DeviceName: /dev/sda1
+            Ebs: {VolumeSize: 30, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true}
+        UserData:
+          Fn::Base64: |
+            #!/bin/bash
+            set -eu
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io docker-compose-v2
+            systemctl enable --now docker
+  Host:
+    Type: AWS::EC2::Instance
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref Launch
+        Version: !GetAtt Launch.LatestVersionNumber
+Outputs:
+  PublicIP:
+    Value: !GetAtt Host.PublicIp

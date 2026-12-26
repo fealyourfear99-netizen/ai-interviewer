@@ -81,6 +81,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
         >
           <div className="r1-container flex h-16 items-center justify-between">
             <Link
+              reloadDocument
               to="/"
               className="inline-flex items-center gap-2 text-[14px] text-[var(--muted)] no-underline hover:text-[var(--text)]"
             >

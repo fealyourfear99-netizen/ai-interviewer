@@ -33,7 +33,20 @@ export function evidenceFor(pair) {
 }
 
 export function scoreAnswers(pairs, assessments) {
-  const rows = Array.isArray(assessments) ? assessments : [];
+  let rows = Array.isArray(assessments) ? assessments : [];
+  // Some models consistently return the answer's turn instead of the question's.
+  // Only translate a complete one-to-one set. Still verify every source below.
+  const ids = new Set(rows.map((r) => r?.question_turn));
+  if (
+    rows.length === pairs.length &&
+    ids.size === pairs.length &&
+    pairs.every(
+      (p) => Number.isInteger(p.answer_turn) && ids.has(p.answer_turn) && !ids.has(p.question_turn),
+    )
+  ) {
+    const questions = new Map(pairs.map((p) => [p.answer_turn, p.question_turn]));
+    rows = rows.map((r) => ({ ...r, question_turn: questions.get(r.question_turn) }));
+  }
   return pairs.map((pair) => {
     const answer = normalize(pair.candidate_answer || '');
     const base = { ...pair, candidate_answer: pair.candidate_answer ?? 'No answer provided' };

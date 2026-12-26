@@ -115,6 +115,25 @@ app.use(
   }),
 );
 
+// Only the sign-in shell and its hashed browser assets are public.
+// Every dashboard operation still goes through the authenticated admin API.
+const adminUi = path.resolve(__dirname, '../admin-ui');
+app.use(
+  '/admin-assets',
+  express.static(path.join(adminUi, 'admin-assets'), {
+    index: false,
+    redirect: false,
+    fallthrough: false,
+    immutable: true,
+    maxAge: '1y',
+  }),
+);
+app.get(['/admin', '/admin.html'], (req, res) => {
+  applyNoStoreHeaders(res);
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  return res.sendFile(path.join(adminUi, 'index.html'));
+});
+
 registerBrowserReports(app);
 app.use(async (req, res, next) => {
   if (req.path === '/health') return next();
@@ -241,12 +260,6 @@ function sendNoStoreHtml(res, filename) {
   return res.sendFile(path.resolve(frontendPath, filename));
 }
 
-// Dedicated Platform Admin Portal Web Page
-app.get('/admin', (req, res) => {
-  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-  return sendNoStoreHtml(res, 'admin.html');
-});
-
 app.get('/robots.txt', (req, res) => {
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=3600');
@@ -323,7 +336,10 @@ app.get('/health', async (req, res) => {
     };
   }
 
-  const degraded = !sqliteOk || (postgresStatus.configured && !postgresStatus.connected);
+  res.set('Cache-Control', 'no-store');
+  const degraded =
+    !sqliteOk ||
+    ((postgresStatus.configured || req.query.require === 'postgres') && !postgresStatus.connected);
 
   if (production())
     return res.status(degraded ? 503 : 200).json({ status: degraded ? 'degraded' : 'ok' });

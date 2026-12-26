@@ -1,7 +1,7 @@
 import { db } from '../db/database.js';
 import { getPostgresPool } from '../db/postgres.js';
-import { sqliteTimestamp } from './sync/jobs.js';
-import { safeJson } from './sync/serialization.js';
+import { sqliteTimestamp, hydrateOrgJobsFromPostgres } from './sync/jobs.js';
+import { safeJsonStr } from './sync/serialization.js';
 export { persistOrgAndUserToPostgres } from './sync/accounts.js';
 export { hydrateUserFromPostgres } from './sync/accounts.js';
 export { persistJobToPostgres } from './sync/jobs.js';
@@ -57,14 +57,12 @@ export async function pullFromSupabase() {
       'SELECT id, name, plan, included_interviews FROM organizations',
     );
     const updateOrgStmt = db.prepare(`
-      UPDATE organizations SET
-        plan = COALESCE(?, plan),
-        included_interviews = COALESCE(?, included_interviews)
-      WHERE id = ?
+      INSERT INTO organizations (id,name,plan,included_interviews) VALUES (?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET plan=excluded.plan, included_interviews=excluded.included_interviews
     `);
     db.transaction(() => {
       for (const o of pgOrgs.rows) {
-        updateOrgStmt.run(o.plan, o.included_interviews, o.id);
+        updateOrgStmt.run(o.id, o.name, o.plan, o.included_interviews);
       }
     })();
 
@@ -83,40 +81,11 @@ export async function pullFromSupabase() {
       }
     })();
 
-    // 4. Pull custom jobs
-    const pgJobs = await pool.query(
-      'SELECT id, org_id, title, jd_text, skills, level, max_minutes, max_questions, category, selected_threshold, borderline_threshold FROM jobs',
-    );
-    const updateJobStmt = db.prepare(`
-      INSERT INTO jobs (id, org_id, title, jd_text, skills, level, max_minutes, max_questions, category, selected_threshold, borderline_threshold)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        title = COALESCE(excluded.title, jobs.title),
-        skills = COALESCE(excluded.skills, jobs.skills),
-        level = COALESCE(excluded.level, jobs.level),
-        max_minutes = COALESCE(excluded.max_minutes, jobs.max_minutes),
-        max_questions = COALESCE(excluded.max_questions, jobs.max_questions),
-        category = COALESCE(excluded.category, jobs.category),
-        selected_threshold = COALESCE(excluded.selected_threshold, jobs.selected_threshold),
-        borderline_threshold = COALESCE(excluded.borderline_threshold, jobs.borderline_threshold)
-    `);
-    db.transaction(() => {
-      for (const j of pgJobs.rows) {
-        updateJobStmt.run(
-          j.id,
-          j.org_id || 'org_default',
-          j.title || 'Technical Role',
-          j.jd_text || '',
-          j.skills || '',
-          j.level || 'junior',
-          j.max_minutes || 15,
-          j.max_questions || 6,
-          j.category || 'Software & Tech',
-          j.selected_threshold || 70,
-          j.borderline_threshold || 50,
-        );
-      }
-    })();
+    // Reuse the same hydration as public job links, including role-specific
+    // questions and résumé settings. Never cache a partial default job.
+    const pgJobs = await pool.query('SELECT DISTINCT org_id FROM jobs');
+    let jobsPulled = 0;
+    for (const { org_id } of pgJobs.rows) jobsPulled += await hydrateOrgJobsFromPostgres(org_id);
 
     // 5. Pull candidates
     const pgCandidates = await pool.query(
@@ -180,9 +149,9 @@ export async function pullFromSupabase() {
           i.candidate_id,
           i.token_hash || '',
           i.state || 'created',
-          i.started_at,
-          i.ended_at,
-          i.expires_at,
+          sqliteTimestamp(i.started_at),
+          sqliteTimestamp(i.ended_at),
+          sqliteTimestamp(i.expires_at),
           i.link_timer_minutes || 60,
           i.show_timer ?? 1,
           i.auto_submit_timer ?? 1,
@@ -231,15 +200,24 @@ export async function pullFromSupabase() {
 
     // 8. Pull turns
     const pgTurns = await pool.query(
-      'SELECT interview_id, idx, role, text, skill, created_at FROM turns',
+      'SELECT id, interview_id, idx, role, text, skill, level, created_at FROM turns',
     );
     const updateTurnStmt = db.prepare(`
-      INSERT OR IGNORE INTO turns (interview_id, idx, role, text, skill, created_at)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT OR IGNORE INTO turns (id, interview_id, idx, role, text, skill, level, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
     db.transaction(() => {
       for (const t of pgTurns.rows) {
-        updateTurnStmt.run(t.interview_id, t.idx, t.role, t.text, t.skill, t.created_at);
+        updateTurnStmt.run(
+          t.id,
+          t.interview_id,
+          t.idx,
+          t.role,
+          t.text,
+          t.skill,
+          t.level,
+          sqliteTimestamp(t.created_at),
+        );
       }
     })();
 
@@ -249,7 +227,7 @@ export async function pullFromSupabase() {
         users: pgUsers.rowCount,
         orgs: pgOrgs.rowCount,
         settings: pgSettings.rowCount,
-        jobs: pgJobs.rowCount,
+        jobs: jobsPulled,
         candidates: pgCandidates.rowCount,
         interviews: pgInterviews.rowCount,
         reports: pgReports.rowCount,
@@ -322,12 +300,9 @@ export async function pushToSupabase() {
           link_timer_minutes, show_timer, auto_submit_timer, proctor_warnings, disqualified_reason,
           proctor_logs, dispatch_status, dispatch_channel, source, dsa_result, code_draft, code_lang, code_history
         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
-        ON CONFLICT (id) DO UPDATE SET
-          state = EXCLUDED.state,
-          started_at = EXCLUDED.started_at,
-          ended_at = EXCLUDED.ended_at,
-          proctor_warnings = EXCLUDED.proctor_warnings,
-          disqualified_reason = EXCLUDED.disqualified_reason
+        -- Session transactions own existing rows. A delayed cache flush must
+        -- never undo consent, report completion or disqualification.
+        ON CONFLICT (id) DO NOTHING
       `,
         [
           i.id,
@@ -343,14 +318,14 @@ export async function pushToSupabase() {
           i.auto_submit_timer,
           i.proctor_warnings,
           i.disqualified_reason,
-          safeJson(i.proctor_logs),
+          safeJsonStr(i.proctor_logs),
           i.dispatch_status,
           i.dispatch_channel,
           i.source,
-          safeJson(i.dsa_result),
+          safeJsonStr(i.dsa_result),
           i.code_draft,
           i.code_lang,
-          safeJson(i.code_history),
+          safeJsonStr(i.code_history),
         ],
       );
     }
@@ -371,7 +346,7 @@ export async function pushToSupabase() {
         [
           r.id,
           r.interview_id,
-          safeJson(r.raw_json || r.json),
+          safeJsonStr(r.raw_json || r.json),
           r.model || 'gemini-2.5-flash',
           r.created_at,
         ],
@@ -392,8 +367,8 @@ export async function syncSupabase() {
   if (isSyncing) return;
   isSyncing = true;
   try {
-    await pullFromSupabase();
-    await pushToSupabase();
+    const pulled = await pullFromSupabase();
+    if (pulled?.success) await pushToSupabase();
   } finally {
     isSyncing = false;
   }

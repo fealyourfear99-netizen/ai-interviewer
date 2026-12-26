@@ -12,12 +12,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Copy package descriptors
 COPY package*.json ./
 
-# Install dependencies (with fallback for cross-platform lockfile compatibility)
-RUN npm ci --omit=dev || npm install --omit=dev
+# Build both browser entry points before pruning development tools.
+RUN npm ci
 
 # Copy application source code
-COPY . .
+COPY backend/src ./backend/src
+COPY frontend ./frontend
+COPY index.html vite.config.ts tsconfig*.json ./
+COPY prompts ./prompts
+COPY scripts/build-frontend.mjs scripts/incident-maps.mjs ./scripts/
+RUN npm run build && npm prune --omit=dev
 
+RUN mkdir /data && chown node:node /data
+ENV SQLITE_DATA_PATH=/data/flexhire.db
+USER node
 ENV PORT=3001
 ENV NODE_ENV=production
 

@@ -1,0 +1,76 @@
+name: FlexHire backend image
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+env:
+  AWS_REGION: ap-south-1
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build ARM64 server and test dashboard
+        run: |
+          set -euo pipefail
+          docker build -t flexhire:build -f docker/Dockerfile .
+          docker run --rm --network none -v "$PWD/tests:/app/tests:ro" \
+            -e NODE_ENV=test -e TEST_SQLITE_IN_MEMORY=1 flexhire:build \
+            node --test tests/test_preview_tls.mjs tests/test_cf_access.mjs \
+              tests/test_admin_system.js tests/test_interview_voice.mjs \
+              tests/test_candidate_profiles.js tests/test_interview_turns.js
+          docker run --rm -d --name flexhire-test -p 127.0.0.1:3001:3001 \
+            -e JWT_SECRET="$(openssl rand -hex 32)" \
+            -e ENCRYPTION_MASTER_KEY="$(openssl rand -hex 32)" flexhire:build
+          trap 'docker stop flexhire-test' EXIT
+          curl -fsS --retry 10 --retry-all-errors --max-time 5 --retry-delay 2 http://127.0.0.1:3001/health || { docker logs flexhire-test; exit 1; }
+          curl -fsS -D /tmp/admin-headers http://127.0.0.1:3001/admin | grep '/admin-assets/'
+          grep -i '^x-frame-options: DENY' /tmp/admin-headers
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/api/admin/stats)" = 401
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: docker save flexhire:build | gzip -1 > image.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: server
+          path: image.tar.gz
+          retention-days: 1
+          compression-level: 0
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: server
+      - run: docker load -i image.tar.gz
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
+        with:
+          role-to-assume: arn:aws:iam::486336528058:role/FlexHireMainPublisher
+          aws-region: ap-south-1
+          role-duration-seconds: 900
+          allowed-account-ids: '486336528058'
+      - name: Publish immutable image
+        run: |
+          set -euo pipefail
+          registry=486336528058.dkr.ecr.ap-south-1.amazonaws.com
+          image="$registry/flexhire-backend:$GITHUB_SHA"
+          if aws ecr describe-images --repository-name flexhire-backend --image-ids imageTag="$GITHUB_SHA" >/dev/null 2>&1; then
+            echo 'This commit has already been published.'
+            exit 0
+          fi
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          docker tag flexhire:build "$image"
+          docker push "$image"

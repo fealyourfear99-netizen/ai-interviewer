@@ -14,7 +14,7 @@ const __dirname = path.dirname(__filename);
  * 2. Standard PG environment variables (PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE)
  */
 export function getPostgresConfig() {
-  const databaseUrl = process.env.DATABASE_URL || '';
+  let databaseUrl = process.env.DATABASE_URL || '';
   const isServerless = Boolean(process.env.VERCEL);
   const maxPool = parseInt(process.env.PG_POOL_MAX || (isServerless ? '2' : '10'), 10);
   const idleTimeoutMillis = parseInt(
@@ -22,6 +22,18 @@ export function getPostgresConfig() {
     10,
   );
 
+  // A pinned CA is mandatory on the Mumbai host. pg's URL options otherwise
+  // override the explicit TLS configuration, including certificate validation.
+  const caFile = process.env.PG_CA_FILE;
+  const tls = caFile
+    ? { rejectUnauthorized: true, ca: fs.readFileSync(caFile, 'utf8') }
+    : { rejectUnauthorized: false };
+  if (caFile && databaseUrl) {
+    const parsed = new URL(databaseUrl);
+    for (const key of ['sslmode', 'ssl', 'sslrootcert', 'sslkey', 'sslcert'])
+      parsed.searchParams.delete(key);
+    databaseUrl = parsed.href;
+  }
   if (databaseUrl) {
     let connectionString = databaseUrl;
     let isLocalhost = databaseUrl.includes('localhost') || databaseUrl.includes('127.0.0.1');
@@ -47,7 +59,7 @@ export function getPostgresConfig() {
     }
     return {
       connectionString,
-      ssl: isLocalhost ? false : { rejectUnauthorized: false },
+      ssl: caFile || !isLocalhost ? tls : false,
       max: maxPool,
       idleTimeoutMillis,
       connectionTimeoutMillis: parseInt(process.env.PG_CONNECT_TIMEOUT_MS || '10000', 10),
@@ -71,7 +83,7 @@ export function getPostgresConfig() {
     user,
     password,
     database,
-    ssl: isLocal ? false : { rejectUnauthorized: false },
+    ssl: caFile || !isLocal ? tls : false,
     max: maxPool,
     idleTimeoutMillis,
     connectionTimeoutMillis: parseInt(process.env.PG_CONNECT_TIMEOUT_MS || '5000', 10),

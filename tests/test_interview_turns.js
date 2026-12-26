@@ -111,12 +111,30 @@ assert.deepEqual(
   candidateScorecard(replay).questions.map((q) => q.score),
   [100, 100, 100, 50, 0, 100],
 );
+const byAnswer = assessments.map((row) => ({
+  ...row,
+  question_turn: pairs.find((p) => p.question_turn === row.question_turn).answer_turn,
+}));
+assert.equal(evaluate(byAnswer).overall_score, replay.overall_score);
+assert.equal(evaluate(byAnswer.slice(1)).overall_score, null);
+assert.equal(evaluate([assessments[0], ...byAnswer.slice(1)]).overall_score, null);
+const { validateEvidenceQuotes } = await import('../backend/src/reports/generator.js');
+const skill = validateEvidenceQuotes(
+  { skills: [{ evidence: [{ source: '1.1' }, { turn: 4, source: '1.1' }, { source: '999.1' }] }] },
+  turns,
+).skills[0];
+assert.equal(skill.evidence[0].quote, 'Recorded answer 1');
+assert.deepEqual(
+  skill.evidence.map((e) => e.verified_in_transcript),
+  [true, false, false],
+);
 const incomplete = evaluate(assessments.slice(1));
 assert.equal(incomplete.overall_score, null);
 assert.equal(candidateScorecard(incomplete).questions[5].score, null);
 assert.equal(evaluate([...assessments, assessments[0]]).evaluation_status, 'needs_review');
 assessments[0].criteria[0].source = '1.1';
 assert.equal(evaluate(assessments).overall_score, null);
+assert.equal(evaluate(byAnswer).overall_score, null);
 const partial = pairQuestions([turns[0], turns[2], turns[3]]);
 assert.equal(partial[0].candidate_answer, null);
 assert.equal(partial[1].candidate_answer, 'Recorded answer 2');
