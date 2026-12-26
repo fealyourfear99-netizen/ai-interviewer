@@ -10,7 +10,7 @@ await new Promise((ok, fail) => server.once('listening', ok).once('error', fail)
 const browser = await chromium.launch();
 const plan = projectTree();
 try {
-  for (const width of [1280, 390]) {
+  for (const width of [1280, 768, 390]) {
     const page = await browser.newPage({
       viewport: { width, height: 900 },
       reducedMotion: width === 390 ? 'reduce' : 'no-preference',
@@ -63,14 +63,18 @@ try {
       const click = (name) => page.getByRole('button', { name, exact: true }).click();
       const me = page.locator('.tm-person[data-mine=true]');
       assert.match(await me.innerText(), /Aditya/);
-      assert.equal(await page.locator('.tm-person').count(), 5);
-      assert.equal(await page.locator('.tm-edges path').count(), 5);
+      assert.equal(await page.locator('.tm-person').count(), 4);
+      assert.equal(await page.locator('.tm-edges path').count(), 4);
       for (const [person, id] of Object.entries(plan.current)) {
         if (!id) continue;
         const lane = page.getByRole('region', {
-          name: (person === 'Team' ? 'Shared' : person) + ' tasks',
+          name: person + ' tasks',
           exact: true,
         });
+        assert.equal(
+          await lane.locator('.tm-level').innerText(),
+          plan.levels[person] + ' difficulty',
+        );
         assert.match(await lane.locator('.tm-person').innerText(), new RegExp(id));
         assert.equal(
           await lane.locator('.tm-leaf.tm-current button').getAttribute('id'),
@@ -93,12 +97,26 @@ try {
       assert.equal(await page.locator('.tm-person').count(), 1);
       await click('Expand all');
       assert.equal(await page.locator('.tr-task').count(), myTasks.length);
+      await page.locator('#tr-A03').click();
+      const required = page.getByRole('region', { name: 'Prerequisites' });
+      const downstream = page.getByRole('region', { name: 'Unlocks' });
+      const dependency = required.getByRole('button', { name: /P08.*Piyush/ });
+      assert.match(await dependency.innerText(), /Switch to All/);
+      await dependency.click();
+      assert.equal(await page.locator('.tm-person').count(), 4);
+      assert.equal(await page.locator('#tr-detail h2').innerText(), 'Interview controller');
+      await downstream.getByRole('button', { name: /A03.*Aditya/ }).click();
+      assert.match(await page.locator('#tr-detail h2').innerText(), /Monaco/);
+      await click('Show in tree');
+      assert.equal(await page.locator('#tr-A03').getAttribute('aria-current'), 'true');
+      await click('Only me');
       await click('Updates');
       assert.equal(
         await page.locator('.tr-event').count(),
         plan.history.filter((e) => myTasks.some((t) => e.id === t.id)).length,
       );
       await page.keyboard.press('Escape');
+      await click('Expand all');
       await click('List');
       await check();
       assert.equal(await page.locator('.tr-task').count(), myTasks.length);
@@ -114,7 +132,12 @@ try {
       await page.locator('#tr-V11').click();
       assert.match(await page.locator('#tr-detail').innerText(), /Barge-in/);
       await click('Back to tree');
-      await page.getByLabel('Search tasks').fill('');
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      await page.getByLabel('Search tasks').clear();
+      await page
+        .locator('.tr-root small')
+        .filter({ hasText: plan.total + ' tasks' })
+        .waitFor();
       await page.getByLabel('Team member').selectOption('Piyush');
       assert.equal(
         await page.locator('.tr-task').count(),
@@ -127,6 +150,11 @@ try {
           'tr-' + plan.next,
         );
       }
+      await page.getByLabel('Task status').selectOption('Waiting');
+      assert.equal(
+        await page.locator('.tr-task').count(),
+        plan.groups.flatMap((g) => g.tasks).filter((t) => !t.held && t.blockedBy.length).length,
+      );
       await page.getByLabel('Task status').selectOption('Verified');
       assert.equal(await page.locator('.tr-task').count(), plan.verified);
       await page.getByRole('button', { name: 'Updates', exact: true }).focus();
@@ -175,6 +203,13 @@ try {
       assert.deepEqual(errors, []);
       console.log(width, 'UI passed');
     } catch (e) {
+      console.log(
+        width,
+        await page
+          .getByLabel('Search tasks')
+          .inputValue()
+          .catch(() => 'no input'),
+      );
       console.log(errors, (await page.locator('body').innerText()).slice(0, 500));
       throw e;
     }

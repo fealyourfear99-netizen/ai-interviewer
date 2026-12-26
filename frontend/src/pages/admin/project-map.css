@@ -416,6 +416,9 @@ body:has(.tm-dialog[open]) {
   }
 }
 @media (max-width: 800px) {
+  .tm-fog {
+    height: min(6vh, 46px);
+  }
   .tm-switches {
     margin: 0;
     gap: 6px;
@@ -516,6 +519,9 @@ body:has(.tm-dialog[open]) {
   .fh-tree h1 {
     font-size: 32px;
   }
+  .tm-fog {
+    height: min(6vh, 46px);
+  }
   .tm-switches {
     margin: 0;
   }
@@ -534,4 +540,63 @@ body:has(.tm-dialog[open]) {
   .fh-tree .tr-tools select {
     max-width: 100%;
   }
+}
+.tm-level {
+  font-size: 12px;
+  font-weight: 650;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 6px;
+  width: fit-content;
+  padding: 2px 7px;
+}
+.tr-links {
+  margin-block: 16px;
+}
+.fh-tree .tr-links button {
+  position: relative;
+  width: calc(100% - 22px);
+  margin: 8px 0 0 22px;
+  padding: 9px 12px;
+  background: #f4f7f1;
+  border: 1px solid var(--tr-line);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.tr-links button::before {
+  content: '';
+  position: absolute;
+  left: -16px;
+  bottom: 50%;
+  height: calc(100% + 10px);
+  width: 15px;
+  border: solid #93b19e;
+  border-width: 0 0 1.5px 1.5px;
+  border-bottom-left-radius: 9px;
+}
+.tr-links button:first-of-type::before {
+  height: calc(50% + 6px);
+}
+.tr-links span {
+  flex: 1;
+  min-width: 0;
+}
+.tr-links svg {
+  flex: none;
+}
+.fh-tree .tr-links button:hover {
+  border-color: var(--tr-green);
+  background: #e5f2e8;
+}
+.tr-state {
+  flex-wrap: wrap;
+}
+
+.fh-tree button.tr-locate {
+  color: var(--tr-green);
+  font-size: 14px;
+  font-weight: 650;
+  padding-block: 8px;
+}
+.fh-tree button.tr-locate:hover {
+  text-decoration: underline;
 }

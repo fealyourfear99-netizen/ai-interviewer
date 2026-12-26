@@ -1,6 +1,17 @@
 # FlexHire project tree
 
-Start from the branch containing this guide. A pull from another branch does not include this work until it is merged. Run `npm run tree` for the live queue and `npm run tree -- status Q1` for a task. The original evidence at 23922b5 covers the coding preview only. The production release includes the tree and its history, without deploying those other preview features. The deployed admin view is `/admin?tab=tree`. The read-only endpoint reads the deployed Git snapshot, not an external database or a browser checkbox. Refresh after deployment. Verified owners, developers and administrators can read the same roadmap and history. Only me filters by the signed-in first name or an account-specific branch preference in this browser. This preference cannot grant access. The highlighted node is the next eligible task in each member’s queue, not a live presence indicator. Shared work retains its own branch. Tree and List read the same data.
+Start from the branch containing this guide. A pull from another branch does not include this work until it is merged. Run `npm run tree` for the live queue and `npm run tree -- status Q1` for a task. The original evidence at 23922b5 covers the coding preview only. The production release includes the tree and its history, without deploying those other preview features. The deployed admin view is `/admin?tab=tree`. The read-only endpoint reads the deployed Git snapshot, not an external database or a browser checkbox. Refresh after deployment. Verified owners, developers and administrators can read the same roadmap and history. Only me filters by the signed-in first name or an account-specific branch preference in this browser. This preference cannot grant access. The highlighted node is the next eligible task in each member’s queue, not a live presence indicator. Tree and List read the same data.
+
+## Team assignments
+
+| Member   | Difficulty | Responsibilities                                                 |
+| -------- | ---------- | ---------------------------------------------------------------- |
+| Aditya   | High       | Backend, database, coding, admin, billing                        |
+| Piyush   | High       | AI interviews, scoring, reports, latency, integration milestones |
+| Harshit  | Medium     | Voice, browser and camera events, release checks                 |
+| Himanshu | Easy       | Website, sign-in, recruiter journeys, handoff checks             |
+
+Difficulty describes the work and grants no admin permissions. Each group has one owner. For cross-team work, put prerequisite task IDs in `dependsOn` on the dependent task in catalog.json. For example, A03 needs P08. The tree derives the reverse links under Unlocks. Select Waiting to see blocked tasks. The queue skips them and the CLI refuses a pass until every prerequisite is verified. Reopening an upstream task requires retesting its previously verified dependents. To inspect dependencies and the owner, run `npm run tree -- status A03`.
 
 ## Before every task
 

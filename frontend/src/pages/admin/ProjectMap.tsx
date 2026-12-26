@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronRight, GitBranch, Users, ArrowDownRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, GitBranch, ArrowDownRight } from 'lucide-react';
 import type { Branch, Plan, Task } from './TreeView';
 
 type MapProps = {
@@ -7,6 +7,7 @@ type MapProps = {
   folded: boolean;
   setFolded: (v: boolean) => void;
   current: Plan['current'];
+  levels: Plan['levels'];
   mine: string;
   open: string[];
   toggle: (name: string) => void;
@@ -52,16 +53,14 @@ export function ProjectMap({
   setFolded,
   groups,
   current,
+  levels,
   mine,
   open,
   toggle,
   focus,
   leaf,
 }: MapProps) {
-  const people = Array.from(new Set(groups.map((g) => g.owner))).sort(
-    (a, b) => Number(a === 'Team') - Number(b === 'Team'),
-  );
-
+  const people = Object.keys(current).filter((person) => groups.some((g) => g.owner === person));
   const { canvas, edges } = useConnections(JSON.stringify([people, mine, folded]));
   const tasks = groups.flatMap((g) => g.tasks);
   const [more, setMore] = useState(false);
@@ -100,10 +99,9 @@ export function ProjectMap({
             const items = branches.flatMap((g) => g.tasks);
             const active = items.find((t) => t.id === current[person]);
             const passed = items.filter((t) => t.verified).length;
-            const name = person === 'Team' ? 'Shared' : person;
             const isMe = person === mine;
             return (
-              <section key={person} className="tm-lane" aria-label={name + ' tasks'}>
+              <section key={person} className="tm-lane" aria-label={person + ' tasks'}>
                 <button
                   className="tm-person"
                   data-mine={isMe}
@@ -111,12 +109,11 @@ export function ProjectMap({
                   onClick={() => active && focus(active.id)}
                 >
                   <span className="tm-name">
-                    <span className="tm-avatar">
-                      {person === 'Team' ? <Users size={16} /> : person[0]}
-                    </span>
-                    {name}
+                    <span className="tm-avatar">{person[0]}</span>
+                    {person}
                     {isMe && <strong>You</strong>}
                   </span>
+                  <span className="tm-level">{levels[person]} difficulty</span>
                   <small>
                     {passed} / {items.length} verified
                   </small>
@@ -130,6 +127,8 @@ export function ProjectMap({
                       'Complete'
                     ) : items.every((t) => t.held || t.verified) ? (
                       'On hold'
+                    ) : items.every((t) => t.verified || t.held || t.blockedBy.length) ? (
+                      'Waiting on prerequisites'
                     ) : (
                       'Filtered tasks'
                     )}
@@ -137,7 +136,7 @@ export function ProjectMap({
                 </button>
                 <div className="tm-trunk">
                   <div className="tm-person-heading">
-                    {name}
+                    {person}
                     {isMe ? ' · You' : ''}
                   </div>
                   {branches.map((g) => {

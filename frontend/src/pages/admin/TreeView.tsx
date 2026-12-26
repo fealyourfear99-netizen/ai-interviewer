@@ -37,6 +37,9 @@ export type Task = {
   verified: boolean;
   held: boolean;
   stale: boolean;
+  dependsOn: string[];
+  blockedBy: string[];
+  unlocks: string[];
   proof?: Proof;
 };
 export type Branch = {
@@ -49,6 +52,7 @@ export type Branch = {
   links: string[];
 };
 export type Plan = {
+  levels: Record<string, string>;
   groups: Branch[];
   next: string | null;
   total: number;
@@ -70,7 +74,7 @@ function Evidence({ proof }: { proof: Proof }) {
   );
 }
 export function TreeView({ data, user }: { data: Plan; user: AdminUser | null }) {
-  const members = Object.keys(data.current).filter((o) => o !== 'Team');
+  const members = Object.keys(data.current);
   const fullName = (user?.full_name || user?.fullName || '').trim();
   const firstName = fullName.split(/\s+/)[0];
   const inferred = members.find((o) => o.toLowerCase() === firstName.toLowerCase()) || '';
@@ -120,7 +124,9 @@ export function TreeView({ data, user }: { data: Plan; user: AdminUser | null })
           ? 'Current'
           : t.held
             ? 'On hold'
-            : 'Pending';
+            : t.blockedBy.length
+              ? 'Waiting'
+              : 'Pending';
   const focusNode = (id: string) => {
     setSelected(id);
     setLog(false);
@@ -200,13 +206,57 @@ export function TreeView({ data, user }: { data: Plan; user: AdminUser | null })
       <i className={'tr-dot ' + status(t)}>{t.verified && <Check size={10} />}</i>
       <small>{t.id}</small>
       <span>{t.title}</span>
-      <em>{status(t)}</em>
+      <em>
+        {status(t)}
+        {t.blockedBy.length > 0 && !t.held ? ' · ' + t.blockedBy.length : ''}
+      </em>
     </button>
   );
   const close = () => {
     setDetails(false);
     setLog(false);
   };
+  function follow(id: string) {
+    const target = data.groups.find((g) => g.tasks.some((t) => t.id === id))!;
+    if (personal && target.owner !== mine) setPersonal(false);
+    reset();
+    setClosed([]);
+    setOpen((previous) => [...new Set([...previous, target.name])]);
+    focusNode(id);
+    requestAnimationFrame(() => {
+      const panel = document.getElementById('tr-detail');
+      if (panel) {
+        panel.scrollTop = 0;
+        panel.focus({ preventScroll: true });
+      }
+    });
+  }
+  const links = (title: string, linked: string[]) =>
+    linked.length > 0 && (
+      <section className="tr-links" aria-label={title}>
+        <h3>{title}</h3>
+        {linked.map((id) => {
+          const group = data.groups.find((g) => g.tasks.some((t) => t.id === id))!;
+          const other = group.tasks.find((t) => t.id === id)!;
+          const external = personal && group.owner !== mine;
+          return (
+            <button key={id} onClick={() => follow(id)}>
+              <i className={'tr-dot ' + status(other)} />
+              <span>
+                <b>
+                  {id} · {other.title}
+                </b>
+                <small>
+                  {group.owner} · {status(other)}
+                  {external ? ' · Switch to All' : ''}
+                </small>
+              </span>
+              <ArrowRight size={15} />
+            </button>
+          );
+        })}
+      </section>
+    );
   const panel = task && (
     <aside
       id="tr-detail"
@@ -249,12 +299,19 @@ export function TreeView({ data, user }: { data: Plan; user: AdminUser | null })
             </small>
             <div className="tr-state">
               <i className={'tr-dot ' + status(task)} />
-              {status(task)} · {task.id} <span>{branch.owner}</span>
+              {status(task)} · {task.id}{' '}
+              <span>
+                {branch.owner} · {data.levels[branch.owner]}
+              </span>
             </div>
             <h2>{task.title}</h2>
+            <button className="tr-locate" onClick={() => jump(task.id)}>
+              <Focus size={15} /> {map ? 'Show in tree' : 'Show in list'}
+            </button>
             <p className="tr-origin">
               {branch.source} · Baseline: {task.stage}
             </p>
+            {links('Prerequisites', task.dependsOn)}
             <h3>How to do it</h3>
             <p>{task.how}</p>
             {task.how.includes('FastAPI') && (
@@ -267,6 +324,7 @@ export function TreeView({ data, user }: { data: Plan; user: AdminUser | null })
               <h3>Pass condition</h3>
               <p>{task.check}</p>
             </div>
+            {links('Unlocks', task.unlocks)}
             <h3>Where to start</h3>
             <code>{branch.path}</code>
             {branch.links.map((link) => (
@@ -275,7 +333,7 @@ export function TreeView({ data, user }: { data: Plan; user: AdminUser | null })
               </a>
             ))}
             <h3>Agent evidence</h3>
-            {task.stale && <strong>Definition changed. Retest required.</strong>}
+            {task.stale && <strong>Task or prerequisite changed. Retest required.</strong>}
             {task.proof ? (
               <Evidence proof={task.proof} />
             ) : (
@@ -349,7 +407,7 @@ export function TreeView({ data, user }: { data: Plan; user: AdminUser | null })
         {total > 0 && (
           <button className="tr-jump" disabled={!next} onClick={() => next && jump(next)}>
             <Focus size={17} />
-            {next ? 'Go to next · ' + next : 'No open tasks'}
+            {next ? 'Go to next · ' + next : 'No ready tasks'}
           </button>
         )}
       </div>
@@ -420,13 +478,19 @@ export function TreeView({ data, user }: { data: Plan; user: AdminUser | null })
             setDetails(false);
           }}
         >
-          {['All', 'Next', ...(!personal ? ['Current'] : []), 'Pending', 'Verified', 'On hold'].map(
-            (o) => (
-              <option key={o} value={o}>
-                {o === 'All' ? 'All states' : o}
-              </option>
-            ),
-          )}
+          {[
+            'All',
+            'Next',
+            ...(!personal ? ['Current'] : []),
+            'Pending',
+            'Waiting',
+            'Verified',
+            'On hold',
+          ].map((o) => (
+            <option key={o} value={o}>
+              {o === 'All' ? 'All states' : o}
+            </option>
+          ))}
         </select>
         <button
           onClick={() => {
@@ -477,7 +541,7 @@ export function TreeView({ data, user }: { data: Plan; user: AdminUser | null })
                   onClick={() => data.current[mine] && jump(data.current[mine]!)}
                 >
                   <Focus size={15} />
-                  {mine} · You {data.current[mine] ? '→ ' + data.current[mine] : '· No open tasks'}
+                  {mine} · You {data.current[mine] ? '→ ' + data.current[mine] : '· No ready tasks'}
                 </button>
               )}
               <span>
@@ -490,7 +554,7 @@ export function TreeView({ data, user }: { data: Plan; user: AdminUser | null })
               </span>
               <span>
                 <i className="tr-dot" />
-                Pending or held
+                Pending, waiting or held
               </span>
             </div>
             {!visible.length ? (
@@ -503,6 +567,7 @@ export function TreeView({ data, user }: { data: Plan; user: AdminUser | null })
                 folded={folded}
                 setFolded={setFolded}
                 current={data.current}
+                levels={data.levels}
                 groups={visible}
                 mine={mine}
                 open={expandedGroups}
@@ -560,8 +625,8 @@ export function TreeView({ data, user }: { data: Plan; user: AdminUser | null })
                                     {show ? <ChevronDown /> : <ChevronRight />}
                                     {g.name}
                                     <small>
-                                      {g.owner} · {g.tasks.filter((t) => t.verified).length}/
-                                      {g.tasks.length}
+                                      {g.owner} · {data.levels[g.owner]} ·{' '}
+                                      {g.tasks.filter((t) => t.verified).length}/{g.tasks.length}
                                     </small>
                                   </button>
                                   {show && (

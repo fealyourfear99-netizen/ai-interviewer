@@ -5,6 +5,7 @@ const [cmd = 'status', id, evidence] = process.argv.slice(2);
 const data = projectTree();
 const tasks = data.groups.flatMap((b) => b.tasks);
 const task = tasks.find((t) => t.id === (id || data.next));
+const group = data.groups.find((b) => b.tasks.includes(task));
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 if (cmd === 'json') console.log(JSON.stringify(data));
 else if (cmd === 'status') {
@@ -14,7 +15,7 @@ else if (cmd === 'status') {
   if (task)
     console.log(
       JSON.stringify(
-        { branch: data.groups.find((b) => b.tasks.includes(task)).name, ...task },
+        { branch: group.name, owner: group.owner, difficulty: data.levels[group.owner], ...task },
         null,
         2,
       ),
@@ -28,6 +29,8 @@ else if (cmd === 'status') {
   evidence?.trim().length >= 16 &&
   process.env.TREE_AGENT?.trim()
 ) {
+  if (cmd === 'pass' && task.blockedBy.length)
+    throw Error('Verify prerequisites first: ' + task.blockedBy.join(', '));
   const path = 'backend/src/admin/project/history.json';
   const changes = git(
     'status',
