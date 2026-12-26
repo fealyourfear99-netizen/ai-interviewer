@@ -6,15 +6,6 @@ import { useState, useEffect } from 'react';
 import { ApiError, apiFetch } from '@/lib/api';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 
-type MfaStep = {
-  ticket: string;
-  secret?: string;
-  qr?: string;
-  email: string;
-  expiresAt: number;
-  serverTime: number;
-};
-
 function CopyReference({ value, label }: { value: string; label: string }) {
   const [status, setStatus] = useState('');
   return (
@@ -55,23 +46,8 @@ export function AdminCode({
   onCancel: () => void;
   onVerified: (token: string) => void;
 }) {
-  const [mfa, setMfa] = useState<MfaStep & { validFor: number }>();
-  const [seconds, setSeconds] = useState(0);
-  const [refreshIn, setRefreshIn] = useState(0);
   const [restart, setRestart] = useState(false);
-  useEffect(() => {
-    if (!mfa) return;
-    const tick = () => {
-      const remaining = Math.max(0, mfa.expiresAt - Date.now());
-      setSeconds(Math.ceil(remaining / 1000));
-      const serverNow = mfa.serverTime + (mfa.validFor - remaining);
-      setRefreshIn(Math.ceil((30000 - (serverNow % 30000)) / 1000));
-    };
-    tick();
-    const interval = window.setInterval(tick, 1000);
-    return () => window.clearInterval(interval);
-  }, [mfa]);
-  const ended = restart || (!!mfa && seconds === 0);
+  const ended = restart;
   const [reference, setReference] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -82,66 +58,19 @@ export function AdminCode({
         className="r1-entry-sheet min-w-0 w-full max-w-lg"
         bodyClassName="p-6 sm:p-8"
       >
-        <AdminProgress step={mfa ? 3 : 2} />
+        <AdminProgress step={2} />
         <h1 className="font-display text-3xl" aria-live="polite">
           {ended
             ? 'Start a new sign-in'
-            : mfa
-              ? mfa.secret
-                ? 'Set up your authenticator'
-                : 'Enter authenticator code'
-              : reference
-                ? owner
-                  ? 'Check your inbox'
-                  : 'Get your access code'
-                : 'Verify admin access'}
+            : reference
+              ? owner
+                ? 'Check your inbox'
+                : 'Get your access code'
+              : 'Verify admin access'}
         </h1>
         <div className="my-4 grid min-w-0 gap-3 text-sm text-[var(--muted)]">
           {ended ? (
-            <p role="alert">
-              {restart
-                ? error
-                : 'Your verification time ran out. Sign in again to get a fresh code.'}
-            </p>
-          ) : mfa ? (
-            <>
-              <p className="font-medium text-[var(--text)] [overflow-wrap:anywhere]">
-                FlexHire · {mfa.email}
-              </p>
-              {mfa.secret ? (
-                <>
-                  <p>
-                    In your authenticator app, add an account and scan this QR code. Save a private
-                    backup before continuing.
-                  </p>
-                  <img
-                    className="mx-auto w-44 max-w-full rounded-xl"
-                    src={mfa.qr}
-                    alt="Authenticator setup QR code"
-                  />
-                  <details>
-                    <summary className="cursor-pointer py-2 font-medium text-[var(--accent)]">
-                      On this phone? Use a setup key
-                    </summary>
-                    <p>Choose manual entry and a time-based code. Keep this key private.</p>
-                    <code className="block select-all break-all py-2 text-[var(--text)]">
-                      {mfa.secret}
-                    </code>
-                  </details>
-                </>
-              ) : (
-                <p>
-                  Use the six digits from the FlexHire entry for this email in your authenticator
-                  app. If a code fails, check automatic date and time on your phone and wait for the
-                  next code.
-                </p>
-              )}
-              <p>Signing in will sign out other devices using this admin account.</p>
-              <p className="tabular-nums text-xs">
-                Next code in about {refreshIn}s · Time left to sign in · {Math.floor(seconds / 60)}:
-                {String(seconds % 60).padStart(2, '0')}
-              </p>
-            </>
+            <p role="alert">{error}</p>
           ) : !reference ? (
             <p>
               {owner
@@ -177,29 +106,12 @@ export function AdminCode({
                 tokenOverride: token,
                 signal: AbortSignal.timeout(60000),
               };
-              if (mfa) {
-                const result = await apiFetch<{ token: string }>('/api/admin/auth/mfa', {
+              if (reference) {
+                const result = await apiFetch<{ token: string }>('/api/admin/auth/verify-code', {
                   ...options,
-                  tokenOverride: mfa.ticket,
                   body: JSON.stringify({ code }),
                 });
                 onVerified(await registerDevice('admin', result.token));
-              } else if (reference) {
-                const result = await apiFetch<MfaStep & { token?: string }>(
-                  '/api/admin/auth/verify-code',
-                  {
-                    ...options,
-                    body: JSON.stringify({ code }),
-                  },
-                );
-                if (result.token) {
-                  onVerified(await registerDevice('admin', result.token));
-                  return;
-                }
-                setCode('');
-                const remaining = Math.max(0, result.expiresAt - result.serverTime);
-                setSeconds(Math.ceil(remaining / 1000));
-                setMfa({ ...result, validFor: remaining, expiresAt: Date.now() + remaining });
               } else {
                 const result = await apiFetch<{ reference: string }>(
                   '/api/admin/auth/request-code',
@@ -208,7 +120,6 @@ export function AdminCode({
                 setReference(result.reference);
               }
             } catch (err) {
-              if (mfa) setCode('');
               if (
                 err instanceof ApiError &&
                 (err.payload.restart || err.status === 401 || err.status === 409)
@@ -224,28 +135,16 @@ export function AdminCode({
             <>
               {reference && (
                 <label className="grid min-w-0 gap-2 font-medium">
-                  {mfa
-                    ? 'Authenticator code'
-                    : owner
-                      ? 'Email access code'
-                      : 'Access code from owner'}
+                  {owner ? 'Email access code' : 'Access code from owner'}
                   <input
-                    key={mfa ? 'app' : 'access'}
-                    className={
-                      'r1-input min-h-12 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] px-3 ' +
-                      (mfa ? 'text-center tracking-[0.4em]' : '')
-                    }
-                    autoFocus={!mfa?.secret}
+                    className="r1-input min-h-12 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] px-3"
+                    autoFocus
                     disabled={busy}
-                    autoComplete={mfa ? 'off' : 'one-time-code'}
-                    inputMode={mfa ? 'numeric' : 'text'}
-                    pattern={mfa ? '[0-9]{6}' : '[A-F0-9]{20}'}
-                    title={
-                      mfa
-                        ? 'Enter the six digits from your authenticator app.'
-                        : 'Paste all 20 characters of your access code.'
-                    }
-                    placeholder={mfa ? '000000' : 'Paste the 20-character code'}
+                    autoComplete="one-time-code"
+                    inputMode="text"
+                    pattern="[A-F0-9]{20}"
+                    title="Paste all 20 characters of your access code."
+                    placeholder="Paste the 20-character code"
                     spellCheck={false}
                     required
                     value={code}
@@ -261,34 +160,13 @@ export function AdminCode({
               <button className="r1-btn-primary" disabled={busy}>
                 {busy
                   ? 'Please wait…'
-                  : mfa
-                    ? 'Verify and open dashboard'
-                    : reference
-                      ? 'Verify access code'
-                      : owner
-                        ? 'Email my code'
-                        : 'Request access'}
+                  : reference
+                    ? 'Verify access code'
+                    : owner
+                      ? 'Email my code'
+                      : 'Request access'}
               </button>
             </>
-          )}
-          {mfa && !mfa.secret && (
-            <details className="rounded-xl border border-[var(--border)] px-3.5 text-sm">
-              <summary className="cursor-pointer py-3 font-medium text-[var(--accent)]">
-                Can’t find your authenticator?
-              </summary>
-              <div className="space-y-2 pb-4 text-[var(--muted)]">
-                <p>
-                  Check your old phone or restore your authenticator backup. Look for FlexHire under
-                  the email you used to sign in.
-                </p>
-                <p>
-                  {owner
-                    ? 'If the entry is lost, ask your database operator to verify your identity and reset your FlexHire authenticator enrollment.'
-                    : 'If the entry is lost, contact your FlexHire owner for help with a verified reset.'}{' '}
-                  An email code or password reset won’t replace this step.
-                </p>
-              </div>
-            </details>
           )}
           <button
             type="button"

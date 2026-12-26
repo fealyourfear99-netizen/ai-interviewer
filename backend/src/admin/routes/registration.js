@@ -50,7 +50,7 @@ export function registerRegistrationRoutes(
 
   /**
    * Direct Invited Admin Join: Validate invite code + email + name + password,
-   * create the admin account, and require the same access code and MFA as any other admin.
+   * create the admin account, and require the same access code as any other admin.
    */
   adminRouter.post('/auth/register-direct', async (req, res) => {
     const ipKey = `reg_${req.ip}`;

@@ -32,7 +32,7 @@ const guides = {
   ],
   access: [
     /sign|login|password|otp|authenticator|account/i,
-    'Sign in with the same account you used originally. Candidates should use their invitation email in Candidate profile. For admin verification, enter a fresh FlexHire authenticator code after the email step. Never share either code.',
+    'Sign in with the same account you used originally. Candidates should use their invitation email in Candidate profile. For admin verification, use the owner email code or request approval from the owner. Keep sign-in codes private.',
   ],
   join: [
     /join|start|candidate|attend/i,

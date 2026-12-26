@@ -292,7 +292,7 @@ export function sendSignInEmail(email, link, admin) {
       subtitle: admin ? 'Admin verification' : 'Recruiter sign-in',
       bodyHtml: `<p>Confirm your email to continue signing in to FlexHire.</p>
         <p><a href="${escapeEmailHtml(link)}">Continue to ${area} sign-in</a></p>
-        ${admin ? '<p>Your access code and authenticator are still required.</p>' : ''}
+        ${admin ? '<p>Your admin access code is still required.</p>' : ''}
         <p>This link is private and works once. If you didn’t request it, ignore this email.</p>`,
     }),
   });

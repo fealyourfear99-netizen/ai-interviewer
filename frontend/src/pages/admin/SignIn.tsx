@@ -119,7 +119,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                 {authMode === 'register'
                   ? 'Use the invitation code and email address from your invite.'
                   : authMode === 'reset'
-                    ? 'We’ll email you a code to reset your FlexHire admin password. Your authenticator stays the same.'
+                    ? 'We’ll email you a code to reset your FlexHire admin password.'
                     : authMode === 'login'
                       ? 'Enter the name and Admin ID on your team account.'
                       : 'Use your FlexHire team account.'}

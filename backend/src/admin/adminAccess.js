@@ -1,4 +1,4 @@
-import { startMfa, finishMfa } from './adminMfa.js';
+import { recordLogin } from '../services/security/loginHistory.js';
 import {
   audit,
   teamWrite,
@@ -57,7 +57,8 @@ function pending(req, res, next) {
 }
 
 export async function permissionFor(claims) {
-  if (claims.type !== 'admin_session' || claims.mfa !== true || !claims.session) return null;
+  if (claims.type !== 'admin_session' || claims.accessCodeVerified !== true || !claims.session)
+    return null;
   const [grant] = await rows(
     `SELECT a.permission FROM admin_access a
     LEFT JOIN admin_team t ON t.email=a.email
@@ -100,7 +101,6 @@ function handle(action) {
 }
 
 export function mountAccess(router, requireAdmin) {
-  router.post('/auth/mfa', handle(finishMfa));
   router.get(
     '/security-events',
     requireAdmin,
@@ -263,24 +263,64 @@ export function mountAccess(router, requireAdmin) {
       const code = String(req.body?.code || '')
         .trim()
         .toUpperCase();
-      const session = 'mfa:' + crypto.randomUUID();
-      const now = Date.now();
       const hash = digest(challenge, code);
-      const [result] = await rows(
-        `UPDATE admin_access SET attempts=CASE WHEN code_hash=? THEN 0 ELSE attempts+1 END,
-      session_id=CASE WHEN code_hash=? THEN ? ELSE NULL END,
-      expires=CASE WHEN code_hash=? THEN ? ELSE expires END,
-      code_hash=CASE WHEN code_hash=? THEN NULL ELSE code_hash END
-      WHERE id=? AND admin_id=? AND email=? AND session_id IS NULL AND attempts<5 AND expires>? AND code_hash IS NOT NULL
-      RETURNING session_id`,
-        [hash, hash, session, hash, now + 300000, hash, challenge, id, email, now],
-      );
-      if (result?.session_id !== session)
-        return res.status(400).json({
+      const grant = crypto.randomUUID();
+      const now = Date.now();
+      const invalid = () =>
+        res.status(400).json({
           error:
             'Code invalid, expired or awaiting owner approval. Five failed attempts require a new sign-in.',
         });
-      res.set('Cache-Control', 'no-store').json(await startMfa(req.pending, session, now + 300000));
+      const eligible = `id=? AND admin_id=? AND email=? AND session_id IS NULL
+        AND attempts<5 AND expires>? AND code_hash IS NOT NULL`;
+      const match = [challenge, id, email, now, hash];
+      const failed = await rows(
+        `UPDATE admin_access SET attempts=attempts+1 WHERE ${eligible} AND code_hash<>? RETURNING id`,
+        match,
+      );
+      if (failed.length) return invalid();
+      // Serialize simultaneous valid sign-ins for one email before replacing its session.
+      const steps = [];
+      if (isPostgresConfigured())
+        steps.push(['SELECT pg_advisory_xact_lock(hashtext(?))', [email]]);
+      try {
+        await teamWrite([
+          ...steps,
+          [
+            `UPDATE admin_access SET session_id=?, expires=?, attempts=0, code_hash=NULL
+             WHERE ${eligible} AND code_hash=? AND permission IS NOT NULL`,
+            [grant, now + 3600000, ...match],
+            true,
+          ],
+          [
+            'UPDATE admin_access SET session_id=NULL, attempts=5, code_hash=NULL WHERE email=? AND id<>? AND session_id IS NOT NULL',
+            [email, challenge],
+          ],
+          audit('ACCESS_CODE_VERIFIED', email, email),
+        ]);
+      } catch (err) {
+        if (err.message === 'WRITE_CONFLICT') return invalid();
+        throw err;
+      }
+      const { org_id, admin_uid, full_name } = req.pending;
+      await recordLogin(req, { email, full_name }, 'Admin', grant);
+      res.json({
+        token: signToken(
+          {
+            id,
+            email,
+            org_id,
+            admin_uid,
+            full_name,
+            role: 'superadmin',
+            type: 'admin_session',
+            challenge,
+            session: grant,
+            accessCodeVerified: true,
+          },
+          '1h',
+        ),
+      });
     }),
   );
   router.post(

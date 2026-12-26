@@ -1,9 +1,6 @@
 import { support } from '../backend/src/support/routes.js';
 import { help } from '../backend/src/support/help.js';
-import { totp } from '../backend/src/admin/adminMfa.js';
 import { verifyToken } from '../backend/src/auth/auth.js';
-import { decryptApiKey } from '../backend/src/keys/vault.js';
-assert.equal(totp(Buffer.from('12345678901234567890'), 1), '287082');
 let delivered;
 import { pendingAdmin } from '../backend/src/admin/adminAccess.js';
 import assert from 'assert';
@@ -64,49 +61,15 @@ globalThis.fetch = async (url, options) => {
 const baseUrl = `http://127.0.0.1:${port}`;
 
 try {
-  const keys = new Map();
-  async function authenticate(response, priorFailures = 0) {
-    const {
-      ticket,
-      secret,
-      qr,
-      token,
-      email: account,
-      expiresAt,
-      serverTime,
-    } = await response.json();
-    assert.equal(token, undefined);
-    assert.ok(ticket);
-    assert.equal((await call(ticket, 'team')).status, 403);
-    const { email, enrollment } = verifyToken(ticket);
-    assert.equal(account, email);
-    assert.ok(expiresAt > serverTime && expiresAt <= serverTime + 300000);
-    if (!keys.has(email)) {
-      assert.match(secret, /^[A-Z2-7]{32}$/);
-      assert.ok(qr.startsWith('data:image/png'));
-      keys.set(email, Buffer.from(decryptApiKey(enrollment), 'hex'));
-    } else {
-      assert.equal(secret, undefined);
-      assert.equal(qr, undefined);
-    }
-    const key = keys.get(email);
-    const step = Math.floor(Date.now() / 30000);
-    const send = (code) => call(ticket, 'auth/mfa', { code });
-    assert.match(
-      (await (await send('invalid')).json()).error,
-      new RegExp(4 - priorFailures + ' attempts left'),
-    );
-    if (!secret) {
-      const last = db.prepare('SELECT last_step FROM admin_mfa WHERE email=?').get(email).last_step;
-      assert.match((await (await send(totp(key, last))).json()).error, /already used/);
-      // Simulate the next time window without slowing down the suite.
-      db.prepare('UPDATE admin_mfa SET last_step=? WHERE email=?').run(step - 1, email);
-    }
-    const code = totp(key, step);
-    const result = await send(code.slice(0, 3) + ' ' + code.slice(3));
-    assert.equal(result.status, 200);
-    assert.equal((await (await send(code)).json()).restart, true);
-    return (await result.json()).token;
+  async function authenticate(response) {
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.deepEqual(Object.keys(result), ['token']);
+    const claims = verifyToken(result.token);
+    assert.equal(claims.type, 'admin_session');
+    assert.equal(claims.accessCodeVerified, true);
+    assert.equal(claims.mfa, undefined);
+    return result.token;
   }
   // 1. Verify Clean Database State (No hardcoded seeded admins, unlimited seats)
   console.log('1. Verifying clean database state & unlimited admin setting...');
@@ -489,7 +452,7 @@ try {
       await check('GET', endpoint, 403);
   }
   const oldClaims = verifyToken(ownerToken);
-  delete oldClaims.mfa;
+  delete oldClaims.accessCodeVerified;
   delete oldClaims.exp;
   delete oldClaims.iat;
   assert.equal((await call(signToken(oldClaims), 'team')).status, 403);
@@ -566,8 +529,7 @@ try {
     'ACCESS_REVOKED',
     'ACCESS_RESTORED',
     'SESSION_REVOKED',
-    'MFA_ENROLLED',
-    'MFA_VERIFIED',
+    'ACCESS_CODE_VERIFIED',
   ]) {
     assert.ok(
       events.some((e) => e.action === action),
@@ -634,11 +596,9 @@ try {
     role: 'superadmin',
   });
   assert.equal((await call(anotherLogin, 'auth/request-code', {})).status, 200);
-  const secondChallenge = await verify(anotherLogin, ownerCode);
-  const { ticket: secondTicket } = await secondChallenge.clone().json();
-  assert.equal((await call(secondTicket, 'auth/mfa', { code: 'invalid' })).status, 400);
+  assert.equal((await verify(anotherLogin, 'invalid')).status, 400);
   assert.equal((await call(ownerToken, 'auth/me')).status, 200);
-  const replacement = await authenticate(secondChallenge, 1);
+  const replacement = await authenticate(await verify(anotherLogin, ownerCode));
   assert.equal((await call(ownerToken, 'auth/me')).status, 403);
   assert.equal((await call(ownerToken, 'auth/logout', {})).status, 403);
   assert.equal((await call(replacement, 'auth/me')).status, 200);

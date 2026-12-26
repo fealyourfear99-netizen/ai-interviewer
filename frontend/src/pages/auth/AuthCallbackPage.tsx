@@ -44,7 +44,7 @@ function ConfirmEmailLink({ token, admin }: { token: string; admin: boolean }) {
         return;
       }
       if (admin) {
-        // AdminPage still exchanges the provider session and enforces access code and MFA.
+        // AdminPage still exchanges the provider session and enforces the access code.
         window.location.replace('/admin');
       } else {
         await syncSupabaseAccessToken(data.session.access_token);
@@ -74,7 +74,7 @@ function ConfirmEmailLink({ token, admin }: { token: string; admin: boolean }) {
           <>
             <p className="my-5 text-[var(--muted)]">
               Only continue if you requested this link.
-              {admin && ' Next, verify your access code and authenticator.'}
+              {admin && ' Next, verify your access code.'}
             </p>
             <button
               type="button"
