@@ -1,1 +1,155 @@
-[]
+[
+  {
+    "id": "G1",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:17:19.662Z",
+    "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
+    "definition": "363a9acda4128f521660d3098553175a36a060fc43088da051f9b34c45f9aaef",
+    "evidence": "npm test: local owner API response matched CLI JSON exactly."
+  },
+  {
+    "id": "G2",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:17:19.705Z",
+    "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
+    "definition": "c2eb032024ad459567e29476f300db733323962d5b8eec3fa432a2fb17519db9",
+    "evidence": "npm test: SQLite fixtures returned 200 owner, 401 signed out, 403 recruiter, developer, administrator and revoked session."
+  },
+  {
+    "id": "G3",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:17:19.748Z",
+    "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
+    "definition": "759827610e6f7fd0543556cd4d43e2dd952e0f61fb8676d6cbfc106dc6073dca",
+    "evidence": "Admin UI 390/1280 Chromium: search, detail, filters, next, keyboard and overflow passed with mocked API."
+  },
+  {
+    "id": "G4",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:17:19.786Z",
+    "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
+    "definition": "3c12bce7e1497c65036eead76d914f3c69e7d69e60ac3180178bb5b6c8199b82",
+    "evidence": "node tests/project-tree.mjs: pass moved Q1 to Q2, reopen restored Q1. Stale and held nodes checked."
+  },
+  {
+    "id": "4.3",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:17:19.828Z",
+    "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
+    "definition": "0d04bdcb685d9cf8c2b22305da7cbe8df36e7f8b3e2e5ddf5f5c549c7559d340",
+    "evidence": "test_interview_turns.js: 6 ordered pairs and no seventh question locally."
+  },
+  {
+    "id": "4.4",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:17:19.867Z",
+    "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
+    "definition": "f571192f3731af0b36f9be1a3787d0aca71d1b5013f766e2cb7a297631b0db1b",
+    "evidence": "test_interview_turns.js: concurrent retries and missing or cross-question reference checks passed."
+  },
+  {
+    "id": "5.4",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:17:19.907Z",
+    "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
+    "definition": "c95d8f4ed075fbc7393bb546eecbf8a10b4906c7a0c435a657639c9422038eff",
+    "evidence": "test_coding_workspace.mjs: local JS judge, practice, submit, blind result and session closure passed."
+  },
+  {
+    "id": "6.4",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:17:19.965Z",
+    "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
+    "definition": "006eb7fd90b422fd63fbbc38a79177f4728e0e06f583f87f27c1fc5fc66a4585",
+    "evidence": "test_coding_workspace.mjs: repeat finish and reload matched the saved report."
+  },
+  {
+    "id": "7.4",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:17:20.012Z",
+    "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
+    "definition": "91e6572e18f49e3b94b69dd34d5d2c863d6b3b39e93ed777c89dd0c0df85429e",
+    "evidence": "test_security.mjs: local roles, revoked sessions and login history checks passed."
+  },
+  {
+    "id": "8.1",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:17:20.051Z",
+    "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
+    "definition": "4d7ab0bbda850b053a2d50015fd6c290409be0d73f53a882f06c7171e50a4c94",
+    "evidence": "Local typecheck, production build and npm test passed on coding-derived branch."
+  },
+  {
+    "id": "8.2",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:17:20.089Z",
+    "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
+    "definition": "e7f366684a5806b1334fd263ee70b0730a948ffb8a3dc4a0277ef1f96bcf12f6",
+    "evidence": "GitHub ls-remote confirmed codex/coding-workspace at 8cd51d945d073f3d640c56c72bb1ff1a39fe21e9."
+  },
+  {
+    "id": "3.3",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:17:20.132Z",
+    "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
+    "definition": "08051f1b9014495e7aa9636007d8c54ed2c74d65b55b88f4c5a65d3f7e6af9c2",
+    "evidence": "Chromium selected all three React format options on mobile and desktop. Persistence tested separately in 3.5 when ready."
+  },
+  {
+    "id": "5.1",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:17:20.174Z",
+    "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
+    "definition": "a82368f6be2c19839795862cc3d14e42fbf5b7ae91ae6c67b39d3f6873ce06e5",
+    "evidence": "Local React harness: visible examples, two problems, language switching, editor, Run and Submit."
+  },
+  {
+    "id": "5.5",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:17:20.219Z",
+    "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
+    "definition": "9e4339f482b54f8749f69aa2ff42a679a59e52464a7c7231d6ed3c9c6d01e704",
+    "evidence": "Mock APIs 390/1280: draft survives switching, run, submit and finish reach coding report."
+  },
+  {
+    "id": "7.3",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:17:20.260Z",
+    "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
+    "definition": "982e9be3056409cb3f8c75ada7dbd20b54c17278f0f3c41c47b13f406c65aeb4",
+    "evidence": "server.js serves /admin separately. Admin build and both test_private_admin.mjs gate tests passed locally."
+  },
+  {
+    "id": "Q3",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-26T19:17:20.299Z",
+    "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
+    "definition": "52f2b78161e8b823fbc09a7bc8ed985cca70eacd06884ffee5411b2346401ebe",
+    "evidence": "Earlier synthetic check: timeout at 2100 ms under a 2000 ms limit still awarded 100. Align verdict and report."
+  },
+  {
+    "id": "Q1",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-26T19:17:20.342Z",
+    "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
+    "definition": "b66b699580a0b40f5347df0d52c2084aa1e4bbaa09119701e998105858001356",
+    "evidence": "Earlier fixture: No scored 0 while No, it cannot scored 100 for one criterion. Add a regression test."
+  }
+]
