@@ -59,3 +59,18 @@ the application. Missing settings then stop startup. The origin verifies the
 signed Cloudflare assertion against the team's current keys, including issuer,
 audience and expiry. Test both a signed-out browser challenge and an allowed
 owner before changing any production route.
+
+## Preview mail
+
+Set ADMIN_EMAIL to the designated owner. In the private preview, set
+PREVIEW_EMAIL_ALLOWLIST to a comma-separated list of exact test mailboxes.
+Plus addresses must be listed individually. With ADMIN_GATE_REQUIRED=1,
+an absent or empty list blocks all mail. This list only controls delivery,
+never membership or admin permissions.
+
+Verify the SMTP sender over TLS before adding EMAIL_PROVIDER=smtp, SMTP_HOST,
+SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM_EMAIL and SMTP_FROM_NAME to the
+host's private runtime configuration. Recreate the preview container and test
+admin login and candidate delivery. Keep the sender credentials out of the
+image, browser bundle and Git. A successful mail request alone does not prove
+that the recipient signed in.

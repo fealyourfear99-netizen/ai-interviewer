@@ -24,6 +24,14 @@ try {
 }
 
 export function validateEvidenceQuotes(reportJson, transcriptTurns) {
+  const sources = new Map(
+    pairQuestions(transcriptTurns).flatMap((pair) =>
+      Object.entries(evidenceFor(pair)).map(([id, quote]) => [
+        id,
+        { quote, turn: pair.answer_turn },
+      ]),
+    ),
+  );
   const candidateTexts = transcriptTurns
     .filter((t) => t.role === 'candidate')
     .map((t) => ({ turn: t.idx, text: t.text.toLowerCase() }));
@@ -34,7 +42,13 @@ export function validateEvidenceQuotes(reportJson, transcriptTurns) {
     let verifiedEvidence = [];
     if (skill.evidence && Array.isArray(skill.evidence)) {
       verifiedEvidence = skill.evidence.map((ev) => {
-        const quote = typeof ev.quote === 'string' ? ev.quote.trim().toLowerCase() : '';
+        if (ev?.source != null) {
+          const source = sources.get(ev.source);
+          if (source && (ev.turn == null || Number(ev.turn) === source.turn))
+            return { ...source, verified_in_transcript: true };
+          return { turn: null, verified_in_transcript: false };
+        }
+        const quote = typeof ev?.quote === 'string' ? ev.quote.trim().toLowerCase() : '';
         // Check if substring exists in candidate answers
         const match =
           quote &&
@@ -43,7 +57,7 @@ export function validateEvidenceQuotes(reportJson, transcriptTurns) {
               c.text.includes(quote) && (ev.turn == null || Number(ev.turn) === Number(c.turn)),
           );
         return {
-          quote: ev.quote,
+          quote: ev?.quote,
           turn: match ? match.turn : null,
           verified_in_transcript: Boolean(match),
         };
@@ -84,7 +98,6 @@ export async function generateReport(interviewId, transcript) {
     questions: pairs.map((pair) => ({
       question_turn: pair.question_turn,
       question: pair.question,
-      answer_turn: pair.answer_turn,
       answer_sources: evidenceFor(pair),
     })),
   });

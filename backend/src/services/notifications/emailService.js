@@ -108,6 +108,22 @@ export async function sendPlatformEmail({
   const config = getEmailConfig();
   const cleanEmail = (to || '').toLowerCase().trim();
 
+  // Never use the preview sender to deliver messages to arbitrary public signups.
+  const recipients = process.env.PREVIEW_EMAIL_ALLOWLIST;
+  if (process.env.ADMIN_GATE_REQUIRED === '1' || recipients !== undefined) {
+    const allowed = (recipients || '')
+      .toLowerCase()
+      .split(',')
+      .map((address) => address.trim());
+    if (!/^[^@,;<>\s]+@[^@,;<>\s]+$/.test(cleanEmail) || !allowed.includes(cleanEmail)) {
+      return {
+        sent: false,
+        provider: 'suppressed',
+        error: 'Email delivery restricted on preview.',
+      };
+    }
+  }
+
   let link;
   try {
     if (optional && (await optedOut(cleanEmail)))
@@ -191,7 +207,9 @@ export async function sendPlatformEmail({
 
   // 2. SMTP / Gmail Provider
   if (config.provider === 'smtp') {
-    const transporter = createTransporter({ requireTLS: recipientOnly });
+    const transporter = createTransporter({
+      requireTLS: recipientOnly || recipients !== undefined,
+    });
     if (!transporter) {
       return { sent: false, provider: 'smtp', error: 'SMTP transporter initialization failed' };
     }
