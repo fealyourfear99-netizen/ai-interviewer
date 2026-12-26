@@ -151,5 +151,41 @@
     "commit": "23922b54ed89eed95d05bc420b62fabb0bff07c6",
     "definition": "b66b699580a0b40f5347df0d52c2084aa1e4bbaa09119701e998105858001356",
     "evidence": "Earlier fixture: No scored 0 while No, it cannot scored 100 for one criterion. Add a regression test."
+  },
+  {
+    "id": "G2",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:46:24.093Z",
+    "commit": "3da80243776912417c7098d1dbf9ec2093f74b19",
+    "definition": "1a3945bb3732659c1910d9e9677661329effed8f77ba253443293b582c61a320",
+    "evidence": "npm test on disposable SQLite: owner, administrator and developer can read the tree. Signed-out 401, recruiter and revoked 403. Other role permissions preserved."
+  },
+  {
+    "id": "G3",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:46:24.142Z",
+    "commit": "3da80243776912417c7098d1dbf9ec2093f74b19",
+    "definition": "40967500241b227cb7e911b291aa6793127a5eb5f139af9f2f229e66bda783f9",
+    "evidence": "Local Chromium 390/1280 with mock identities: four names, branch selector, Tree/List, All/Only me, keyboard, history, fog clearance, reduced motion and width passed."
+  },
+  {
+    "id": "G4",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:46:24.195Z",
+    "commit": "3da80243776912417c7098d1dbf9ec2093f74b19",
+    "definition": "4d45da1ab51058ce4d3414e476fa357750ae4bf6648e64c81954b9b18221c2a0",
+    "evidence": "node tests/project-tree.mjs: individual and global next, held and completed groups, stale evidence, progression and reopen checks passed."
+  },
+  {
+    "id": "G1",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-26T19:46:24.251Z",
+    "commit": "3da80243776912417c7098d1dbf9ec2093f74b19",
+    "definition": "363a9acda4128f521660d3098553175a36a060fc43088da051f9b34c45f9aaef",
+    "evidence": "npm test: owner API payload equals CLI output including personal queues. Verified on the local disposable server."
   }
 ]
