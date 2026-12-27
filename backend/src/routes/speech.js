@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { readContext, requireCurrent, roomEvents } from '../interview/events.js';
 import { missingAnswerStatus } from '../interview/missingAnswer.js';
 import { hydrateInterviewFromPostgres } from '../services/supabaseLiveSync.js';
 import { readInterviewSession } from '../interview/sessionStore.js';
@@ -48,6 +50,8 @@ export function registerSpeechRoutes(app, { upload, getOrHydrateInterview }) {
         return res.status(400).json({ error: 'No audio stream or buffer received' });
       }
 
+      const context = req.body?.context === undefined ? null : readContext(req.body.context);
+      if (context) requireCurrent(await readInterviewSession(rawToken), context);
       const provider = getProviderForOrg(interview.org_id);
       const transcript = await provider.transcribeAudio(audioBuffer, mimeType);
 
@@ -55,13 +59,29 @@ export function registerSpeechRoutes(app, { upload, getOrHydrateInterview }) {
         return res
           .status(422)
           .json({ error: 'No speech detected. Try recording again or type your answer.' });
+      // Another tab may have answered while speech recognition was running.
+      if (context) requireCurrent(await readInterviewSession(rawToken), context);
       res.json({
         success: true,
+        ...(context && {
+          event: roomEvents['transcript.final'].parse({
+            ...context,
+            version: 1,
+            type: 'transcript.final',
+            eventId: randomUUID(),
+            timestamp: new Date().toISOString(),
+            text: transcript,
+          }),
+        }),
         transcript,
         bytesReceived: audioBuffer.length,
       });
     } catch (err) {
       res.locals.incidentCause = err;
+      if (err.status === 409 || err.status === 400)
+        return res
+          .status(err.status)
+          .json({ error: 'Invalid recording context. Reload the interview.' });
       res.status(503).json({
         error:
           'Transcription is unavailable. Type your answer below. Your existing text has been kept.',

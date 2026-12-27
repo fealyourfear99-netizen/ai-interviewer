@@ -1,3 +1,9 @@
+import {
+  contextOf,
+  sameQuestion,
+  type QuestionReady,
+  type FinalTranscript,
+} from '@/lib/roomEvents';
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { report as reportIncident } from '@/lib/incidents/recovery';
@@ -8,20 +14,22 @@ type Room = { canPlay: () => boolean; microphoneInterrupted: () => void };
 
 export function useAnswerRecording(
   token: string,
-  questionIndex: number | undefined,
+  question: QuestionReady | undefined,
   onText: (text: string) => void,
   handleClosed: (error: unknown) => boolean,
 ) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [issue, setIssue] = useState('');
   const active = useRef<Attempt | null>(null);
+  const applied = useRef(new Set<string>());
   const interrupted = 'Recording interrupted.';
 
   useEffect(() => {
+    applied.current.clear();
     setPhase('idle');
     setIssue('');
     return () => active.current?.cancel();
-  }, [token, questionIndex]);
+  }, [token, question?.turnId]);
 
   function interrupt() {
     if (!active.current) return;
@@ -35,7 +43,7 @@ export function useAnswerRecording(
       active.current.stop?.();
       return;
     }
-    if (!token || questionIndex == null || !room.canPlay()) return;
+    if (!token || !question || !room.canPlay()) return;
 
     // Keep each stream, upload and callback bound to a single attempt.
     const controller = new AbortController();
@@ -108,7 +116,8 @@ export function useAnswerRecording(
         try {
           const body = new FormData();
           body.append('audio', blob, 'answer.webm');
-          const result = await apiFetch<{ transcript?: string; success?: boolean }>(
+          body.append('context', JSON.stringify(contextOf(question)));
+          const result = await apiFetch<{ event?: FinalTranscript; success?: boolean }>(
             '/i/' + encodeURIComponent(token) + '/transcribe',
             {
               method: 'POST',
@@ -118,8 +127,17 @@ export function useAnswerRecording(
             },
           );
           if (controller.signal.aborted) return;
-          const text = result.transcript?.trim();
+          if (
+            result.event?.type !== 'transcript.final' ||
+            result.event.version !== 1 ||
+            !sameQuestion(result.event, question)
+          )
+            return finish('Recording did not match this question.');
+          const text = result.event.text.trim();
           if (!text || result.success === false) return finish('No speech detected.');
+          if (!result.event.eventId || applied.current.has(result.event.eventId))
+            return finish('Recording already added.');
+          applied.current.add(result.event.eventId);
           onText(text);
           finish();
         } catch (error) {

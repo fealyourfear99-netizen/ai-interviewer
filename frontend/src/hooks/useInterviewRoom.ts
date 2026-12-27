@@ -1,3 +1,4 @@
+import { warningFor, type Warning, type Signal, type QuestionReady } from '@/lib/roomEvents';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch, ApiError } from '@/lib/api';
 
@@ -8,6 +9,7 @@ type Gate = 'resume' | 'interrupted' | 'saving' | 'offline' | null;
 export function useInterviewRoom(
   active: boolean,
   token: string,
+  question: QuestionReady | undefined,
   onEnd: (reason: string) => void,
   onWarning: (reason: string) => void,
   onPause: () => void,
@@ -15,27 +17,31 @@ export function useInterviewRoom(
   const room = useRef<HTMLDivElement>(null);
   const [gate, setGate] = useState<Gate>(null);
   const [error, setError] = useState('');
-  const callbacks = useRef({ onEnd, onWarning, onPause });
-  callbacks.current = { onEnd, onWarning, onPause };
+  const callbacks = useRef({ onEnd, onWarning, onPause, question });
+  callbacks.current = { onEnd, onWarning, onPause, question };
   const ending = useRef(false);
   const interrupted = useRef(false);
   const [warning, setWarning] = useState('');
   const [reportedReason, setReportedReason] = useState('');
   const [resuming, setResuming] = useState(false);
-  const pending = useRef<{ type: string; eventId: string; saved: Promise<boolean> } | null>(null);
+  const pending = useRef<{ event: Warning; saved: Promise<'saved' | 'retry' | 'stale'> } | null>(
+    null,
+  );
   const mic = useRef(() => {});
   const saveWarning = useCallback(
-    async (type: string, eventId: string, reportedReason?: string) => {
+    async (event: Warning, reportedReason?: string) => {
       try {
         await apiFetch('/i/' + encodeURIComponent(token) + '/proctor-event', {
           method: 'POST',
           skipAuth: true,
           keepalive: true,
-          body: JSON.stringify({ type, eventId, reportedReason }),
+          body: JSON.stringify({ event: { ...event, reportedReason } }),
         });
-        return true;
-      } catch {
-        return false;
+        return 'saved' as const;
+      } catch (err) {
+        return err instanceof ApiError && err.status === 409
+          ? ('stale' as const)
+          : ('retry' as const);
       }
     },
     [token],
@@ -64,19 +70,25 @@ export function useInterviewRoom(
   };
 
   const resume = async () => {
-    const event = pending.current;
-    if (!event) return enter();
+    const interruption = pending.current;
+    if (!interruption) return enter();
     setResuming(true);
     setError('');
     try {
       // Fullscreen must start during the click, before awaiting network I/O.
       if (!inRoom()) await room.current?.requestFullscreen({ navigationUI: 'hide' });
       if (!inRoom()) throw new Error();
-      if (
-        (reportedReason || !(await event.saved)) &&
-        !(await saveWarning(event.type, event.eventId, reportedReason || undefined))
-      ) {
-        setError('Could not save this interruption. Reconnect and retry.');
+      let status = await interruption.saved;
+      if (status === 'retry' || (status === 'saved' && reportedReason)) {
+        interruption.saved = saveWarning(interruption.event, reportedReason || undefined);
+        status = await interruption.saved;
+      }
+      if (status !== 'saved') {
+        setError(
+          status === 'stale'
+            ? 'The question changed. Reload the interview to resume.'
+            : 'Could not save this interruption. Reconnect and retry.',
+        );
         return false;
       }
       if (!inRoom() || document.hidden || !document.hasFocus()) throw new Error();
@@ -119,8 +131,9 @@ export function useInterviewRoom(
     interrupted.current = false;
     let disposed = false;
     let blurTimer: number | undefined;
-    const warn = (type: string) => {
-      if (interrupted.current || ending.current) return;
+    const warn = (type: Signal) => {
+      const current = callbacks.current.question;
+      if (!current || interrupted.current || ending.current) return;
       interrupted.current = true;
       callbacks.current.onPause();
       const reason =
@@ -131,8 +144,8 @@ export function useInterviewRoom(
             : type === 'focus_interruption'
               ? 'Interview window lost focus.'
               : 'Fullscreen was interrupted.';
-      const eventId = crypto.randomUUID();
-      pending.current = { eventId, type, saved: saveWarning(type, eventId) };
+      const event = warningFor(current, type);
+      pending.current = { event, saved: saveWarning(event) };
       setWarning(reason);
       setError('');
       setReportedReason('');

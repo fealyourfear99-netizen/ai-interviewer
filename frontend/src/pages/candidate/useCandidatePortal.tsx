@@ -1,3 +1,4 @@
+import { startRoom, submitTranscript, type QuestionReady } from '@/lib/roomEvents';
 import notice from '../../../../backend/src/interview/notice.json';
 import { useAnswerRecording } from './useAnswerRecording';
 import { deviceSpeech, requestVoice } from '@/lib/interviewVoice';
@@ -274,7 +275,18 @@ export function useCandidatePortal() {
         }
 
         if (Array.isArray(data.turns)) {
-          setTurns(data.turns);
+          const current = data.currentQuestion;
+          setTurns(
+            data.turns.map((t) =>
+              current?.version === 1 &&
+              current.type === 'question.ready' &&
+              t.idx === current.revision &&
+              current.interviewId === data.id &&
+              t.role === 'ai'
+                ? { ...t, event: current }
+                : t,
+            ),
+          );
         }
         const maxCapSecs =
           typeof data.max_minutes === 'number' && data.max_minutes > 0
@@ -389,13 +401,14 @@ export function useCandidatePortal() {
   const live = stage === 'in_progress';
   const capture = useAnswerRecording(
     resolvedToken,
-    live ? lastAiTurn?.idx : undefined,
+    live ? lastAiTurn?.event : undefined,
     (text) => setAnswerText((previous) => [previous.trim(), text].filter(Boolean).join(' ')),
     handleClosed,
   );
   const room = useInterviewRoom(
     live,
     resolvedToken,
+    lastAiTurn?.event,
     (reason) => {
       setSession((prev) => prev && { ...prev, disqualified_reason: reason });
       setStage('disqualified');
@@ -509,7 +522,7 @@ export function useCandidatePortal() {
   };
 
   const beginLiveInterview = async () => {
-    if (!resolvedToken) return;
+    if (!resolvedToken || !session?.id) return;
     stopAiAudio();
     enableVoice();
     setPreflightBusy(true);
@@ -521,15 +534,14 @@ export function useCandidatePortal() {
     try {
       const res = await apiFetch<{
         isCompleted?: boolean;
-        question?: string;
+        event?: QuestionReady;
         skill?: string;
         level?: number;
-        turnIndex?: number;
         isFollowUp?: boolean;
       }>(`/i/${encodeURIComponent(resolvedToken)}/answer`, {
         method: 'POST',
         skipAuth: true,
-        body: JSON.stringify({ answerText: null }),
+        body: JSON.stringify(startRoom(session.id)),
       });
 
       if (res.isCompleted) {
@@ -538,19 +550,25 @@ export function useCandidatePortal() {
         return;
       }
 
-      if (res.question) {
-        setTurns([
-          {
-            idx: res.turnIndex || 1,
-            role: 'ai',
-            text: res.question,
-            skill: res.skill,
-            level: res.level,
-            isFollowUp: res.isFollowUp,
-          },
-        ]);
-        if (room.canPlay()) void speakQuestion(res.question);
-      }
+      if (
+        res.event?.type !== 'question.ready' ||
+        res.event.version !== 1 ||
+        res.event.revision !== 1 ||
+        res.event.interviewId !== session.id
+      )
+        throw new Error('Unexpected question');
+      setTurns([
+        {
+          idx: res.event.revision,
+          event: res.event,
+          role: 'ai',
+          text: res.event.text,
+          skill: res.skill,
+          level: res.level,
+          isFollowUp: res.isFollowUp,
+        },
+      ]);
+      if (room.canPlay()) void speakQuestion(res.event.spokenText);
       setStage('in_progress');
     } catch (err) {
       room.leave();
@@ -610,6 +628,10 @@ export function useCandidatePortal() {
       capture.active.current
     )
       return;
+    if (!lastAiTurn?.event || lastAiTurn.event.interviewId !== session?.id) {
+      setErrorMsg('Reload the interview to confirm the current question.');
+      return;
+    }
     stopAiAudio();
     setAssistance('');
     const submitted = answerText.trim();
@@ -627,17 +649,16 @@ export function useCandidatePortal() {
     try {
       const res = await apiFetch<{
         isCompleted?: boolean;
-        question?: string;
+        event?: QuestionReady;
         skill?: string;
         level?: number;
-        turnIndex?: number;
         assistance?: string;
         intent?: string;
         isFollowUp?: boolean;
       }>(`/i/${encodeURIComponent(resolvedToken)}/answer`, {
         method: 'POST',
         skipAuth: true,
-        body: JSON.stringify({ answerText: submitted, questionIndex: lastAiTurn?.idx }),
+        body: JSON.stringify(submitTranscript(lastAiTurn.event, submitted)),
       });
 
       if (room.ending.current) return;
@@ -653,27 +674,35 @@ export function useCandidatePortal() {
         return;
       }
 
-      if (res.question) {
-        setTurns((prev) => [
-          ...prev,
-          {
-            idx: res.turnIndex || prev.length + 1,
-            role: 'ai',
-            text: res.question!,
-            skill: res.skill,
-            level: res.level,
-            isFollowUp: res.isFollowUp,
-          },
-        ]);
-        if (
-          res.skill?.toLowerCase().includes('coding') ||
-          res.skill?.toLowerCase().includes('dsa') ||
-          res.question.toLowerCase().includes('coding terminal')
-        ) {
-          setShowCodePanel(true);
-        }
-        if (room.canPlay()) void speakQuestion(res.question);
+      if (
+        res.event?.type !== 'question.ready' ||
+        res.event.version !== 1 ||
+        res.event.interviewId !== session?.id ||
+        res.event.revision !== lastAiTurn.event.revision + 2
+      )
+        throw new Error('Unexpected question');
+      const ready = res.event;
+      setTurns((prev) => [
+        ...prev,
+        {
+          idx: ready.revision,
+          event: ready,
+          role: 'ai',
+          text: ready.text,
+          skill: res.skill,
+          level: res.level,
+          isFollowUp: res.isFollowUp,
+        },
+      ]);
+      if (
+        ready.mode === 'coding' ||
+        res.skill?.toLowerCase().includes('coding') ||
+        res.skill?.toLowerCase().includes('dsa') ||
+        ready.text.toLowerCase().includes('coding terminal')
+      ) {
+        setShowCodePanel(true);
       }
+      if (room.canPlay()) void speakQuestion(res.event.spokenText);
     } catch (err) {
       if (handleClosed(err)) return;
       setErrorMsg(

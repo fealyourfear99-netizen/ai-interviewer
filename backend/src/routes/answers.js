@@ -1,3 +1,4 @@
+import { checkSubmission, readRoomEvent } from '../interview/events.js';
 import { runnerFailure } from '../services/judge/metrics.js';
 import {
   changeInterviewSession,
@@ -22,7 +23,8 @@ export function registerAnswersRoutes(
   app.post('/i/:token/answer', async (req, res) => {
     try {
       const rawToken = req.params.token;
-      const answerText = req.body.answerText ?? req.body.text ?? null;
+      const event = readRoomEvent(req.body);
+      const answerText = event?.text ?? req.body.answerText ?? req.body.text ?? null;
 
       let interview = getOrHydrateInterview(rawToken);
       if (!interview) {
@@ -44,14 +46,16 @@ export function registerAnswersRoutes(
         return res.status(400).json({ error: 'Please attach your resume before starting.' });
       }
 
-      const nextStep = await changeInterviewSession(rawToken, (session) =>
-        processInterviewTurn({
+      const nextStep = await changeInterviewSession(rawToken, async (session) => {
+        const duplicate = event && checkSubmission(session, event);
+        const step = await processInterviewTurn({
           interviewId: session.interview.id,
           candidateText: answerText,
-          questionIndex: req.body.questionIndex,
+          questionIndex: event?.revision || req.body.questionIndex,
           session,
-        }),
-      );
+        });
+        return event ? { ...step, duplicate } : step;
+      });
       res.json(nextStep);
     } catch (err) {
       res.locals.incidentCause = err;

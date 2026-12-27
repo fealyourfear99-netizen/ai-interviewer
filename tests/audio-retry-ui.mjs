@@ -49,6 +49,9 @@ db.prepare(
 db.prepare(
   "INSERT INTO candidates(id,org_id,name,email) VALUES('audio-qa','org_default','QA','no-mail')",
 ).run();
+db.prepare("UPDATE jobs SET custom_questions=? WHERE id='audio-job'").run(
+  Array.from({ length: 6 }, (_, i) => 'SQL question ' + (2 * i + 1) + '?').join('\n'),
+);
 const site = express();
 site.get('/interview/:token', (_req, res) =>
   res.sendFile('index.html', { root: 'frontend/public' }),
@@ -69,7 +72,8 @@ async function run(width, outcome, skips = []) {
     "INSERT INTO interviews(id,job_id,candidate_id,state,token_hash) VALUES(?,'audio-job','audio-qa','in_progress',?)",
   ).run(token, createHash('sha256').update(token).digest('hex'));
   await acceptNotice(token, { accepted: true, version: 'interview-v2' });
-  for (let i = 1; i <= 11; i++)
+  const freshRoom = outcome === 'voice' || skips.length === 1;
+  for (let i = 1; !freshRoom && i <= 11; i++)
     db.prepare(
       "INSERT INTO turns(id,interview_id,idx,role,text,skill,level) VALUES(?,?,?,?,?,'SQL',1)",
     ).run(
@@ -80,8 +84,8 @@ async function run(width, outcome, skips = []) {
       i % 2 ? 'SQL question ' + i + '?' : skips.includes(i / 2) ? 'Skip' : 'Saved ' + i,
     );
   const turns = () =>
-    db.prepare('SELECT idx,role,text FROM turns WHERE interview_id=? ORDER BY idx').all(token);
-  const before = turns();
+    db.prepare('SELECT id,idx,role,text FROM turns WHERE interview_id=? ORDER BY idx').all(token);
+  let before = turns();
   async function post(path, body, status) {
     const res = await fetch(base + '/i/' + token + '/' + path, {
       method: 'POST',
@@ -92,18 +96,25 @@ async function run(width, outcome, skips = []) {
     assert.equal(res.status, status, path + ' ' + JSON.stringify(result).slice(0, 120));
     return result;
   }
-  for (const answerText of [null, ' ', '[inaudible]'])
-    await post('answer', { questionIndex: 11, answerText }, 422);
-  await post('finish', {}, 409);
-  await post('finish', { endAtQuestion: 9 }, 409);
+  if (!freshRoom) {
+    for (const answerText of [null, ' ', '[inaudible]'])
+      await post('answer', { questionIndex: 11, answerText }, 422);
+    await post('finish', {}, 409);
+    await post('finish', { endAtQuestion: 9 }, 409);
+  }
   const page = await browser.newPage({ viewport: { width, height: 844 } });
   page.setDefaultTimeout(9000);
   page.on('pageerror', (error) => errors.push(error.message));
   const writes = [];
+  const events = [];
+  let replay;
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== base || /\/tts|\/speak/.test(url.pathname)) return route.abort();
     if (/\/(answer|finish)$/.test(url.pathname)) writes.push(url.pathname);
+    if (/\/(answer|proctor-event)$/.test(url.pathname))
+      events.push(route.request().postDataJSON().event);
+    if (replay && url.pathname.endsWith('/transcribe')) return route.fulfill({ json: replay });
     return route.continue();
   });
   await page.addInitScript(() => {
@@ -159,6 +170,30 @@ async function run(width, outcome, skips = []) {
   }
   try {
     await page.goto(base + '/interview/' + token);
+    if (freshRoom) {
+      await button('Begin in fullscreen').click();
+      for (let i = 1; i <= 5; i++) {
+        await page
+          .getByText('SQL question ' + (2 * i - 1) + '?', { exact: true })
+          .first()
+          .waitFor();
+        await draft.fill('Saved ' + 2 * i);
+        await button('Submit answer').click();
+      }
+      await page.getByText('SQL question 11?', { exact: true }).first().waitFor();
+      assert.deepEqual(
+        events.map((e) => e.type),
+        ['session.started', ...Array(5).fill('answer.final')],
+      );
+      assert.deepEqual(
+        events.map((e) => e.revision),
+        [0, 1, 3, 5, 7, 9],
+      );
+      before = turns();
+      assert.equal(before.length, 11);
+      writes.length = 0;
+      await page.reload();
+    }
     await button('Resume in fullscreen').click();
     await draft.fill('Draft');
     await mode('denied');
@@ -200,8 +235,26 @@ async function run(width, outcome, skips = []) {
         await checkFailure(issue);
         assert.equal(responses.length, 0);
       }
+      replay = {
+        success: true,
+        event: {
+          version: 1,
+          type: 'transcript.final',
+          interviewId: 'wrong',
+          turnId: before[10].id,
+          revision: 11,
+          text: 'Wrong room',
+        },
+      };
+      await retry.click();
+      await stop.click();
+      await checkFailure(/Recording did not match/);
+      replay = undefined;
       await mode('native');
       responses.push('recovered answer');
+      const transcription = page.waitForResponse(
+        (res) => res.url().endsWith('/transcribe') && res.ok(),
+      );
       await retry.click();
       await page.waitForFunction(() => window.ready);
       await stop.click();
@@ -209,6 +262,14 @@ async function run(width, outcome, skips = []) {
         () => document.querySelector('textarea')?.value === 'Draft recovered answer',
       );
       assert.equal(responses.length, 0);
+      replay = await (await transcription).json();
+      assert.equal(replay.event.type, 'transcript.final');
+      await mode('provider');
+      await button('Dictate answer').click();
+      await stop.click();
+      await page.getByText(/Recording already added/).waitFor();
+      assert.equal(await draft.inputValue(), 'Draft recovered answer');
+      assert.deepEqual(writes, []);
     }
     if (outcome === 'review') {
       await draft.fill('');
@@ -264,6 +325,20 @@ async function run(width, outcome, skips = []) {
     } else {
       assert.equal(turns().length, 12);
       assert.equal(turns()[11].text, outcome === 'voice' ? 'Draft recovered answer' : typedAnswer);
+      const last = events.at(-1);
+      assert.equal(last.type, 'answer.final');
+      assert.equal(last.turnId, before[10].id);
+      assert.equal(last.interviewId, token);
+      if (outcome === 'voice') {
+        const log = JSON.parse(
+          db.prepare('SELECT proctor_logs FROM interviews WHERE id=?').get(token).proctor_logs,
+        );
+        const warnings = log.filter((e) => e.type === 'microphone_interruption');
+        assert.equal(warnings.length, 1);
+        assert.equal(warnings[0].turnId, last.turnId);
+        assert.equal(warnings[0].eventId, events.find((e) => e.type === 'integrity.event').eventId);
+        assert.equal(finalReport.score, 100);
+      }
       assert.equal(finalReport.questions[5].score, skips.includes(6) ? 0 : 100);
       assert.deepEqual(finalReport.scoring.skippedQuestions, skips);
     }

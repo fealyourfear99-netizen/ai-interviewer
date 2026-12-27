@@ -1,3 +1,4 @@
+import { questionReady } from '../interview/events.js';
 import { acceptNotice, consentFor } from '../interview/consent.js';
 import { candidateAllowed } from '../privacy/age.js';
 import { readInterviewSession, savedReport } from '../interview/sessionStore.js';
@@ -96,6 +97,10 @@ export function registerInterviewSessionRoutes(
 
       res.json({
         ...interview,
+        currentQuestion:
+          interview.state === 'in_progress'
+            ? questionReady(session.interview.id, session.turns.at(-1))
+            : null,
         consentAccepted: Boolean(consentFor(session.interview)),
         resume_attached: await resumeOnFile(interview),
         custom_problem: customProblem,

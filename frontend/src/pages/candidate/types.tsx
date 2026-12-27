@@ -1,7 +1,9 @@
+import type { QuestionReady } from '@/lib/roomEvents';
 import { type FinalReport } from '@/components/candidate/CandidateScorecard';
 
 export interface InterviewTurn {
   idx?: number;
+  event?: QuestionReady;
   role: 'ai' | 'candidate' | 'system' | string;
   text: string;
   skill?: string;
@@ -54,6 +56,7 @@ export interface InterviewSessionPayload {
   proctor_warnings?: number;
   ageRequired?: boolean;
   turns?: InterviewTurn[];
+  currentQuestion?: QuestionReady | null;
 }
 
 export type Stage =

@@ -1,3 +1,4 @@
+import { questionReady } from './events.js';
 import { missingAnswerStatus } from './missingAnswer.js';
 import { intentOf, assistance, localProbe, readQuestion } from './brain.js';
 import crypto from 'crypto';
@@ -106,6 +107,7 @@ export async function processInterviewTurn({
         ))
     ) {
       return {
+        event: questionReady(interviewId, last),
         question: last.text,
         skill: last.skill,
         level: last.level,
@@ -120,8 +122,9 @@ export async function processInterviewTurn({
   const insertTurn = async (id, idx, role, text, skill, level) => {
     const values = [id, interviewId, idx, role, text, skill, level];
     const sql = 'INSERT INTO turns(id, interview_id, idx, role, text, skill, level) VALUES ';
-    if (client) await client.query(sql + '($1,$2,$3,$4,$5,$6,$7)', values);
-    else db.prepare(sql + '(?,?,?,?,?,?,?)').run(...values);
+    if (client)
+      return (await client.query(sql + '($1,$2,$3,$4,$5,$6,$7) RETURNING *', values)).rows[0];
+    return db.prepare(sql + '(?,?,?,?,?,?,?) RETURNING *').get(...values);
   };
   const finish = async () => {
     if (client)
@@ -354,7 +357,7 @@ Add an action field (advance or probe) to the required JSON.`,
   const skill = Array.from(String(parsedQuestion.skill || 'General'))
     .slice(0, 128)
     .join('');
-  await insertTurn(
+  const savedQuestion = await insertTurn(
     aiTurnId,
     aiIdx,
     'ai',
@@ -370,6 +373,7 @@ Add an action field (advance or probe) to the required JSON.`,
   }
   return {
     isCompleted: false,
+    event: questionReady(interviewId, savedQuestion),
     question: parsedQuestion.question,
     skill,
     level: parsedQuestion.level,

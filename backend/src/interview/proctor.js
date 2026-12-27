@@ -1,3 +1,4 @@
+import { requireCurrent, conflict } from './events.js';
 import { history } from './consent.js';
 import { randomUUID } from 'node:crypto';
 import { db } from '../db/database.js';
@@ -12,7 +13,7 @@ const reasons = {
   microphone_interruption: 'The microphone stream was interrupted.',
   fullscreen_escape: escapeReason,
 };
-export function recordProctorEvent(token, type, eventId, explanation) {
+export function recordProctorEvent(token, type, eventId, explanation, context) {
   return changeInterviewSession(token, async ({ interview, client, turns }) => {
     const exit = type === 'fullscreen_escape';
     if (exit && interview.state === 'disqualified')
@@ -20,12 +21,23 @@ export function recordProctorEvent(token, type, eventId, explanation) {
     if (interview.state !== 'in_progress') {
       throw Object.assign(new Error('Interview is not active.'), { status: 409 });
     }
+    if (context && context.interviewId !== interview.id) conflict();
     const logs = history(interview);
     const previous = eventId && logs.find((e) => e.eventId === eventId);
+    if (previous) {
+      if (
+        previous.turnId !== context?.turnId ||
+        previous.revision !== context?.revision ||
+        (explanation && previous.reportedReason && previous.reportedReason !== explanation)
+      )
+        conflict();
+    } else if (context) {
+      requireCurrent({ interview, turns }, context);
+    }
     if (previous && previous.type !== type)
       throw Object.assign(new Error('Interruption type mismatch.'), { status: 409 });
     if (previous && (!explanation || previous.reportedReason))
-      return { reason: previous.reason, warnings: interview.proctor_warnings };
+      return { duplicate: true, reason: previous.reason, warnings: interview.proctor_warnings };
     const warnings = Number(interview.proctor_warnings || 0) + (exit || previous ? 0 : 1);
     const reason = reasons[type];
     const event = previous || {
@@ -34,6 +46,11 @@ export function recordProctorEvent(token, type, eventId, explanation) {
       time: new Date().toISOString(),
       action: exit ? 'disqualified' : 'warning',
       eventId: eventId || randomUUID(),
+      ...(context && {
+        turnId: context.turnId,
+        revision: context.revision,
+        reportedAtClient: context.timestamp,
+      }),
       ...(exit ? {} : { warningNumber: warnings }),
     };
     if (explanation) {

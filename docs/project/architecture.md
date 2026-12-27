@@ -25,7 +25,7 @@ This is the implementation plan. Run `npm run tree` for the next task and its cu
 ## Work in order
 
 - **Q1–Q5, scoring regressions.** Reproduce short-answer and timeout discrepancies first. Compare a direct “No” with “No, it cannot” on the same yes/no question. Use a separate explicit skip. For a 2,000 ms limit, a 2,100 ms run must never receive full credit even if all tests passed. Agree on a skipped-answer policy and test partial evidence before measuring model quality.
-- **I1, days 1–3.** Agree on event fields, ownership and fixtures. Verify duplicate and out-of-order events on a disposable database. D1–D4 cover schema, isolation, recovery and finalization.
+- **I1, days 1–3.** Use the [room event contracts](room-events.md) for event fields, ownership and fixtures. Verify duplicate and out-of-order events on a disposable database. D1–D4 cover schema, isolation, recovery and finalization.
 - **I2, days 4–12.** Connect the role planner and interview controller (P01–P16), audio (V01–V16), consent and integrity signals (H01–H16), and the candidate workspace (A01–A12). Exercise six questions, six stored answers and a receipt. Use mock providers for repeatable local runs.
 - **I3, days 13–21.** Connect coding submission, report and feedback. Repeat after a reload, a timeout and a disconnect. Defer repository, notebook and other advanced environments (A13–A20) until the basic judge works.
 - **I4, days 22–30.** Check D5–D8, A21–A24 and 8.1–8.8 against an identified preview commit. Rehearse all three formats across five device configurations for 20 mock interviews. Record failures, costs and rollback steps. These dates are suggested milestones. Keep the live domain and Deepgram on hold.

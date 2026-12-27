@@ -1,3 +1,4 @@
+import { readRoomEvent } from '../interview/events.js';
 import { recordProctorEvent } from '../interview/proctor.js';
 
 import { hiringBlocked } from '../interview/hiring.js';
@@ -65,7 +66,8 @@ export function registerProctoringRoutes(app, { getOrHydrateInterview, permitsCo
 
   app.post('/i/:token/proctor-event', async (req, res) => {
     try {
-      const type = req.body?.type;
+      const event = readRoomEvent(req.body, true);
+      const type = event?.signal ?? req.body?.type;
       if (
         ![
           'microphone_interruption',
@@ -76,7 +78,7 @@ export function registerProctoringRoutes(app, { getOrHydrateInterview, permitsCo
       ) {
         return res.status(400).json({ error: 'Unknown interruption.' });
       }
-      const { eventId, reportedReason } = req.body;
+      const { eventId, reportedReason } = event ?? req.body;
       if (
         (eventId !== undefined &&
           (typeof eventId !== 'string' || !/^[a-f0-9-]{36}$/i.test(eventId))) ||
@@ -84,13 +86,14 @@ export function registerProctoringRoutes(app, { getOrHydrateInterview, permitsCo
           (!eventId || !['call', 'browser', 'other'].includes(reportedReason)))
       )
         return res.status(400).json({ error: 'Invalid interruption details.' });
-      const { warnings } = await recordProctorEvent(
+      const { warnings, duplicate } = await recordProctorEvent(
         req.params.token,
         type,
         eventId,
         reportedReason,
+        event,
       );
-      res.json({ success: true, logged: true, warnings });
+      res.json({ success: true, logged: !duplicate, warnings, duplicate: Boolean(duplicate) });
     } catch (err) {
       res.locals.incidentCause = err;
       res
