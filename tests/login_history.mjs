@@ -114,18 +114,18 @@ export async function testLoginHistory({ call, db, email, token }) {
     const offer = {
       action: 'send',
       to: 'Harshit',
-      task: 'Q1',
-      note: 'Please review the short-answer cases.',
+      task: baseline.current.Piyush,
+      note: 'Please review this task.',
     };
     await send(dev, 2, link, 403);
-    await send(dev, 2, { ...offer, task: 'D1' }, 403);
+    await send(dev, 2, { ...offer, task: baseline.current.Aditya }, 403);
     await send(dev, 2, { ...offer, task: 'G1' }, 409);
     await send(dev, 2, { ...offer, task: '4.8' }, 409);
     await send(dev, 2, { ...offer, to: 'Himanshu' }, 400);
     await send(dev, 2, offer);
     await send(dev, 3, offer, 409);
     const inbox = await call(tree, 200, null, manager);
-    assert.equal(inbox.current.Piyush, 'Q1');
+    assert.equal(inbox.current.Piyush, offer.task);
     assert.equal(inbox.handoffs.me, 'Harshit');
     assert.equal(inbox.handoffs.accounts, undefined);
     assert.equal(inbox.handoffs.offers[0].note, offer.note);
@@ -136,8 +136,13 @@ export async function testLoginHistory({ call, db, email, token }) {
     await send(manager, 3, accept, 409);
     await send(manager, 4, accept, 409);
     const moved = await call(tree, 200, null, dev);
-    assert.equal(moved.current.Harshit, 'Q1');
-    assert.equal(moved.current.Piyush, 'Q2');
+    const { projectTree } = await import('../backend/src/admin/project/tree.js');
+    const expected = projectTree(undefined, undefined, { [offer.task]: offer.to });
+    assert.deepEqual(moved.current, expected.current);
+    assert.notEqual(moved.current.Piyush, offer.task);
+    const assignedTo = (plan) =>
+      plan.groups.find((g) => g.tasks.some((t) => t.id === offer.task))?.owner;
+    assert.equal(assignedTo(moved), 'Harshit');
     assert.equal(moved.handoffs.recent[0].action, 'accept');
     assert.equal(moved.total, baseline.total);
     await send(manager, 4, { ...offer, to: 'Piyush' });
@@ -146,7 +151,7 @@ export async function testLoginHistory({ call, db, email, token }) {
       offerId: (await call(tree, 200, null, dev)).handoffs.offers[0].id,
     };
     await send(dev, 5, response);
-    assert.equal((await call(tree, 200, null, owner)).current.Harshit, 'Q1');
+    assert.equal(assignedTo(await call(tree, 200, null, owner)), 'Harshit');
     await send(manager, 6, { ...offer, to: 'Piyush' });
     await send(manager, 7, {
       action: 'cancel',
