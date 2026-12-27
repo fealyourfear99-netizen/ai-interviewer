@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS organizations (
   website VARCHAR(512),
   industry VARCHAR(128),
   company_size VARCHAR(64),
+  extra_hr_seats INTEGER DEFAULT 0,
+  preferred_language TEXT DEFAULT 'en',
   country VARCHAR(128),
   plan VARCHAR(64) DEFAULT 'free_trial',
   included_interviews INTEGER DEFAULT 10,
@@ -91,6 +93,9 @@ CREATE TABLE IF NOT EXISTS jobs (
   dsa_question_mode VARCHAR(32) DEFAULT 'solve',
   dsa_questions_count INTEGER DEFAULT 1,
   dsa_blind_mode INTEGER DEFAULT 1,
+  selected_threshold INTEGER DEFAULT 70,
+  borderline_threshold INTEGER DEFAULT 50,
+  results_config TEXT,
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 

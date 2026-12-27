@@ -233,7 +233,11 @@ export function registerSettingsRoutes(adminRouter, { requireAdmin, upsertPlatfo
       });
       res.json({
         success: true,
-        message: 'SQLite database successfully migrated and synchronized to PostgreSQL!',
+        message: result.schemaOnly
+          ? 'PostgreSQL schema ready. No SQLite source file was found.'
+          : 'Import complete. Existing PostgreSQL records were retained.',
+        schemaOnly: Boolean(result.schemaOnly),
+        existing: result.existing ?? {},
         counts: result.counts,
       });
     } catch (err) {

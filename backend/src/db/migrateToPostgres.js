@@ -3,28 +3,54 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import Database from 'better-sqlite3';
-import { getPostgresPool, initPostgresSchema, checkPostgresConnection } from './postgres.js';
+import { withTransaction, initPostgresSchema, checkPostgresConnection } from './postgres.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const sqlitePath = path.resolve(__dirname, '../../../ai_interviewer.db');
+const defaultPath = path.resolve(__dirname, '../../../ai_interviewer.db');
 
-/**
- * Helper to safely parse strings into JSON for JSONB columns
- */
-function safeJson(val) {
-  if (val === null || val === undefined || val === '') return null;
-  if (typeof val === 'object') return val;
+// Pass JSON text directly to pg. A parsed JS array is sent as a PostgreSQL
+// array, and parsing large JSON numbers in JS can lose precision.
+function jsonText(value) {
+  return value == null || value === '' ? null : value;
+}
+
+// Older installations allowed free text in these two job fields.
+function jobSetting(value, type) {
+  if (type !== 'jsonb' || value == null) return value;
   try {
-    return JSON.parse(val);
-  } catch (e) {
-    return val;
+    JSON.parse(value);
+    return value;
+  } catch {
+    return JSON.stringify(value);
   }
 }
 
-export async function runMigration(explicitUrl) {
+// On replay an existing ID may have newer contents, but it must still
+// belong to the same parent before we attach more records to it.
+const parents = new Map([
+  ['users', ['org_id']],
+  ['jobs', ['org_id']],
+  ['candidates', ['org_id']],
+  ['interviews', ['job_id', 'candidate_id']],
+  ['turns', ['interview_id']],
+  ['reports', ['interview_id']],
+]);
+async function checkParent(client, table, row) {
+  const keys = parents.get(table);
+  if (!keys) return;
+  const { rows } = await client.query(
+    'SELECT ' + keys.join(',') + ' FROM ' + table + ' WHERE id=$1 FOR SHARE',
+    [row.id],
+  );
+  if (!rows.length || keys.some((key) => rows[0][key] !== row[key])) {
+    throw Object.assign(new Error('Conflicting parent'), { code: 'parent mismatch' });
+  }
+}
+
+export async function runMigration({ sqlitePath = defaultPath } = {}) {
   console.log('======================================================');
-  console.log('🚀 RoundOne AI: SQLite → PostgreSQL Data Migration');
+  console.log('🚀 FlexHire: SQLite → PostgreSQL Data Migration');
   console.log('======================================================\n');
 
   // 1. Verify PostgreSQL connection
@@ -57,13 +83,13 @@ export async function runMigration(explicitUrl) {
   // 3. Connect to SQLite
   if (!fs.existsSync(sqlitePath)) {
     console.log('⚠️ No existing SQLite database file found at:', sqlitePath);
-    console.log('PostgreSQL schema is ready with empty tables. Migration complete.');
-    process.exit(0);
+    console.log('PostgreSQL schema is ready without importing any rows.');
+    return { success: true, schemaOnly: true, counts: {} };
   }
 
   console.log('3. Connecting to existing SQLite database at:', sqlitePath);
-  const sqlite = new Database(sqlitePath, { readonly: true });
-  const pool = getPostgresPool();
+
+  const jobTypes = {};
 
   const migrationCounts = {};
 
@@ -73,22 +99,9 @@ export async function runMigration(explicitUrl) {
       name: 'organizations',
       sqliteSql: 'SELECT * FROM organizations',
       insertSql: `
-        INSERT INTO organizations (id, name, website, industry, company_size, country, plan, included_interviews, subscription_plan_id, subscription_expires_at, stripe_customer_id, stripe_subscription_id, stripe_subscription_status, created_at, discovery_source)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
-        ON CONFLICT (id) DO UPDATE SET
-          discovery_source = COALESCE(EXCLUDED.discovery_source, organizations.discovery_source),
-          industry = COALESCE(EXCLUDED.industry, organizations.industry),
-          company_size = COALESCE(EXCLUDED.company_size, organizations.company_size),
-          country = COALESCE(EXCLUDED.country, organizations.country),
-          name = EXCLUDED.name,
-          plan = EXCLUDED.plan,
-          included_interviews = EXCLUDED.included_interviews,
-          subscription_plan_id = EXCLUDED.subscription_plan_id,
-          subscription_expires_at = EXCLUDED.subscription_expires_at,
-          stripe_customer_id = EXCLUDED.stripe_customer_id,
-          stripe_subscription_id = EXCLUDED.stripe_subscription_id,
-          stripe_subscription_status = EXCLUDED.stripe_subscription_status
-      `,
+        INSERT INTO organizations (id, name, website, industry, company_size, country, plan, included_interviews, subscription_plan_id, subscription_expires_at, stripe_customer_id, stripe_subscription_id, stripe_subscription_status, created_at, discovery_source, extra_hr_seats, preferred_language)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+        ON CONFLICT (id) DO NOTHING`,
       mapRow: (r) => [
         r.id,
         r.name,
@@ -105,23 +118,17 @@ export async function runMigration(explicitUrl) {
         r.stripe_subscription_status || null,
         r.created_at,
         r.discovery_source || null,
+        r.extra_hr_seats ?? 0,
+        r.preferred_language ?? 'en',
       ],
     },
     {
       name: 'users',
       sqliteSql: 'SELECT * FROM users',
       insertSql: `
-        INSERT INTO users (id, org_id, full_name, phone, job_title, email, password_hash, role, admin_uid, is_verified, verification_code, approval_status, last_login_at, admin_notes, created_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
-        ON CONFLICT (id) DO UPDATE SET
-          full_name = EXCLUDED.full_name,
-          email = EXCLUDED.email,
-          password_hash = EXCLUDED.password_hash,
-          role = EXCLUDED.role,
-          admin_uid = EXCLUDED.admin_uid,
-          is_verified = EXCLUDED.is_verified,
-          approval_status = EXCLUDED.approval_status
-      `,
+        INSERT INTO users (id, org_id, full_name, phone, job_title, email, password_hash, role, admin_uid, is_verified, verification_code, approval_status, last_login_at, admin_notes, created_at, org_role)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+        ON CONFLICT (id) DO NOTHING`,
       mapRow: (r) => [
         r.id,
         r.org_id,
@@ -138,6 +145,7 @@ export async function runMigration(explicitUrl) {
         r.last_login_at,
         r.admin_notes,
         r.created_at,
+        r.org_role === undefined ? 'owner' : r.org_role,
       ],
     },
     {
@@ -162,13 +170,9 @@ export async function runMigration(explicitUrl) {
       name: 'jobs',
       sqliteSql: 'SELECT * FROM jobs',
       insertSql: `
-        INSERT INTO jobs (id, org_id, title, jd_text, skills, level, max_minutes, max_questions, qualifications, interview_type, question_mode, custom_questions, terminal_required, word_editor_required, resume_required, purpose, experience_required, assessment_rules, leetcode_problem, compiler_languages, category, show_timer, auto_submit_timer, dsa_time_limit_ms, dsa_memory_limit_mb, dsa_question_mode, dsa_questions_count, dsa_blind_mode, created_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29)
-        ON CONFLICT (id) DO UPDATE SET
-          title = EXCLUDED.title,
-          jd_text = EXCLUDED.jd_text,
-          skills = EXCLUDED.skills
-      `,
+        INSERT INTO jobs (id, org_id, title, jd_text, skills, level, max_minutes, max_questions, qualifications, interview_type, question_mode, custom_questions, terminal_required, word_editor_required, resume_required, purpose, experience_required, assessment_rules, leetcode_problem, compiler_languages, category, show_timer, auto_submit_timer, dsa_time_limit_ms, dsa_memory_limit_mb, dsa_question_mode, dsa_questions_count, dsa_blind_mode, created_at, hiring_closed, selected_threshold, borderline_threshold, results_config)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33)
+        ON CONFLICT (id) DO NOTHING`,
       mapRow: (r) => [
         r.id,
         r.org_id,
@@ -181,13 +185,13 @@ export async function runMigration(explicitUrl) {
         r.qualifications,
         r.interview_type,
         r.question_mode,
-        safeJson(r.custom_questions),
+        jobSetting(r.custom_questions, jobTypes.custom_questions),
         r.terminal_required,
         r.word_editor_required,
         r.resume_required,
         r.purpose,
         r.experience_required,
-        safeJson(r.assessment_rules),
+        jobSetting(r.assessment_rules, jobTypes.assessment_rules),
         r.leetcode_problem,
         r.compiler_languages,
         r.category,
@@ -199,6 +203,10 @@ export async function runMigration(explicitUrl) {
         r.dsa_questions_count || 1,
         r.dsa_blind_mode ?? 1,
         r.created_at,
+        r.hiring_closed ?? 0,
+        r.selected_threshold ?? 70,
+        r.borderline_threshold ?? 50,
+        r.results_config,
       ],
     },
     {
@@ -207,11 +215,7 @@ export async function runMigration(explicitUrl) {
       insertSql: `
         INSERT INTO candidates (id, org_id, name, email, phone, source, resume_text, consent_at, consent_version, deleted_at, created_at)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-        ON CONFLICT (id) DO UPDATE SET
-          name = EXCLUDED.name,
-          email = EXCLUDED.email,
-          resume_text = EXCLUDED.resume_text
-      `,
+        ON CONFLICT (id) DO NOTHING`,
       mapRow: (r) => [
         r.id,
         r.org_id,
@@ -230,15 +234,9 @@ export async function runMigration(explicitUrl) {
       name: 'interviews',
       sqliteSql: 'SELECT * FROM interviews',
       insertSql: `
-        INSERT INTO interviews (id, job_id, candidate_id, token_hash, state, started_at, ended_at, expires_at, link_timer_minutes, show_timer, auto_submit_timer, proctor_warnings, disqualified_reason, proctor_logs, dispatch_status, dispatch_channel, source, dsa_result)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
-        ON CONFLICT (id) DO UPDATE SET
-          state = EXCLUDED.state,
-          started_at = EXCLUDED.started_at,
-          ended_at = EXCLUDED.ended_at,
-          dsa_result = EXCLUDED.dsa_result,
-          proctor_logs = EXCLUDED.proctor_logs
-      `,
+        INSERT INTO interviews (id, job_id, candidate_id, token_hash, state, started_at, ended_at, expires_at, link_timer_minutes, show_timer, auto_submit_timer, proctor_warnings, disqualified_reason, proctor_logs, dispatch_status, dispatch_channel, source, dsa_result, code_draft, code_lang, code_history)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+        ON CONFLICT (id) DO NOTHING`,
       mapRow: (r) => [
         r.id,
         r.job_id,
@@ -253,11 +251,14 @@ export async function runMigration(explicitUrl) {
         r.auto_submit_timer,
         r.proctor_warnings,
         r.disqualified_reason,
-        safeJson(r.proctor_logs),
+        jsonText(r.proctor_logs),
         r.dispatch_status,
         r.dispatch_channel,
         r.source,
-        safeJson(r.dsa_result),
+        jsonText(r.dsa_result),
+        r.code_draft,
+        r.code_lang ?? 'javascript',
+        jsonText(r.code_history),
       ],
     },
     {
@@ -276,16 +277,11 @@ export async function runMigration(explicitUrl) {
       insertSql: `
         INSERT INTO reports (id, interview_id, json, model, reviewed_by, reviewer_note, created_at, manual_decision)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-        ON CONFLICT (id) DO UPDATE SET
-          json = EXCLUDED.json,
-          reviewed_by = EXCLUDED.reviewed_by,
-          reviewer_note = EXCLUDED.reviewer_note,
-          manual_decision = EXCLUDED.manual_decision
-      `,
+        ON CONFLICT (id) DO NOTHING`,
       mapRow: (r) => [
         r.id,
         r.interview_id,
-        safeJson(r.json),
+        jsonText(r.json),
         r.model,
         r.reviewed_by,
         r.reviewer_note,
@@ -297,9 +293,7 @@ export async function runMigration(explicitUrl) {
       name: 'candidate_reports',
       sqliteSql: 'SELECT * FROM candidate_reports',
       insertSql: `INSERT INTO candidate_reports (interview_id, outcome, feedback, ai_score, published_at)
-        VALUES ($1,$2,$3,$4,$5) ON CONFLICT (interview_id) DO UPDATE SET outcome = excluded.outcome,
-        feedback = excluded.feedback, ai_score = excluded.ai_score, published_at = excluded.published_at
-        WHERE candidate_reports.published_at < excluded.published_at`,
+        VALUES ($1,$2,$3,$4,$5) ON CONFLICT (interview_id) DO NOTHING`,
       mapRow: (r) => [r.interview_id, r.outcome, r.feedback, r.ai_score, r.published_at],
     },
     {
@@ -308,18 +302,7 @@ export async function runMigration(explicitUrl) {
       insertSql: `
         INSERT INTO billing_orders (id, org_id, type, plan_id, quantity, duration_minutes, amount_usd, status, paid_at, quote_json, stripe_session_id, stripe_invoice_id, invoice_pdf_url, hosted_invoice_url, coupon_code, discount_usd, payment_method, utr_number, created_at)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
-        ON CONFLICT (id) DO UPDATE SET
-          status = EXCLUDED.status,
-          paid_at = EXCLUDED.paid_at,
-          stripe_session_id = EXCLUDED.stripe_session_id,
-          stripe_invoice_id = EXCLUDED.stripe_invoice_id,
-          invoice_pdf_url = EXCLUDED.invoice_pdf_url,
-          hosted_invoice_url = EXCLUDED.hosted_invoice_url,
-          coupon_code = EXCLUDED.coupon_code,
-          discount_usd = EXCLUDED.discount_usd,
-          payment_method = EXCLUDED.payment_method,
-          utr_number = EXCLUDED.utr_number
-      `,
+        ON CONFLICT (id) DO NOTHING`,
       mapRow: (r) => [
         r.id,
         r.org_id,
@@ -330,7 +313,7 @@ export async function runMigration(explicitUrl) {
         r.amount_usd,
         r.status,
         r.paid_at,
-        safeJson(r.quote_json),
+        jsonText(r.quote_json),
         r.stripe_session_id || null,
         r.stripe_invoice_id || null,
         r.invoice_pdf_url || null,
@@ -348,10 +331,7 @@ export async function runMigration(explicitUrl) {
       insertSql: `
         INSERT INTO billing_coupons (code, discount_percent, discount_usd, max_uses, used_count, active, expires_at, created_at)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-        ON CONFLICT (code) DO UPDATE SET
-          used_count = EXCLUDED.used_count,
-          active = EXCLUDED.active
-      `,
+        ON CONFLICT (code) DO NOTHING`,
       mapRow: (r) => [
         r.code,
         r.discount_percent || 0,
@@ -369,16 +349,7 @@ export async function runMigration(explicitUrl) {
       insertSql: `
         INSERT INTO site_pages (id, slug, title, content, link_url, placement, is_published, sort_order, created_at, updated_at)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-        ON CONFLICT (id) DO UPDATE SET
-          slug = EXCLUDED.slug,
-          title = EXCLUDED.title,
-          content = EXCLUDED.content,
-          link_url = EXCLUDED.link_url,
-          placement = EXCLUDED.placement,
-          is_published = EXCLUDED.is_published,
-          sort_order = EXCLUDED.sort_order,
-          updated_at = EXCLUDED.updated_at
-      `,
+        ON CONFLICT (id) DO NOTHING`,
       mapRow: (r) => [
         r.id,
         r.slug,
@@ -468,7 +439,7 @@ export async function runMigration(explicitUrl) {
         r.org_id,
         r.entity_type,
         r.entity_id,
-        safeJson(r.details),
+        jsonText(r.details),
         r.ip_address,
         r.created_at,
       ],
@@ -479,10 +450,7 @@ export async function runMigration(explicitUrl) {
       insertSql: `
         INSERT INTO platform_settings (key, value, updated_at)
         VALUES ($1, $2, $3)
-        ON CONFLICT (key) DO UPDATE SET
-          value = EXCLUDED.value,
-          updated_at = EXCLUDED.updated_at
-      `,
+        ON CONFLICT (key) DO NOTHING`,
       mapRow: (r) => [r.key, r.value, r.updated_at],
     },
     {
@@ -511,8 +479,7 @@ export async function runMigration(explicitUrl) {
       insertSql: `
         INSERT INTO org_team_invites (id, org_id, email, org_role, token_hash, invited_by, status, expires_at, created_at)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-        ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status
-      `,
+        ON CONFLICT (id) DO NOTHING`,
       mapRow: (r) => [
         r.id,
         r.org_id,
@@ -531,8 +498,7 @@ export async function runMigration(explicitUrl) {
       insertSql: `
         INSERT INTO org_webhooks (id, org_id, name, url, secret, events, is_active, last_triggered_at, last_status, created_at)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-        ON CONFLICT (id) DO UPDATE SET is_active = EXCLUDED.is_active, last_triggered_at = EXCLUDED.last_triggered_at, last_status = EXCLUDED.last_status
-      `,
+        ON CONFLICT (id) DO NOTHING`,
       mapRow: (r) => [
         r.id,
         r.org_id,
@@ -559,7 +525,7 @@ export async function runMigration(explicitUrl) {
         r.webhook_id,
         r.org_id,
         r.event,
-        safeJson(r.payload),
+        jsonText(r.payload),
         r.status_code,
         r.response_body,
         r.success,
@@ -583,8 +549,7 @@ export async function runMigration(explicitUrl) {
       insertSql: `
         INSERT INTO report_shares (id, interview_id, org_id, token_hash, hide_pii, expires_at, created_by, view_count, created_at)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-        ON CONFLICT (id) DO UPDATE SET view_count = EXCLUDED.view_count
-      `,
+        ON CONFLICT (id) DO NOTHING`,
       mapRow: (r) => [
         r.id,
         r.interview_id,
@@ -616,85 +581,60 @@ export async function runMigration(explicitUrl) {
         r.starter_js,
         r.starter_py,
         r.starter_sql,
-        safeJson(r.test_cases_json),
+        jsonText(r.test_cases_json),
         r.created_at,
       ],
     },
   ];
 
-  console.log('4. Transferring records from SQLite into PostgreSQL...');
-  for (const t of tables) {
-    try {
-      const rows = sqlite.prepare(t.sqliteSql).all();
-      let migrated = 0;
-      let skipped = 0;
-      for (const row of rows) {
-        try {
-          // Auto-heal missing foreign keys from test artifacts before insertion
-          if (row.org_id) {
-            await pool.query(
-              `INSERT INTO organizations (id, name) VALUES ($1, 'Migrated Organization') ON CONFLICT (id) DO NOTHING`,
-              [row.org_id],
-            );
-          }
-          if (row.job_id) {
-            await pool.query(
-              `INSERT INTO jobs (id, org_id, title) VALUES ($1, $2, 'Archived Position') ON CONFLICT (id) DO NOTHING`,
-              [row.job_id, row.org_id || 'org_default'],
-            );
-          }
-          if (row.candidate_id) {
-            await pool.query(
-              `INSERT INTO candidates (id, org_id, name, email) VALUES ($1, $2, 'Candidate', 'candidate@auto.internal') ON CONFLICT (id) DO NOTHING`,
-              [row.candidate_id, row.org_id || 'org_default'],
-            );
-          }
-          if (t.name === 'reports' && row.interview_id) {
-            // Check if referenced interview exists
-            const ivCheck = await pool.query(`SELECT id FROM interviews WHERE id = $1`, [
-              row.interview_id,
-            ]);
-            if (ivCheck.rows.length === 0) {
-              skipped++;
-              continue;
-            }
-          }
-
-          const params = t.mapRow(row);
-          await pool.query(t.insertSql, params);
-          migrated++;
-        } catch (rowErr) {
-          skipped++;
+  // Hold a single read snapshot even if the app writes to SQLite during import.
+  const sqlite = new Database(sqlitePath, { readonly: true });
+  const existing = {};
+  try {
+    sqlite.exec('BEGIN');
+    const hasTable = sqlite.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?");
+    await withTransaction(async (client) => {
+      const fields =
+        await client.query(`SELECT column_name, data_type FROM information_schema.columns
+        WHERE table_schema='public' AND table_name='jobs' AND column_name IN ('custom_questions','assessment_rules')`);
+      for (const field of fields.rows) jobTypes[field.column_name] = field.data_type;
+      for (const table of tables) {
+        if (!hasTable.get(table.name)) {
+          console.log('Absent in SQLite:', table.name);
+          continue;
         }
+        let written = 0;
+        let seen = 0;
+        try {
+          for (const row of sqlite.prepare(table.sqliteSql).iterate()) {
+            seen++;
+            const result = await client.query(table.insertSql, table.mapRow(row));
+            if (result.rowCount === 0) await checkParent(client, table.name, row);
+            written += result.rowCount;
+          }
+        } catch (error) {
+          // Do not include row contents or parameter values in logs or API errors.
+          throw new Error(
+            `Import failed at ${table.name} (row ${seen}, ${error.code || 'mapping error'}). Rolling back data changes.`,
+          );
+        }
+        migrationCounts[table.name] = written;
+        existing[table.name] = seen - written;
       }
-      migrationCounts[t.name] = migrated;
-      const note = skipped > 0 ? ` (${skipped} orphaned test records safely bypassed)` : '';
-      console.log(`   ✓ ${t.name.padEnd(22)}: ${migrated} records transferred${note}`);
-    } catch (err) {
-      console.warn(`   ⚠️ Table ${t.name} migration notice:`, err.message);
-    }
+    });
+  } finally {
+    sqlite.close();
   }
-
-  sqlite.close();
-
-  console.log('\n======================================================');
-  console.log('🎉 MIGRATION COMPLETED SUCCESSFULLY!');
-  console.log('======================================================');
-  console.log('Summary of records in PostgreSQL:');
-  Object.entries(migrationCounts).forEach(([tbl, count]) => {
-    console.log(` - ${tbl}: ${count}`);
-  });
-  console.log('\nYour RoundOne AI data is now live and synchronized in PostgreSQL!');
-
-  return { success: true, counts: migrationCounts };
+  console.log('PostgreSQL import committed. Rows written:', migrationCounts);
+  console.log('Existing rows retained:', existing);
+  return { success: true, counts: migrationCounts, existing };
 }
 
-// Auto-run if executed directly from CLI
 if (process.argv[1] && process.argv[1].endsWith('migrateToPostgres.js')) {
   runMigration()
     .then(() => process.exit(0))
     .catch((err) => {
-      console.error('Fatal migration error:', err);
+      console.error('Fatal migration error:', err.message);
       process.exit(1);
     });
 }

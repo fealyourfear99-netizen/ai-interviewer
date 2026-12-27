@@ -173,13 +173,18 @@ export async function checkPostgresConnection() {
   }
 }
 
-/**
- * Initializes the PostgreSQL schema using schema.postgres.sql
- */
-export async function initPostgresSchema() {
-  const schemaPath = path.resolve(__dirname, 'schema.postgres.sql');
-  const sql = fs.readFileSync(schemaPath, 'utf8');
-  const pool = getPostgresPool();
-  await pool.query(sql);
-  console.log('✓ PostgreSQL schema initialized successfully');
+// A single simple-query batch is atomic in PostgreSQL. Migration files are
+// repeatable statements without transaction control, ordered by filename.
+export async function initPostgresSchema(connection = getPostgresPool()) {
+  const dir = path.join(__dirname, 'migrations');
+  const files = [
+    path.join(__dirname, 'schema.postgres.sql'),
+    ...fs
+      .readdirSync(dir)
+      .filter((name) => name.endsWith('.sql'))
+      .sort()
+      .map((name) => path.join(dir, name)),
+  ];
+  await connection.query(files.map((file) => fs.readFileSync(file, 'utf8')).join('\n'));
+  console.log('✓ PostgreSQL schema and migrations applied');
 }
