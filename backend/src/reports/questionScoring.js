@@ -1,8 +1,8 @@
+import { intentOf } from '../interview/brain.js';
+
 // Only credit evidence found in the answer to this question. Earlier turns can
 // explain a follow-up, but cannot supply its answer.
 const normalize = (value) => value.trim().toLowerCase().replace(/\s+/g, ' ');
-const refusal =
-  /^(?:no|nope|na|nahi|nahi aata|nhi aata|pata nahi|idk|i don['’]?t know|don['’]?t know|do not know|no idea|skip|pass|next|next question|move on|nothing|none|nil|n\/a|not sure)[. !?]*$/i;
 
 export function pairQuestions(turns) {
   const pairs = [];
@@ -35,9 +35,8 @@ export function evidenceFor(pair) {
 export function scoreAnswers(pairs, assessments) {
   const rows = Array.isArray(assessments) ? assessments : [];
   return pairs.map((pair) => {
-    const answer = normalize(pair.candidate_answer || '');
     const base = { ...pair, candidate_answer: pair.candidate_answer ?? 'No answer provided' };
-    if (!answer || refusal.test(answer)) {
+    if (intentOf(pair.candidate_answer || '') === 'skip') {
       return {
         ...base,
         skipped: true,

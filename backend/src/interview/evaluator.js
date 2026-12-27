@@ -1,3 +1,5 @@
+import { intentOf } from './brain.js';
+
 /**
  * Semantic Technical Evaluator & Requirement Coverage Engine
  * Rigorously evaluates candidate responses against expected technical key points and correctness criteria.
@@ -217,23 +219,14 @@ export function analyzeAnswerCorrectnessAndCoverage(
   const expectedPoints = extractExpectedRequirements(questionText, skillName);
   const totalPoints = expectedPoints.length;
 
-  // Pattern detection for refusal / evasion / empty / gibberish
-  const refusalRegex =
-    /^(no|nope|na|nahi|nahi pata|idk|i don'?t know|don'?t know|skip|pass|nothing|none|nil|n\/a|not sure|\s*|\.)$/i;
-  const isRefusal =
-    refusalRegex.test(ans) ||
-    ans.length < 5 ||
-    (words.length <= 2 && !ansLower.includes('generator') && !ansLower.includes('index'));
-
-  if (isRefusal) {
+  if (intentOf(ans) === 'skip') {
     return {
       correctness: 'Incorrect / Refusal',
       correctnessLevel: 0, // 0 = Refused/Wrong, 1 = Superficial, 2 = Partial, 3 = Accurate & Complete
       coverageScore: 0,
       coveredKeyPoints: [],
       missingKeyPoints: expectedPoints,
-      technicalNotes:
-        "Candidate refused to answer or stated 'no' without demonstrating any technical knowledge.",
+      technicalNotes: 'No substantive answer submitted.',
       isRefusal: true,
     };
   }

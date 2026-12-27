@@ -650,7 +650,7 @@ export function generateFollowUpQuestion({
 
   const analysis = analyzeAnswerCorrectnessAndCoverage(lastQuestion, lastAnswer, skill);
 
-  // Case 1: Candidate refused, said "no", or gave an empty non-answer
+  // Case 1: Candidate skipped the question or gave no answer
   if (analysis.isRefusal) {
     if (followUpCount === 0) {
       return {

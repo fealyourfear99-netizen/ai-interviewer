@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { mock } from 'node:test';
 import { createHash } from 'node:crypto';
 
 process.env.NODE_ENV = 'test';
+process.env.GEMINI_API_KEY = '';
 process.env.SQLITE_TEST_PATH = ':memory:';
 process.env.DATABASE_URL = '';
 process.env.PGPASSWORD = '';
@@ -50,7 +52,7 @@ console.log('Six-question limit, ordered answers, and duplicate submissions pass
 
 const { pairQuestions, scoreAnswers, enforceStrictScoringAudit } =
   await import('../backend/src/reports/questionScoring.js');
-const { extractExpectedRequirements, QUESTION_RUBRIC_MAP } =
+const { extractExpectedRequirements, QUESTION_RUBRIC_MAP, analyzeAnswerCorrectnessAndCoverage } =
   await import('../backend/src/interview/evaluator.js');
 assert.notEqual(
   extractExpectedRequirements('Interesting point. How would you handle fault tolerance?'),
@@ -124,3 +126,93 @@ assert.equal(scoreAnswers(partial, [])[0].coverage_score, 0);
 console.log(
   'Scoring, turn alignment, short answers and missing or cross-question evidence checks passed.',
 );
+
+// Q1: the model supplies the evidence, the server decides whether an answer was skipped.
+const { intentOf } = await import('../backend/src/interview/brain.js');
+const primaryKey = 'Can a primary key be null?';
+const criterion = 'A primary key cannot contain NULL.';
+function gradeShortReply(answer, source) {
+  const input = pairQuestions([
+    { idx: 1, role: 'ai', text: primaryKey },
+    { idx: 2, role: 'candidate', text: answer },
+  ]);
+  const question_evaluations = scoreAnswers(input, [
+    { question_turn: 1, criteria: [{ point: criterion, source }] },
+  ]);
+  return enforceStrictScoringAudit({ question_evaluations });
+}
+for (const answer of ['No', 'No, it cannot', 'NO!', 'Nope.', 'Nahi']) {
+  const report = gradeShortReply(answer, '1.1');
+  assert.equal(
+    report.overall_score,
+    100,
+    answer + ' should receive credit for the supported point',
+  );
+  assert.equal(report.scoring_breakdown.skipped_or_unknown_count, 0);
+  assert.equal(report.question_evaluations[0].criteria[0].quote, answer);
+  assert.equal(intentOf(answer), 'answer');
+  assert.equal(analyzeAnswerCorrectnessAndCoverage(primaryKey, answer).isRefusal, false);
+}
+const wrong = gradeShortReply('Yes', null);
+assert.equal(wrong.overall_score, 0);
+assert.equal(wrong.scoring_breakdown.skipped_or_unknown_count, 0);
+assert.deepEqual(wrong.question_evaluations[0].missing_points, [criterion]);
+assert.equal(gradeShortReply('No', '99.1').overall_score, null);
+for (const answer of ['Skip', 'Please skip this question.', 'I don’t know']) {
+  const report = gradeShortReply(answer, '1.1');
+  assert.equal(report.question_evaluations[0].skipped, true);
+  assert.equal(report.overall_score, 0);
+  assert.equal(report.scoring_breakdown.skipped_or_unknown_count, 1);
+  assert.equal(analyzeAnswerCorrectnessAndCoverage(primaryKey, answer).isRefusal, true);
+}
+console.log(
+  'Q1: equivalent short answers, wrong answers, invalid evidence and explicit skips passed.',
+);
+
+// Exercise prompt construction, evidence IDs, the final skip deduction and saved candidate view.
+const { generateReport } = await import('../backend/src/reports/generator.js');
+const { GeminiProvider } = await import('../backend/src/ai/gemini.js');
+const answers = ['No', 'No, it cannot', 'Skip', 'Yes', 'No.', 'Nope'];
+const transcript = answers.flatMap((text, i) => [
+  { role: 'ai', idx: 2 * i + 1, text: primaryKey },
+  { role: 'candidate', idx: 2 * i + 2, text },
+]);
+const provider = mock.method(GeminiProvider.prototype, 'generate', async () => ({
+  model: 'fixture',
+  inputTokens: 0,
+  outputTokens: 0,
+  text: JSON.stringify({
+    skills: [{ skill: 'SQL', score: 3, evidence: [{ turn: 2, quote: 'No' }] }],
+    question_evaluations: answers.map((answer, i) => ({
+      question_turn: 2 * i + 1,
+      criteria: [{ point: criterion, source: answer === 'Yes' ? null : 2 * i + 1 + '.1' }],
+    })),
+  }),
+}));
+try {
+  const report = await generateReport('i', transcript);
+  const [{ messages, systemPrompt }] = provider.mock.calls[0].arguments;
+  assert.match(systemPrompt, /one criterion/i);
+  const { questions } = JSON.parse(messages[0].text);
+  assert.deepEqual(
+    questions.map((q) => q.answer_sources[q.question_turn + '.1']),
+    answers,
+  );
+  assert.equal(report.scoring_breakdown.skipped_or_unknown_count, 1);
+  assert.equal(report.scoring_breakdown.negative_penalty_points, 5);
+  const saved = await savedReport(await readInterviewSession(token));
+  assert.deepEqual(saved, candidateScorecard(report));
+  assert.deepEqual(
+    saved.questions.map((q) => q.score),
+    [100, 100, 0, 0, 100, 100],
+  );
+  assert.equal(saved.score, 62);
+} finally {
+  provider.mock.restore();
+}
+const offline = await generateReport('i', transcript);
+assert.equal(offline.evaluation_status, 'needs_review');
+assert.equal(offline.overall_score, null);
+assert.equal(offline.question_evaluations[0].correctness, 'Needs review');
+assert.equal(offline.question_evaluations[2].correctness, 'Skipped');
+console.log('Q1: six-answer report, saved scorecard and offline review passed.');

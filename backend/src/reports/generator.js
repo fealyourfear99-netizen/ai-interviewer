@@ -20,7 +20,7 @@ let REPORT_PROMPT_TEMPLATE = '';
 try {
   REPORT_PROMPT_TEMPLATE = fs.readFileSync(PROMPT_PATH, 'utf8');
 } catch (e) {
-  REPORT_PROMPT_TEMPLATE = `Return JSON with skills [{skill,score:1-5,evidence:[]}] and question_evaluations [{question_turn,criteria:[{point,source}]}]. Use the exact source ID from this question or null for missing points.`;
+  REPORT_PROMPT_TEMPLATE = `Return JSON with skills [{skill,score:1-5,evidence:[]}] and question_evaluations [{question_turn,criteria:[{point,source}]}]. Use one criterion for a simple yes/no question and accept a correct short answer. Use the exact source ID from this question or null for missing points.`;
 }
 
 export function validateEvidenceQuotes(reportJson, transcriptTurns) {
@@ -97,6 +97,7 @@ export async function generateReport(interviewId, transcript) {
       systemPrompt: REPORT_PROMPT_TEMPLATE,
       messages: [{ role: 'candidate', text: promptInput }],
       temperature: 0,
+      context: { report: true },
     });
     trackUsage(job.org_id, interviewId, 'report_gen', aiResult.inputTokens, aiResult.outputTokens);
     if (aiResult.model === 'strict-evaluator-engine')

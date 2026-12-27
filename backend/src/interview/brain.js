@@ -28,8 +28,9 @@ export function intentOf(text) {
     )
   )
     return 'pause';
+  // A standalone negative (no, nope, nahi) can answer a closed question.
   if (
-    /^(nope|na|nahi|n[a]?hi aata|(mujhe )?(pata nahi|nahi pata)|पता नहीं|मुझे नहीं पता|idk|(i )?(dont know|do not know)( the answer)?|no idea|not sure|skip( this)?( question)?|pass|next( question)?|move on|nothing|none|nil|n\/a|)$/.test(
+    /^(na|n[a]?hi aata|(mujhe )?(pata nahi|nahi pata)|पता नहीं|मुझे नहीं पता|idk|(i )?(dont know|do not know)( the answer)?|no idea|not sure|skip( this)?( question)?|pass|next( question)?|move on|nothing|none|nil|n\/a|)$/.test(
       s,
     )
   )
