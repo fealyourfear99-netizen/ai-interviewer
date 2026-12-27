@@ -108,11 +108,14 @@ export function monitor(req, res, next) {
         const route = routeName(req);
         const cause = res.locals.incidentCause || fallback?.error;
         const row = createIncident({
-          area: 'API',
+          area: process.env.NODE_ENV === 'test' ? 'Test API' : 'API',
           route,
           http: code,
           scope: scope(req),
-          kind: classify(code, route, cause),
+          kind:
+            code === 403 && ['membership', 'workspaceAge'].includes(res.locals.accessReason)
+              ? res.locals.accessReason
+              : classify(code, route, cause),
           state: failed ? 'open' : 'auto',
           action: failed
             ? null

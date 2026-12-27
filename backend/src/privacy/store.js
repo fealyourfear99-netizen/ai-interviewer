@@ -63,7 +63,10 @@ export async function unsubscribe(key) {
 export async function workspaceAccess(req, res, next) {
   if (!req.user?.id || !req.user.org_id || req.user.type)
     return res.status(403).json({ error: 'Workspace sign-in required.' });
-  if (!allowed(await ageRecord(subject('workspace', req.user.id)))) return needsAge(res);
+  if (!allowed(await ageRecord(subject('workspace', req.user.id)))) {
+    res.locals.accessReason = 'workspaceAge';
+    return needsAge(res);
+  }
   return next();
 }
 export const needsAge = (res) =>

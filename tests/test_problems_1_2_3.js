@@ -1,12 +1,34 @@
 import assert from 'assert';
 import fs from 'fs';
-import { db, initDatabase } from '../backend/src/db/database.js';
-import { signToken, hashPassword } from '../backend/src/auth/auth.js';
+import { once } from 'node:events';
 import crypto from 'crypto';
 
-console.log('--- Testing Verification of User Problems 1, 2, and 3 ---\n');
+// Never inherit deployment credentials, even when run from a configured checkout.
+process.env = {
+  ...Object.fromEntries(
+    Object.entries(process.env).filter(([k]) =>
+      /^(path|systemroot|temp|tmp|tmpdir|windir)$/i.test(k),
+    ),
+  ),
+  NODE_ENV: 'test',
+  IN_PROCESS_TEST: '1',
+  SQLITE_TEST_PATH: ':memory:',
+  DOTENV_CONFIG_PATH: 'missing-billing-test-env',
+  INCIDENT_ALERTS_ENABLED: 'false',
+  JWT_SECRET: crypto.randomBytes(32).toString('hex'),
+  ENCRYPTION_MASTER_KEY: crypto.randomBytes(32).toString('hex'),
+};
+const { db, isPostgresConfigured } = await import('../backend/src/db/database.js');
+assert.equal(db.name, ':memory:');
+assert.ok(!isPostgresConfigured());
+const { default: app } = await import('../backend/src/server.js');
+const { signToken, hashPassword } = await import('../backend/src/auth/auth.js');
+const server = app.listen(0, '127.0.0.1');
+await once(server, 'listening');
+server.unref();
+const baseUrl = 'http://127.0.0.1:' + server.address().port;
 
-initDatabase();
+console.log('--- Testing Verification of User Problems 1, 2, and 3 ---\n');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PROBLEM 1: Billing & Subscription Credits Update in User UI and Admin Portal
@@ -39,20 +61,31 @@ const userToken = signToken({
 });
 
 // 1.1 Test PPU Order creation and confirmation via local server
-const port = 3001;
-const baseUrl = `http://127.0.0.1:${port}`;
+const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + userToken };
+const body = JSON.stringify({ type: 'pay_per_use', quantity: 10, minutes: 30, gateway: 'demo' });
+db.prepare("UPDATE users SET approval_status='pending' WHERE id=?").run(testUserId);
+const denied = await fetch(baseUrl + '/billing/order', { method: 'POST', headers, body });
+assert.equal(denied.status, 403);
+assert.equal((await denied.json()).error, 'Active verified workspace membership required.');
+assert.equal(
+  db.prepare('SELECT count(*) n FROM billing_orders WHERE org_id=?').get(testOrgId).n,
+  0,
+);
+db.prepare("UPDATE users SET approval_status='approved' WHERE id=?").run(testUserId);
+const ageRequired = await fetch(baseUrl + '/billing/order', { method: 'POST', headers, body });
+assert.equal(ageRequired.status, 403);
+assert.equal((await ageRequired.json()).code, 'AGE_REQUIRED');
+const declaration = await fetch(baseUrl + '/api/privacy/workspace', {
+  method: 'POST',
+  headers,
+  body: JSON.stringify({ action: 'declare', age: 25 }),
+});
+assert.equal(declaration.status, 200);
 
 const orderRes = await fetch(`${baseUrl}/billing/order`, {
   method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${userToken}`,
-  },
-  body: JSON.stringify({
-    type: 'pay_per_use',
-    quantity: 10,
-    minutes: 30,
-  }),
+  headers,
+  body,
 });
 assert.strictEqual(orderRes.status, 200, 'Order creation should succeed');
 const orderData = await orderRes.json();
@@ -103,7 +136,16 @@ db.prepare(
 `,
 ).run(tempAdminId, tempAdminName, tempAdminEmail, hashPassword('TempPass123!'), tempAdminUid);
 
+const challenge = crypto.randomUUID();
+const session = crypto.randomUUID();
+db.prepare(
+  "INSERT INTO admin_access (id,email,admin_id,permission,expires,session_id) VALUES (?,?,?,'administrator',?,?)",
+).run(challenge, tempAdminEmail, tempAdminId, Date.now() + 60000, session);
 const adminToken = signToken({
+  type: 'admin_session',
+  mfa: true,
+  challenge,
+  session,
   id: tempAdminId,
   org_id: 'org_platform_admins',
   email: tempAdminEmail,
@@ -123,9 +165,24 @@ assert(
 );
 assert(adminOrdersData.stats.totalRevenue > 0, 'Total revenue must reflect paid orders');
 
-console.log(
-  '   ✓ Problem 1: Pay-per-use and subscription purchases update credits and appear in Admin and User portals.\n',
-);
+console.log('   ✓ Billing membership, demo credits and admin orders verified.\n');
+const { get } = await import('../backend/src/incidents/store.js');
+for (const [response, expected] of [
+  [denied, 'membership'],
+  [ageRequired, 'workspaceAge'],
+]) {
+  const incident = await get(response.headers.get('X-Incident-ID'));
+  assert.equal(incident.kind, expected);
+  assert.equal(incident.area, 'Test API');
+  assert.equal(incident.email, 'unconfigured');
+  assert.equal(incident.telegram, 'unconfigured');
+}
+if (process.argv.includes('--billing-only')) {
+  server.close();
+  await once(server, 'close');
+  db.close();
+  process.exit(0);
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PROBLEM 2: Email OTP Delivery & No Onscreen Code Leaks
@@ -658,4 +715,6 @@ try {
   db.prepare(
     'DELETE FROM platform_activities WHERE actor_email IN (?, ?, ?, ?) OR actor_name = ?',
   ).run(tempAdminEmail, testUserEmail, signupEmail, instantEmail, 'Attacker');
+  server.close();
+  db.close();
 }

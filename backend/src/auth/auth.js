@@ -194,8 +194,10 @@ async function checkMembership(req, res, next) {
     member.email.toLowerCase() !== email?.toLowerCase() ||
     !member.is_verified ||
     member.approval_status !== 'approved'
-  )
+  ) {
+    res.locals.accessReason = 'membership';
     return res.status(403).json({ error: 'Active verified workspace membership required.' });
+  }
   req.user.role = member.org_role || member.role || 'recruiter';
   return next();
 }

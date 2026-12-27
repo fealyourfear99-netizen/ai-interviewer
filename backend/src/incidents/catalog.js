@@ -12,6 +12,18 @@ const rules = {
     'No active transcription key was available for the interview.',
     'Verify the organization provider key or GEMINI_API_KEY and test a recording before retrying.',
   ],
+  membership: [
+    'Workspace membership check failed',
+    'warning',
+    'The signed-in identity did not match an active, verified and approved workspace member.',
+    'Check the workspace, verified email and approval status. Sign in again after correcting any mismatch.',
+  ],
+  workspaceAge: [
+    'Workspace age confirmation required',
+    'warning',
+    'Age confirmation or guardian approval is pending.',
+    'Complete the age confirmation or guardian approval flow before retrying.',
+  ],
   access: [
     'Access denied',
     'warning',

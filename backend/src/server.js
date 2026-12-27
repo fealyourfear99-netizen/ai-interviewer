@@ -445,7 +445,10 @@ app.use((err, req, res, next) => {
   });
 });
 
-if (!process.env.VERCEL) {
+if (
+  !process.env.VERCEL &&
+  !(process.env.NODE_ENV === 'test' && process.env.IN_PROCESS_TEST === '1')
+) {
   app.listen(PORT, () => {
     console.log(`=======================================================`);
     console.log(`🚀 FlexHire running at http://localhost:${PORT}`);
