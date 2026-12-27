@@ -313,5 +313,14 @@
     "commit": "25a144a978e693b7cdf944af0e3882085f0287f5",
     "definition": "690b58f9688121bdaa8d8743852b6327cf7a6ff81de09fddd9a6313df7368e83",
     "evidence": "Local PostgreSQL 16.16, npm run test:durable -- --browser after build. Killed server after answer three and resumed with empty in-memory SQLite on question four, original start, elapsed timer, text and code. Chromium at 1280 and 390 verified offline edits, failed submit, reconnect, refresh before autosave and lost receipts. Stale tab blocked. Six answers in 12 ordered turns. Second restart restored one report with all answers, provider-unavailable review path. D1 migrations, D2 both stores, npm test, typecheck and build passed. Apply session-drafts.sql before rollout. No hosted DB changes."
+  },
+  {
+    "id": "D4",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-27T11:33:00.390Z",
+    "commit": "a30d4810345cdba88d6ea00e106e3a277b63d685",
+    "definition": "6c0aad5a334f7097691b0b90cc32bacc293e640f1dd949323fef3093c0aab74d",
+    "evidence": "npm run test:atomic, test:db-parity, test:tenants, test:durable -- --browser and npm test passed locally on SQLite and PostgreSQL 16.16. Six concurrent finishes on two workers produced one saved report, one receipt and one debit. Killed workers during simulated scoring, after debit and after commit. Retries recovered safely. Lost finish responses on Chromium 1280 and 390, retried and reloaded six answers. No hosted migration or live provider calls."
   }
 ]
