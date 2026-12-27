@@ -250,5 +250,14 @@
     "commit": "d15e50482833b08a52726782dd4dfecf5b6c148b",
     "definition": "f2099475f016c71e624ffaf3d34b029f175f04385b3d7b388829f2d65af6410f",
     "evidence": "Local node tests/audio-retry-ui.mjs after build, isolated SQLite, Chromium at 1280/390/768 px, synthetic microphone and mocked transcription and scoring. Denied permission, recorder error, short clip, disconnect, stuck stop, empty or inaudible audio and provider outage kept five answers and draft intact. Voice retry or typing saved answer six once. Explicit early finish retained recording failure and pending review after refresh with no score or hiring recommendation. node tests/test_interview_turns.js passed including explicit skip and unanswered controls."
+  },
+  {
+    "id": "Q3",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-27T07:14:07.802Z",
+    "commit": "bbfc9bf059f03dcac145db727d8bfb3538eca5d2",
+    "definition": "52f2b78161e8b823fbc09a7bc8ed985cca70eacd06884ffee5411b2346401ebe",
+    "evidence": "Reproduced 100/100 with 2 of 2 outputs at 2100 ms under a 2000 ms limit. Local node tests/test_coding_verdicts.mjs passed 7/7 with isolated SQLite, HTTP, JS worker and mocked remote runner and AI. Timeout and over-limit memory earned 0 on that problem, exact limits 100, mixed two-task result 50. Runner faults stayed unscored through repeat finish and reload. A perfect verbal answer could not override a failed run. Local Python and C++ controls passed. No production data or paid calls."
   }
 ]
