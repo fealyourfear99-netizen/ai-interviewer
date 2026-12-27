@@ -277,5 +277,14 @@
     "commit": "6d49b529f4c0897c6dc3f9e10b37ebb5de5a6581",
     "definition": "25006945422f4b08af1a397b5860ffd6997538eb3ae0d1f326261db11ec41b97",
     "evidence": "Approved question_evidence_v3 in docs/project/scoring.md. Local node tests/test_interview_turns.js replayed six equal questions. Zero, one and two skips changed from 100/78/25 to 100/78/57. Each skip counts as zero and deducts 5 after rounding, with no cap. One wrong plus one skip earned 62. Partial credit, all skips, legacy scores and missing recording review passed. tests/audio-retry-ui.mjs used local SQLite, Chromium at 1280/390/768 px and simulated providers. Submitted skips and checked score, explanation and skipped labels after reload. npm test, typecheck and build passed."
+  },
+  {
+    "id": "I1",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-27T10:20:11.478Z",
+    "commit": "099ce04f3c604ac58330195bc42ce1fcc98f573a",
+    "definition": "695cc8b0f19870b6b9b986f0a59c517df6548d8ca1773432f8e8cf5b2ae49e36",
+    "evidence": "Published v1 producers and receivers in docs/project/room-events.md. Local npm test with tests/test_room_events.mjs, two invitations, Express, disposable SQLite and mocked speech. Reproduced a wrong-session start returning 200, now 409. Rejected stale, malformed and late events. Concurrent identical answers and warnings produced one write each. Built Chromium tests/audio-retry-ui.mjs passed 1280/390/768 px. Six-question desktop and mobile runs reloaded at question six and after submit. Mismatched and repeated transcript delivery left the draft intact. One microphone warning stayed separate with an unchanged 100 score. Fullscreen, hiring, typecheck and build passed. No live providers or PostgreSQL tested."
   }
 ]
