@@ -99,7 +99,7 @@ export function getOrHydrateInterview(rawToken) {
     return null;
   const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
 
-  let interview = db.prepare(roomSql).get(tokenHash);
+  let interview = db.prepare(roomSql(false)).get(tokenHash);
 
   if (!interview) {
     try {
@@ -115,10 +115,14 @@ export function getOrHydrateInterview(rawToken) {
   return interview;
 }
 
-const roomSql = `
+// The read path also serves invitations while the draft migration rolls out.
+// PostgreSQL's row JSON omits a missing column. Draft writes still require D3.
+const roomSql = (postgres) => `
     SELECT
       i.id, i.state, i.started_at, i.expires_at, i.link_timer_minutes,
-      i.disqualified_reason, i.proctor_warnings, i.draft_version, i.code_draft, i.code_lang, i.code_history,
+      i.disqualified_reason, i.proctor_warnings,
+      ${postgres ? "COALESCE((to_jsonb(i)->>'draft_version')::integer,0)" : 'i.draft_version'} AS draft_version,
+      i.code_draft, i.code_lang, i.code_history,
       j.id as job_id, j.title as job_title, j.skills, j.qualifications, j.level, j.max_minutes, j.max_questions,
       j.show_timer, j.auto_submit_timer,
       j.interview_type, j.question_mode, j.terminal_required, j.word_editor_required, j.resume_required,
@@ -138,5 +142,5 @@ const roomSql = `
 export async function roomDetails(token) {
   if (!isPostgresConfigured()) return getOrHydrateInterview(token);
   if (!token || (token.split('.').length === 3 && !verifyToken(token))) return null;
-  return adminStore.get(roomSql, crypto.createHash('sha256').update(token).digest('hex'));
+  return adminStore.get(roomSql(true), crypto.createHash('sha256').update(token).digest('hex'));
 }

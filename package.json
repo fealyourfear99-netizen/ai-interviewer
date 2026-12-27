@@ -23,6 +23,7 @@
     "format:check": "prettier --check \"{frontend/src,backend/src,mcp,api,tests,scripts}/**/*.{js,jsx,mjs,cjs,ts,tsx,css,html,json,md}\" \"frontend/public/{css,js}/**/*.{css,js}\" \"docs/**/*.md\" \"*.{json,ts,html,yaml}\" .prettierrc.json README.md .github/workflows/ci.yml",
     "source:tree": "node scripts/source-tree.mjs",
     "test:durable": "node tests/test_durable_session.mjs",
+    "test:hosting": "node tests/test_hosting.mjs",
     "test:atomic": "node tests/test_atomic_finish.mjs && node tests/test_atomic_finish.mjs --postgres"
   },
   "engines": {

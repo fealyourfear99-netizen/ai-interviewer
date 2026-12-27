@@ -2,7 +2,7 @@
   "version": 2,
   "functions": {
     "api/index.js": {
-      "includeFiles": "backend/{src/**/*.js,src/admin/project/*.json,incident-maps/*.map}"
+      "includeFiles": "{backend/src/**/*.js,backend/src/admin/project/*.json,backend/incident-maps/*.map,frontend/public/admin.html}"
     }
   },
   "buildCommand": "npm run vercel-build",
@@ -97,7 +97,9 @@
   ],
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/index.js" },
-    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/admin", "destination": "/api/index.js" },
+    { "source": "/admin.html", "destination": "/api/index.js" },
+    { "source": "/admin/:path*", "destination": "/api/index.js" },
     { "source": "/auth/callback", "destination": "/index.html" },
     { "source": "/health", "destination": "/api/index.js" },
     { "source": "/usage", "destination": "/api/index.js" },
