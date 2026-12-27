@@ -259,5 +259,23 @@
     "commit": "bbfc9bf059f03dcac145db727d8bfb3538eca5d2",
     "definition": "52f2b78161e8b823fbc09a7bc8ed985cca70eacd06884ffee5411b2346401ebe",
     "evidence": "Reproduced 100/100 with 2 of 2 outputs at 2100 ms under a 2000 ms limit. Local node tests/test_coding_verdicts.mjs passed 7/7 with isolated SQLite, HTTP, JS worker and mocked remote runner and AI. Timeout and over-limit memory earned 0 on that problem, exact limits 100, mixed two-task result 50. Runner faults stayed unscored through repeat finish and reload. A perfect verbal answer could not override a failed run. Local Python and C++ controls passed. No production data or paid calls."
+  },
+  {
+    "id": "G3",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-27T07:27:15.720Z",
+    "commit": "6d49b529f4c0897c6dc3f9e10b37ebb5de5a6581",
+    "definition": "40967500241b227cb7e911b291aa6793127a5eb5f139af9f2f229e66bda783f9",
+    "evidence": "Local Chromium tests/project-tree-ui.mjs passed 1280, 768 and 390 px. tests/handoffs-ui.mjs verified one-click recipient lists in Tree and List, disabled unlinked teammates, no picker for an unlinked viewer, explicit send, mobile acceptance, both queues after reload, return and unlink via isolated local owner and Developer sessions. No live assignments changed."
+  },
+  {
+    "id": "Q4",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-27T07:27:15.768Z",
+    "commit": "6d49b529f4c0897c6dc3f9e10b37ebb5de5a6581",
+    "definition": "25006945422f4b08af1a397b5860ffd6997538eb3ae0d1f326261db11ec41b97",
+    "evidence": "Approved question_evidence_v3 in docs/project/scoring.md. Local node tests/test_interview_turns.js replayed six equal questions. Zero, one and two skips changed from 100/78/25 to 100/78/57. Each skip counts as zero and deducts 5 after rounding, with no cap. One wrong plus one skip earned 62. Partial credit, all skips, legacy scores and missing recording review passed. tests/audio-retry-ui.mjs used local SQLite, Chromium at 1280/390/768 px and simulated providers. Submitted skips and checked score, explanation and skipped labels after reload. npm test, typecheck and build passed."
   }
 ]
