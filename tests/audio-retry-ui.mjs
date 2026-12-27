@@ -62,8 +62,9 @@ const browser = await chromium.launch({
 });
 const errors = [];
 
-async function run(width, outcome) {
-  const token = 'invite_audio_' + width;
+async function run(width, outcome, skips = []) {
+  const typedAnswer = skips.includes(6) ? 'Skip' : 'Typed fallback';
+  const token = 'invite_audio_' + width + '_' + skips.length;
   db.prepare(
     "INSERT INTO interviews(id,job_id,candidate_id,state,token_hash) VALUES(?,'audio-job','audio-qa','in_progress',?)",
   ).run(token, createHash('sha256').update(token).digest('hex'));
@@ -76,7 +77,7 @@ async function run(width, outcome) {
       token,
       i,
       i % 2 ? 'ai' : 'candidate',
-      i % 2 ? 'SQL question ' + i + '?' : 'Saved ' + i,
+      i % 2 ? 'SQL question ' + i + '?' : skips.includes(i / 2) ? 'Skip' : 'Saved ' + i,
     );
   const turns = () =>
     db.prepare('SELECT idx,role,text FROM turns WHERE interview_id=? ORDER BY idx').all(token);
@@ -218,17 +219,33 @@ async function run(width, outcome) {
       await button('Finish interview early').click();
       await button('End for review').click();
     } else {
-      if (outcome === 'typed') await draft.fill('Typed fallback');
+      if (outcome === 'typed') await draft.fill(typedAnswer);
       await button('Submit final answer').click();
     }
     for (let visit = 0; visit < 2; visit++) {
       if (visit) await page.reload();
       await page.locator('.fh-score-summary').waitFor();
-      assert.match(
-        await page.locator('.fh-score-summary').innerText(),
-        outcome === 'review' ? /Pending review/ : /100\/100/,
-      );
+      const summary = await page.locator('.fh-score-summary').innerText();
+      if (outcome === 'review') {
+        assert.match(summary, /Pending review/);
+        assert.equal(await page.getByText('How your score was calculated').count(), 0);
+      } else {
+        assert.equal(
+          await page.locator('.fh-score-value').innerText(),
+          [100, 78, 57][skips.length] + '/100',
+        );
+        await page.getByText('How your score was calculated').waitFor();
+        assert.equal(
+          await page.locator('.fh-report summary').filter({ hasText: 'Skipped' }).count(),
+          skips.length,
+        );
+        if (skips.length)
+          assert.ok((await page.locator('.fh-report').innerText()).includes(skips.length + ' × 5'));
+      }
       assert.equal(await page.locator('.fh-report details').count(), 6);
+      assert.ok(
+        await page.locator('.fh-report').evaluate((el) => el.scrollWidth <= el.clientWidth),
+      );
     }
     const { finalReport } = await post('finish', {}, 200);
     assert.deepEqual(turns().slice(0, 11), before);
@@ -246,13 +263,11 @@ async function run(width, outcome) {
       );
     } else {
       assert.equal(turns().length, 12);
-      assert.equal(
-        turns()[11].text,
-        outcome === 'voice' ? 'Draft recovered answer' : 'Typed fallback',
-      );
-      assert.equal(finalReport.questions[5].score, 100);
+      assert.equal(turns()[11].text, outcome === 'voice' ? 'Draft recovered answer' : typedAnswer);
+      assert.equal(finalReport.questions[5].score, skips.includes(6) ? 0 : 100);
+      assert.deepEqual(finalReport.scoring.skippedQuestions, skips);
     }
-    console.log(width, outcome, 'retry, persistence and report passed');
+    console.log(width, outcome, skips, 'retry, persistence and report passed');
   } catch (e) {
     console.error((await page.locator('body').innerText()).slice(0, 900), errors);
     throw e;
@@ -264,6 +279,8 @@ try {
   await run(1280, 'voice');
   await run(390, 'typed');
   await run(768, 'review');
+  await run(1280, 'typed', [6]);
+  await run(390, 'typed', [2, 6]);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

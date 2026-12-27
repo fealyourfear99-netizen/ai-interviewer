@@ -83,6 +83,14 @@ try {
   // Keep both dashboards open from before linking to catch stale inboxes.
   await open(owner);
   await open(dev);
+  await owner.locator('#tr-D1').click();
+  assert.equal(await owner.getByRole('radio', { disabled: true }).count(), 3);
+  await owner.getByText(/Open Handoffs .* Team accounts/).waitFor();
+  await click(owner, 'Back to tree');
+  await dev.locator('#tr-D1').click();
+  await dev.locator('#tr-detail h2').waitFor();
+  assert.equal(await dev.getByRole('radio').count(), 0);
+  await click(dev, 'Back to tree');
   await click(owner, 'Handoffs');
   await owner.getByRole('combobox', { name: 'Piyush', exact: true }).selectOption(id);
   await owner.getByRole('button', { name: 'Save', disabled: false }).click();
@@ -90,7 +98,9 @@ try {
   await owner.getByRole('combobox', { name: 'Harshit', exact: true }).waitFor();
   await click(owner, 'Back to tree');
   await owner.locator('#tr-D1').click();
-  await owner.getByText('Offer task to a teammate').click();
+  assert.ok(await owner.getByRole('radio', { name: /Piyush/ }).isVisible());
+  assert.ok(await owner.getByRole('radio', { name: /Harshit/ }).isDisabled());
+  assert.equal(await owner.getByRole('button', { name: 'Send offer' }).count(), 0);
   await owner.getByRole('radio', { name: /Piyush/ }).check();
   await owner.getByRole('textbox', { name: /Note for/ }).fill('Review schema with me');
   await click(owner, 'Send offer');
@@ -122,8 +132,10 @@ try {
   await owner.getByText(/Aditya → Piyush · Accepted/).waitFor();
   // Return the task and undo the temporary link, as in a live verification.
   await click(owner, 'Back to tree');
+  await click(dev, 'List');
   await dev.locator('#tr-D1').click();
-  await dev.getByText('Offer task to a teammate').click();
+  assert.ok(await dev.getByRole('radio', { name: /Aditya/ }).isVisible());
+  assert.equal(await dev.getByRole('radio', { name: /Piyush/ }).count(), 0);
   await dev.getByRole('radio', { name: /Aditya/ }).check();
   await click(dev, 'Send offer');
   await dev.getByText('Awaiting approval').waitFor();

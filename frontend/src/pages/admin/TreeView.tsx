@@ -1,8 +1,9 @@
-import { Handoffs, TaskOffer, type Board, type Controls } from './Handoffs';
+import { canOffer, Handoffs, TaskOffer, type Board, type Controls } from './Handoffs';
 import { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
   ListTree,
+  Send,
   Network,
   User,
   Users,
@@ -150,8 +151,13 @@ export function TreeView({
     setSelected(id);
     setLog(false);
     setDetails(true);
-    if (!map && window.matchMedia('(max-width: 800px)').matches)
-      requestAnimationFrame(() => document.getElementById('tr-detail')?.focus());
+    if (!map)
+      requestAnimationFrame(() => {
+        const panel = document.getElementById('tr-detail');
+        if (!panel) return;
+        panel.scrollTop = 0;
+        if (window.matchMedia('(max-width: 800px)').matches) panel.focus();
+      });
   };
   const reset = () => {
     setFolded(false);
@@ -215,22 +221,27 @@ export function TreeView({
   const expandedGroups = searching
     ? visible.filter((g) => !closed.includes(g.name)).map((g) => g.name)
     : open;
-  const leaf = (t: Task) => (
-    <button
-      className="tr-task"
-      id={'tr-' + t.id}
-      aria-current={!log && selected === t.id}
-      onClick={() => focusNode(t.id)}
-    >
-      <i className={'tr-dot ' + status(t)}>{t.verified && <Check size={10} />}</i>
-      <small>{t.id}</small>
-      <span>{t.title}</span>
-      <em>
-        {status(t)}
-        {t.blockedBy.length > 0 && !t.held ? ' · ' + t.blockedBy.length : ''}
-      </em>
-    </button>
-  );
+  const leaf = (t: Task, taskOwner: string) => {
+    const offerable = canOffer(data.handoffs, t, taskOwner);
+    return (
+      <button
+        className="tr-task"
+        id={'tr-' + t.id}
+        title={offerable ? 'View task and choose a teammate for handoff' : undefined}
+        aria-current={!log && selected === t.id}
+        onClick={() => focusNode(t.id)}
+      >
+        <i className={'tr-dot ' + status(t)}>{t.verified && <Check size={10} />}</i>
+        <small>{t.id}</small>
+        <span>{t.title}</span>
+        <em>
+          {offerable && <Send aria-hidden="true" size={13} />}
+          {status(t)}
+          {t.blockedBy.length > 0 && !t.held ? ' · ' + t.blockedBy.length : ''}
+        </em>
+      </button>
+    );
+  };
   const close = () => {
     setDetails(false);
     setLog(false);
@@ -662,7 +673,7 @@ export function TreeView({
                                   {show && (
                                     <ul>
                                       {g.tasks.map((t) => (
-                                        <li key={t.id}>{leaf(t)}</li>
+                                        <li key={t.id}>{leaf(t, g.owner)}</li>
                                       ))}
                                     </ul>
                                   )}

@@ -74,6 +74,15 @@ function OfferCard({ board, offer, controls }: { board: Board; offer: Offer; con
     </>
   );
 }
+export function canOffer(board: Board | undefined, task: Task, owner: string) {
+  return Boolean(
+    board?.me &&
+    (board.accounts || board.me === owner) &&
+    !task.held &&
+    !task.verified &&
+    !board.offers.some((o) => o.task === task.id),
+  );
+}
 export function TaskOffer({
   data,
   task,
@@ -97,48 +106,54 @@ export function TaskOffer({
         <OfferCard board={board} offer={offer} controls={controls} />
       </section>
     );
-  if (!board.me || (!board.accounts && branch.owner !== board.me)) return null;
+  if (!canOffer(board, task, branch.owner)) return null;
   const choices = Object.keys(board.skills).filter((n) => n !== board.me && n !== branch.owner);
   const level = data.levels[branch.originalOwner || branch.owner];
   const available = choices.filter((n) => board.active.includes(n));
   return (
-    <details className="ho-box">
-      <summary>
-        <Send size={15} /> Offer task to a teammate
-      </summary>
-      <p>{branch.owner} keeps this task until someone accepts.</p>
-      {available.length === 0 ? (
-        <p>
-          {board.accounts
+    <section className="ho-box">
+      <fieldset>
+        <legend>
+          <Send size={15} aria-hidden="true" /> Hand off to
+        </legend>
+        {choices
+          .sort(
+            (a, b) =>
+              Number(available.includes(b)) - Number(available.includes(a)) ||
+              Number(data.levels[b] === level) - Number(data.levels[a] === level),
+          )
+          .map((name) => {
+            const enabled = available.includes(name);
+            return (
+              <label key={name} className="ho-choice">
+                <input
+                  type="radio"
+                  name="recipient"
+                  disabled={!enabled}
+                  checked={enabled && to === name}
+                  onChange={() => setTo(name)}
+                />
+                <span>
+                  <b>{name}</b> · {data.levels[name]}
+                  {enabled ? '' : ' · Not linked'}
+                  <small>{board.skills[name]}</small>
+                </span>
+              </label>
+            );
+          })}
+      </fieldset>
+      <p>
+        {available.length
+          ? branch.owner +
+            ' keeps this task until ' +
+            (available.includes(to) ? to : 'a teammate') +
+            ' accepts.'
+          : board.accounts
             ? 'Open Handoffs → Team accounts to link a teammate.'
             : 'Ask the owner to link another teammate.'}
-        </p>
-      ) : (
+      </p>
+      {available.includes(to) && (
         <>
-          <fieldset>
-            <legend>Choose by skill</legend>
-            {choices
-              .sort((a, b) => Number(data.levels[b] === level) - Number(data.levels[a] === level))
-              .map((name) => {
-                const enabled = available.includes(name);
-                return (
-                  <label key={name} className="ho-choice">
-                    <input
-                      type="radio"
-                      name="recipient"
-                      disabled={!enabled}
-                      checked={to === name}
-                      onChange={() => setTo(name)}
-                    />
-                    <span>
-                      <b>{name}</b> · {data.levels[name]}
-                      {enabled ? '' : ' · Not linked'}
-                      <small>{board.skills[name]}</small>
-                    </span>
-                  </label>
-                );
-              })}
-          </fieldset>
           <label>
             Note for your teammate (optional)
             <textarea
@@ -151,14 +166,14 @@ export function TaskOffer({
           </label>
           <button
             className="ho-primary"
-            disabled={!available.includes(to) || controls.busy}
+            disabled={controls.busy}
             onClick={() => controls.submit({ action: 'send', task: task.id, to, note })}
           >
             Send offer <ArrowRight size={15} />
           </button>
         </>
       )}
-    </details>
+    </section>
   );
 }
 

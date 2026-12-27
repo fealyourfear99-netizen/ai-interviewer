@@ -1,5 +1,6 @@
 // Serialize mutations against the durable interview row across Vercel instances.
 import crypto from 'node:crypto';
+import { QUESTION_RUBRIC } from '../reports/questionScoring.js';
 import { db, isPostgresConfigured } from '../db/database.js';
 import { getPostgresPool, withTransaction } from '../db/postgres.js';
 
@@ -43,6 +44,15 @@ export function candidateScorecard(raw) {
   const report = typeof raw === 'string' ? JSON.parse(raw) : raw;
   return {
     score: report.overall_score,
+    ...(report.overall_score != null && report.scoring_breakdown?.method === QUESTION_RUBRIC
+      ? {
+          scoring: {
+            explanation: report.overall_summary,
+            pointsPerSkip: report.scoring_breakdown.points_per_skip,
+            skippedQuestions: report.scoring_breakdown.skipped_questions,
+          },
+        }
+      : {}),
     questions: (report.question_evaluations || []).map((q) => ({
       question: q.question,
       answer: q.candidate_answer,

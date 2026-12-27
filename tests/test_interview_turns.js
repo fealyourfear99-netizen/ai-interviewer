@@ -117,8 +117,9 @@ const incomplete = evaluate(assessments.slice(1));
 assert.equal(incomplete.overall_score, null);
 assert.equal(candidateScorecard(incomplete).questions[5].score, null);
 assert.equal(evaluate([...assessments, assessments[0]]).evaluation_status, 'needs_review');
-assessments[0].criteria[0].source = '1.1';
-assert.equal(evaluate(assessments).overall_score, null);
+const crossQuestion = structuredClone(assessments);
+crossQuestion[0].criteria[0].source = '1.1';
+assert.equal(evaluate(crossQuestion).overall_score, null);
 const partial = pairQuestions([turns[0], turns[2], turns[3]]);
 assert.equal(partial[0].candidate_answer, null);
 assert.equal(partial[1].candidate_answer, 'Recorded answer 2');
@@ -169,6 +170,72 @@ console.log(
   'Q1: equivalent short answers, wrong answers, invalid evidence and explicit skips passed.',
 );
 
+// Q4: a skip costs its question plus five points regardless of position.
+function replaySkips(numbers, input = pairs) {
+  const rows = input.map((pair, i) =>
+    numbers.includes(i + 1) ? { ...pair, candidate_answer: 'Skip' } : pair,
+  );
+  const evidence = rows.map(({ question_turn }) => ({
+    question_turn,
+    criteria: [{ point: 'Supported', source: question_turn + '.1' }],
+  }));
+  return enforceStrictScoringAudit({
+    scoring_breakdown: { method: 'untrusted', score_cap: 25 },
+    question_evaluations: scoreAnswers(rows, evidence),
+  });
+}
+for (const [numbers, average, expected] of [
+  [[], 100, 100],
+  [[1], 83, 78],
+  [[6], 83, 78],
+  [[2, 5], 67, 57],
+  [[1, 2], 67, 57],
+  [[5, 6], 67, 57],
+  [[1, 2, 3, 4, 5, 6], 0, 0],
+]) {
+  const report = replaySkips(numbers);
+  assert.equal(report.overall_score, expected);
+  const breakdown = report.scoring_breakdown;
+  assert.equal(breakdown.method, 'question_evidence_v3');
+  assert.equal(breakdown.average_coverage_pct, average);
+  assert.equal(breakdown.negative_penalty_points, numbers.length * 5);
+  assert.equal(breakdown.score_cap, null);
+  assert.deepEqual(breakdown.skipped_questions, numbers);
+  const safe = candidateScorecard(report);
+  assert.equal(safe.scoring.explanation, report.overall_summary);
+  assert.deepEqual(safe.scoring.skippedQuestions, numbers);
+  assert.equal(safe.recommendation, undefined);
+  console.log('Q4', numbers, report.overall_summary);
+}
+const partialWithSkip = enforceStrictScoringAudit({
+  question_evaluations: scoreAnswers(
+    pairs.map((q, i) => (i === 0 ? { ...q, candidate_answer: 'Skip' } : q)),
+    assessments,
+  ),
+});
+// [0 skip, 100, 100, 50, 0 incorrect, 100] -> round(350 / 6) - 5
+assert.equal(partialWithSkip.overall_score, 53);
+assert.equal(partialWithSkip.scoring_breakdown.negative_penalty_points, 5);
+const twoSkips = replaySkips([2, 5]);
+assert.equal(twoSkips.recommendation, 'maybe');
+assert.match(twoSkips.overall_summary, /400 ÷ 6.*67.*10.*57/);
+assert.match(twoSkips.hiring_clarification, /Q2, Q5/);
+assert.equal(replaySkips([2], pairs.slice(0, 2)).overall_score, 45);
+const mixed = replaySkips(
+  [2, 5],
+  pairs.map((q, i) => (i === 3 ? { ...q, candidate_answer: '[inaudible]' } : q)),
+);
+assert.equal(mixed.overall_score, null);
+assert.equal(mixed.scoring_breakdown, undefined);
+assert.equal(candidateScorecard(mixed).scoring, undefined);
+const legacy = candidateScorecard({
+  ...twoSkips,
+  overall_score: 25,
+  scoring_breakdown: { method: 'question_evidence_v2' },
+});
+assert.equal(legacy.score, 25);
+assert.equal(legacy.scoring, undefined);
+
 // Exercise prompt construction, evidence IDs, the final skip deduction and saved candidate view.
 const { generateReport } = await import('../backend/src/reports/generator.js');
 const { GeminiProvider } = await import('../backend/src/ai/gemini.js');
@@ -207,6 +274,8 @@ try {
     [100, 100, 0, 0, 100, 100],
   );
   assert.equal(saved.score, 62);
+  assert.deepEqual(saved.scoring.skippedQuestions, [3]);
+  assert.match(saved.scoring.explanation, /400 ÷ 6.*67.*5.*62/);
 } finally {
   provider.mock.restore();
 }

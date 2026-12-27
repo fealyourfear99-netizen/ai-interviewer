@@ -12,7 +12,7 @@ type MapProps = {
   open: string[];
   toggle: (name: string) => void;
   focus: (id: string) => void;
-  leaf: (task: Task) => ReactNode;
+  leaf: (task: Task, owner: string) => ReactNode;
 };
 
 // Measure the rendered cards so the forks follow wrapped labels and responsive columns.
@@ -165,7 +165,7 @@ export function ProjectMap({
                                 key={t.id}
                                 className={'tm-leaf' + (active?.id === t.id ? ' tm-current' : '')}
                               >
-                                {leaf(t)}
+                                {leaf(t, g.owner)}
                               </div>
                             ))}
                           </div>

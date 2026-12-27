@@ -66,6 +66,16 @@
   border-color: var(--tr-green);
   background: #e4f4e6;
 }
+.fh-tree .tr-task em svg,
+.ho-box legend svg {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.ho-box legend {
+  color: var(--tr-green);
+  font-weight: 650;
+}
 .ho-choice input {
   accent-color: var(--tr-green);
   flex: none;

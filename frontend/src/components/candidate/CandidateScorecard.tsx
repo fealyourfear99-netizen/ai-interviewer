@@ -1,6 +1,7 @@
 import { ChevronDown, CheckCircle, BookOpen } from 'lucide-react';
 export interface FinalReport {
   score: number | null;
+  scoring?: { explanation: string; pointsPerSkip: number; skippedQuestions: number[] };
   questions: {
     question: string;
     answer: string;
@@ -24,6 +25,18 @@ export function CandidateScorecard({ report }: { report: FinalReport }) {
           </>
         )}
       </div>
+      {report.scoring && (
+        <section className="my-4 text-sm">
+          <h4>How your score was calculated</h4>
+          {report.scoring.skippedQuestions.length > 0 && (
+            <p>
+              Each skipped question counts as zero in the average and costs{' '}
+              {report.scoring.pointsPerSkip} extra points.
+            </p>
+          )}
+          <p>{report.scoring.explanation}</p>
+        </section>
+      )}
       {report.questions.length > 0 && (
         <p className="text-sm text-[var(--muted)]">
           Choose a question to see your answer and what you could improve
@@ -33,6 +46,7 @@ export function CandidateScorecard({ report }: { report: FinalReport }) {
         <details key={i}>
           <summary>
             <span>{i + 1}</span>
+            {report.scoring?.skippedQuestions.includes(i + 1) && 'Skipped · '}
             {q.question}
             <ChevronDown aria-hidden="true" size={18} />
           </summary>

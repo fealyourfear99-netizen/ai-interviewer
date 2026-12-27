@@ -16,7 +16,7 @@ Difficulty describes the work and grants no admin permissions. Each group has on
 ## Handing off work
 
 1. The owner uses **Project tree → Handoffs → Team accounts** to link each verified, active teammate. Aditya is the owner by default. Linking grants no admin role. Replacing a link cancels related pending offers.
-2. Open an unverified, non-held task. Choose **Offer task to a teammate**, review skills, select a recipient, add an optional note and send. Team members can offer their own tasks. The owner can offer any open task to another teammate.
+2. Click a task with the paper plane icon in Tree or List. Under **Hand off to**, select a linked teammate by skill, add an optional note and choose **Send offer**. Unlinked names are disabled. Team members can offer their own tasks. The owner can offer any open task to another teammate.
 3. The recipient opens **Handoffs** and reviews the task and prerequisites. Only their linked account can accept or decline. The sender or owner may withdraw. The tree checks for offers when opening Handoffs, on return to the tab and every minute while visible.
 4. Acceptance moves only that task. Its original difficulty, dependencies and evidence remain unchanged. Declines leave ownership intact. Check **Recent decisions** for the outcome. Keep notes free of secrets and candidate data.
 
@@ -29,6 +29,8 @@ The server uses the versioned `admin_project_board` record and logs decisions in
 3. Work in a preview branch. Do not move the live domain, trigger paid services, use production candidate data or change infrastructure as part of a local test. Deepgram and production switch remain held. Verify assumptions against the current branch. The separate CI branch and uncommitted workstation changes are outside this baseline.
 
 ## Change and verify
+
+Use the [Q4 scoring rubric](scoring.md) for verbal interview marks and skipped questions.
 
 - Add a failing test first for regressions. Use Node 22.12+ with npm ci. Run Prettier on changed source files, npm run typecheck, npm run build, npm test with isolated test secrets and no production DB. For the built admin UI, run node tests/project-tree-ui.mjs with the playwright package and Chromium installed. The UI test uses mocked HTTP responses. The security suite uses real local routes and disposable SQLite.
 - Check the scope in the task. Static inspection cannot prove a live flow. Record provider, device, expected and observed outcome, environment and sanitized artifact reference when relevant. Never include credentials or personal data. Git evidence is a reviewer attestation, not tamper-proof certification.

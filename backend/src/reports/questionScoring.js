@@ -114,6 +114,10 @@ export function scoreAnswers(pairs, assessments) {
   });
 }
 
+// See docs/project/scoring.md. Changes to the formula require a new version.
+export const QUESTION_RUBRIC = 'question_evidence_v3';
+const SKIP_PENALTY = 5;
+
 export function enforceStrictScoringAudit(report) {
   const questions = report.question_evaluations;
   if (
@@ -121,8 +125,9 @@ export function enforceStrictScoringAudit(report) {
     questions.some((q) => q.coverage_score == null) ||
     report.evaluation_status === 'needs_review'
   ) {
+    const { scoring_breakdown, ...unscored } = report;
     return {
-      ...report,
+      ...unscored,
       evaluation_status: 'needs_review',
       overall_score: null,
       candidate_verdict: 'NEEDS_REVIEW',
@@ -133,37 +138,45 @@ export function enforceStrictScoringAudit(report) {
         : 'Review the transcript and unverified question evidence.',
     };
   }
-  const skipped = questions.filter((q) => q.skipped).length;
-  const average = Math.round(
-    questions.reduce((sum, q) => sum + q.coverage_score, 0) / questions.length,
-  );
-  const penalty = skipped * 5;
-  const cap = skipped >= 2 || skipped / questions.length >= 0.35 ? 25 : 100;
-  const score = Math.min(cap, Math.max(0, average - penalty));
+  const skippedQuestions = questions.flatMap((q, i) => (q.skipped ? [i + 1] : []));
+  const skipped = skippedQuestions.length;
+  const total = questions.reduce((sum, q) => sum + q.coverage_score, 0);
+  const average = Math.round(total / questions.length);
+  const penalty = skipped * SKIP_PENALTY;
+  const score = Math.max(0, average - penalty);
   const [candidate_verdict, recommendation] =
     score >= 75
       ? ['RECOMMENDED_HIRE', 'advance']
       : score >= 50
         ? ['BORDERLINE_REVIEW', 'maybe']
         : ['NOT_RECOMMENDED', 'reject'];
-  const summary =
-    `Average question coverage: ${average}%. Skipped: ${skipped}. Deduction: ${penalty} points.` +
-    (cap === 25 ? ' Skip cap: 25.' : '') +
-    ` Final score: ${score}/100.`;
+  const calculation =
+    total % questions.length
+      ? `${total} ÷ ${questions.length} rounds to ${average}.`
+      : `${total} ÷ ${questions.length} = ${average}.`;
+  const deduction = skipped
+    ? `${skipped} × ${SKIP_PENALTY} = ${penalty} points deducted for skipping. ` +
+      (penalty > average ? 'Scores stop at zero.' : `${average} − ${penalty} = ${score}.`)
+    : 'No skip deduction.';
+  const summary = `Average question score · ${calculation} ${deduction} Final score · ${score}/100.`;
   return {
     ...report,
     overall_score: score,
     candidate_verdict,
     recommendation,
     overall_summary: summary,
-    hiring_clarification: summary,
+    hiring_clarification: skipped
+      ? `Skipped ${skippedQuestions.map((n) => 'Q' + n).join(', ')}. Each counts as zero in the average and costs ${SKIP_PENALTY} extra points. There is no skip cap.`
+      : 'All questions were answered and weighted equally.',
     scoring_breakdown: {
-      method: 'question_evidence_v2',
+      method: QUESTION_RUBRIC,
+      skipped_questions: skippedQuestions,
+      points_per_skip: SKIP_PENALTY,
       questions_evaluated: questions.length,
       skipped_or_unknown_count: skipped,
       negative_penalty_points: penalty,
       average_coverage_pct: average,
-      score_cap: cap,
+      score_cap: null,
       standardized_score: score,
     },
   };
