@@ -286,5 +286,14 @@
     "commit": "099ce04f3c604ac58330195bc42ce1fcc98f573a",
     "definition": "695cc8b0f19870b6b9b986f0a59c517df6548d8ca1773432f8e8cf5b2ae49e36",
     "evidence": "Published v1 producers and receivers in docs/project/room-events.md. Local npm test with tests/test_room_events.mjs, two invitations, Express, disposable SQLite and mocked speech. Reproduced a wrong-session start returning 200, now 409. Rejected stale, malformed and late events. Concurrent identical answers and warnings produced one write each. Built Chromium tests/audio-retry-ui.mjs passed 1280/390/768 px. Six-question desktop and mobile runs reloaded at question six and after submit. Mismatched and repeated transcript delivery left the draft intact. One microphone warning stayed separate with an unchanged 100 score. Fullscreen, hiring, typecheck and build passed. No live providers or PostgreSQL tested."
+  },
+  {
+    "id": "D1",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-27T10:50:11.182Z",
+    "commit": "330c8e94575a8371ce7fd5743b252bf4052eaca3",
+    "definition": "40633d3b36a903e00ae22ebd9c30f05a54f2d055b644d5aeb289b806d20f8f5e",
+    "evidence": "npm run test:db-parity on isolated PostgreSQL 16.16 with synthetic data. Fresh install and legacy upgrade passed all four migrations. Replays preserved jobs, six answers, coding submissions, drafts, history and recruiter and candidate reports. Verified room scorecard readback, admin routes, role revocations and rollback on DDL failure, orphan, invalid JSON and parent mismatch. npm test, typecheck and build passed. No production connection."
   }
 ]
