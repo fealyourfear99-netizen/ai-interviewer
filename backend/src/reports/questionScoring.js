@@ -1,3 +1,4 @@
+import { missingAnswerStatus } from '../interview/missingAnswer.js';
 import { intentOf } from '../interview/brain.js';
 
 // Only credit evidence found in the answer to this question. Earlier turns can
@@ -24,9 +25,8 @@ export function pairQuestions(turns) {
 
 // Give the model stable references so it never needs to retype long quotes.
 export function evidenceFor(pair) {
-  const sentences = (pair.candidate_answer || '')
-    .split(/(?<=[.!?])\s+|\n+/)
-    .filter((s) => s.trim());
+  if (missingAnswerStatus(pair.candidate_answer)) return {};
+  const sentences = pair.candidate_answer.split(/(?<=[.!?])\s+|\n+/).filter((s) => s.trim());
   return Object.fromEntries(
     sentences.map((text, i) => [pair.question_turn + '.' + (i + 1), text.trim()]),
   );
@@ -35,10 +35,30 @@ export function evidenceFor(pair) {
 export function scoreAnswers(pairs, assessments) {
   const rows = Array.isArray(assessments) ? assessments : [];
   return pairs.map((pair) => {
-    const base = { ...pair, candidate_answer: pair.candidate_answer ?? 'No answer provided' };
-    if (intentOf(pair.candidate_answer || '') === 'skip') {
+    const missing =
+      pair.answer_status === 'recording_failed' && pair.candidate_answer == null
+        ? 'recording_failed'
+        : missingAnswerStatus(pair.candidate_answer);
+    if (missing) {
+      const reason =
+        missing === 'unanswered' ? 'No answer was submitted.' : 'No usable recording was received.';
+      return {
+        ...pair,
+        candidate_answer: reason,
+        answer_status: missing,
+        correctness: 'Needs review',
+        correctness_level: null,
+        coverage_score: null,
+        covered_points: [],
+        missing_points: [],
+        technical_notes: reason + ' Review before scoring.',
+      };
+    }
+    const base = { ...pair };
+    if (intentOf(pair.candidate_answer) === 'skip') {
       return {
         ...base,
+        answer_status: 'skipped',
         skipped: true,
         correctness: 'Skipped',
         correctness_level: 0,
@@ -108,7 +128,9 @@ export function enforceStrictScoringAudit(report) {
       candidate_verdict: 'NEEDS_REVIEW',
       recommendation: 'needs_review',
       overall_summary: 'Some answers need manual review before a score can be assigned.',
-      hiring_clarification: 'Review the transcript and unverified question evidence.',
+      hiring_clarification: questions.some((q) => q.answer_status === 'recording_failed')
+        ? 'A recording failed. Follow up with the candidate before scoring.'
+        : 'Review the transcript and unverified question evidence.',
     };
   }
   const skipped = questions.filter((q) => q.skipped).length;

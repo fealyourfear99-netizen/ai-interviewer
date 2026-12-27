@@ -122,7 +122,7 @@ assert.equal(evaluate(assessments).overall_score, null);
 const partial = pairQuestions([turns[0], turns[2], turns[3]]);
 assert.equal(partial[0].candidate_answer, null);
 assert.equal(partial[1].candidate_answer, 'Recorded answer 2');
-assert.equal(scoreAnswers(partial, [])[0].coverage_score, 0);
+assert.equal(scoreAnswers(partial, [])[0].coverage_score, null);
 console.log(
   'Scoring, turn alignment, short answers and missing or cross-question evidence checks passed.',
 );
@@ -216,3 +216,38 @@ assert.equal(offline.overall_score, null);
 assert.equal(offline.question_evaluations[0].correctness, 'Needs review');
 assert.equal(offline.question_evaluations[2].correctness, 'Skipped');
 console.log('Q1: six-answer report, saved scorecard and offline review passed.');
+
+// Q2: absence of usable audio is never evidence of an intentional skip.
+const { enrichInterviewRow } = await import('../backend/src/interview/results.js');
+for (const [answer, status] of [
+  [null, 'unanswered'],
+  ['  ', 'unanswered'],
+  ['[inaudible]', 'recording_failed'],
+  ['No speech detected.', 'recording_failed'],
+  ['[Recording failed]', 'recording_failed'],
+  ['[No audio captured]', 'recording_failed'],
+  ['(silence)', 'recording_failed'],
+]) {
+  const missing = scoreAnswers(
+    [{ ...pairs[0], candidate_answer: answer }],
+    [{ question_turn: 1, criteria: [{ point: 'irrelevant', source: null }] }],
+  )[0];
+  assert.equal(missing.answer_status, status);
+  assert.equal(missing.coverage_score, null);
+  assert.ok(!missing.skipped);
+  const review = enforceStrictScoringAudit({
+    overall_score: 0,
+    recommendation: 'reject',
+    candidate_verdict: 'NOT_RECOMMENDED',
+    question_evaluations: [missing, ...complete.question_evaluations.slice(1)],
+  });
+  assert.equal(review.overall_score, null);
+  assert.equal(review.recommendation, 'needs_review');
+  assert.equal(review.candidate_verdict, 'NEEDS_REVIEW');
+  assert.equal(candidateScorecard(review).questions[0].score, null);
+  assert.equal(
+    enrichInterviewRow({ state: 'report_ready', report_json: JSON.stringify(review) }).category,
+    'pending',
+  );
+}
+console.log('Q2: missing recordings and unanswered turns stay pending for human review.');

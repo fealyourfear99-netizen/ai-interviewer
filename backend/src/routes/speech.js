@@ -1,3 +1,5 @@
+import { missingAnswerStatus } from '../interview/missingAnswer.js';
+import { hydrateInterviewFromPostgres } from '../services/supabaseLiveSync.js';
 import { readInterviewSession } from '../interview/sessionStore.js';
 import { hiringBlocked } from '../interview/hiring.js';
 import { getProviderForOrg } from '../interview/engine.js';
@@ -15,7 +17,11 @@ export function registerSpeechRoutes(app, { upload, getOrHydrateInterview }) {
     try {
       const rawToken = req.params.token;
 
-      const interview = getOrHydrateInterview(rawToken);
+      let interview = getOrHydrateInterview(rawToken);
+      if (!interview) {
+        await hydrateInterviewFromPostgres(rawToken);
+        interview = getOrHydrateInterview(rawToken);
+      }
       if (!interview) return res.status(404).json({ error: 'Invalid interview session' });
       if (
         !['completed', 'report_ready', 'disqualified'].includes(interview.state) &&
@@ -23,7 +29,7 @@ export function registerSpeechRoutes(app, { upload, getOrHydrateInterview }) {
       )
         return;
 
-      if (interview.state === 'completed' || interview.state === 'disqualified') {
+      if (['completed', 'report_ready', 'disqualified'].includes(interview.state)) {
         return res.status(400).json({ error: 'Interview session is not active' });
       }
 
@@ -45,7 +51,7 @@ export function registerSpeechRoutes(app, { upload, getOrHydrateInterview }) {
       const provider = getProviderForOrg(interview.org_id);
       const transcript = await provider.transcribeAudio(audioBuffer, mimeType);
 
-      if (!transcript?.trim())
+      if (missingAnswerStatus(transcript))
         return res
           .status(422)
           .json({ error: 'No speech detected. Try recording again or type your answer.' });

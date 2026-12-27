@@ -1,5 +1,5 @@
 import notice from '../../../../backend/src/interview/notice.json';
-import { report as reportIncident } from '@/lib/incidents/recovery';
+import { useAnswerRecording } from './useAnswerRecording';
 import { deviceSpeech, requestVoice } from '@/lib/interviewVoice';
 import { useInterviewRoom } from '@/hooks/useInterviewRoom';
 import { interviewChannels, interviewDestination } from '@/lib/interviewLinks';
@@ -71,13 +71,6 @@ export function useCandidatePortal() {
   const audioUrl = useRef('');
   const [speakingAi, setSpeakingAi] = useState(false);
   const audioElRef = useRef<HTMLAudioElement | null>(null);
-
-  // Voice recording -> /i/:token/transcribe
-  const [recording, setRecording] = useState(false);
-  const [transcribing, setTranscribing] = useState(false);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
-  const recStreamRef = useRef<MediaStream | null>(null);
 
   // Coding workbench
   const needsResume = Boolean(session?.resume_required && !session.resume_attached);
@@ -246,7 +239,6 @@ export function useCandidatePortal() {
     (error: unknown) => {
       if (!(error instanceof ApiError) || error.payload.code !== 'HIRING_CLOSED') return false;
       stopAiAudio();
-      recStreamRef.current?.getTracks().forEach((track) => track.stop());
       setStage('hiring_closed');
       return true;
     },
@@ -380,9 +372,6 @@ export function useCandidatePortal() {
     return () => {
       controller.abort();
       stopAiAudio();
-      if (recStreamRef.current) {
-        recStreamRef.current.getTracks().forEach((t) => t.stop());
-      }
     };
   }, [resolvedToken, publicJobId, handleClosed, loadSession, stopAiAudio]);
 
@@ -398,6 +387,12 @@ export function useCandidatePortal() {
   }, [stage, session?.show_timer]);
 
   const live = stage === 'in_progress';
+  const capture = useAnswerRecording(
+    resolvedToken,
+    live ? lastAiTurn?.idx : undefined,
+    (text) => setAnswerText((previous) => [previous.trim(), text].filter(Boolean).join(' ')),
+    handleClosed,
+  );
   const room = useInterviewRoom(
     live,
     resolvedToken,
@@ -411,12 +406,7 @@ export function useCandidatePortal() {
     },
     () => {
       stopAiAudio();
-      if (recorderRef.current) {
-        recorderRef.current.onstop = null;
-        recorderRef.current.ondataavailable = null;
-      }
-      recStreamRef.current?.getTracks().forEach((track) => track.stop());
-      setRecording(false);
+      capture.interrupt();
     },
   );
   const blocked = live && room.gate !== null;
@@ -571,8 +561,9 @@ export function useCandidatePortal() {
     }
   };
 
-  const completeInterviewSession = async () => {
-    if (blocked || room.ending.current) return;
+  const completeInterviewSession = async (endEarly = false) => {
+    if (blocked || room.ending.current || capture.active.current || finishing) return;
+    if (endEarly && (answerText.trim() || submittingAnswer)) return;
     if (!resolvedToken) return;
     stopAiAudio();
     setErrorMsg('');
@@ -583,9 +574,12 @@ export function useCandidatePortal() {
         {
           method: 'POST',
           skipAuth: true,
-          body: JSON.stringify(
-            compilerEnabled ? { code_draft: codeText, code_lang: codeLang } : {},
-          ),
+          body: JSON.stringify({
+            ...(compilerEnabled ? { code_draft: codeText, code_lang: codeLang } : {}),
+            ...(endEarly
+              ? { endAtQuestion: lastAiTurn?.idx, recordingFailed: Boolean(capture.issue) }
+              : {}),
+          }),
         },
       );
       if (room.ending.current) return;
@@ -594,8 +588,13 @@ export function useCandidatePortal() {
     } catch (err) {
       if (handleClosed(err)) return;
       if (room.ending.current) return;
+      if (err instanceof ApiError && err.status === 409 && !room.ending.current) {
+        await loadSession(resolvedToken);
+        setErrorMsg(err.message);
+        return;
+      }
       setErrorMsg('We couldn’t confirm submission. Check your connection and try again.');
-      setStage('completed');
+      if (!endEarly) setStage('completed');
     } finally {
       setFinishing(false);
     }
@@ -608,8 +607,7 @@ export function useCandidatePortal() {
       !answerText.trim() ||
       submittingAnswer ||
       finishing ||
-      recording ||
-      transcribing
+      capture.active.current
     )
       return;
     stopAiAudio();
@@ -688,73 +686,11 @@ export function useCandidatePortal() {
     }
   };
 
-  const toggleRecording = async () => {
-    if (!resolvedToken) return;
-    if (recording && recorderRef.current) {
-      recorderRef.current.stop();
-      setRecording(false);
-      return;
-    }
-
+  const toggleRecording = () => {
+    if (blocked || room.ending.current || submittingAnswer || finishing) return;
     stopAiAudio();
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!room.canPlay()) {
-        stream.getTracks().forEach((t) => t.stop());
-        return;
-      }
-      recStreamRef.current = stream;
-      for (const track of stream.getAudioTracks()) {
-        const lost = () => {
-          if (recStreamRef.current === stream && recorderRef.current?.state === 'recording')
-            room.microphoneInterrupted();
-        };
-        track.addEventListener('mute', lost, { once: true });
-        track.addEventListener('ended', lost, { once: true });
-      }
-      chunksRef.current = [];
-      const mr = new MediaRecorder(stream);
-      recorderRef.current = mr;
-
-      mr.ondataavailable = (ev) => {
-        if (ev.data.size > 0) chunksRef.current.push(ev.data);
-      };
-
-      mr.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(chunksRef.current, { type: mr.mimeType || 'audio/webm' });
-        if (blob.size < 200) return;
-        setTranscribing(true);
-        try {
-          const fd = new FormData();
-          fd.append('audio', blob, 'answer.webm');
-          const res = await apiFetch<{ success?: boolean; transcript?: string }>(
-            `/i/${encodeURIComponent(resolvedToken)}/transcribe`,
-            {
-              method: 'POST',
-              skipAuth: true,
-              body: fd,
-            },
-          );
-          if (res.transcript) {
-            setAnswerText((prev) =>
-              prev ? `${prev.trim()} ${res.transcript!.trim()}` : res.transcript!.trim(),
-            );
-          }
-        } catch (err) {
-          if (handleClosed(err)) return;
-          setErrorMsg(err instanceof ApiError ? err.message : 'Voice transcription failed.');
-        } finally {
-          setTranscribing(false);
-        }
-      };
-
-      mr.start();
-      setRecording(true);
-    } catch {
-      reportIncident('microphone');
-      setErrorMsg('Microphone unavailable. Type your answer directly below.');
-    }
+    setErrorMsg('');
+    return capture.toggle(room);
   };
 
   const handleSaveDraft = async () => {
@@ -902,14 +838,14 @@ export function useCandidatePortal() {
     compilerEnabled,
     showCodePanel,
     lastAiTurn,
-    recording,
+    recordingPhase: capture.phase,
+    recordingIssue: capture.issue,
     submittingAnswer,
     enableVoice,
     speakQuestion,
     setShowCodePanel,
     assistance,
     answerText,
-    transcribing,
     finishing,
     toggleRecording,
     setAnswerText,

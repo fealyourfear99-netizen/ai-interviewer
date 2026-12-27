@@ -25,7 +25,8 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
     showCodePanel,
     speakingAi,
     lastAiTurn,
-    recording,
+    recordingPhase,
+    recordingIssue,
     submittingAnswer,
     stopAiAudio,
     enableVoice,
@@ -35,7 +36,6 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
     voiceNotice,
     session,
     answerText,
-    transcribing,
     finishing,
     toggleRecording,
     setAnswerText,
@@ -62,8 +62,9 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
   const total = questionCount(session?.max_questions);
   const current = turns.filter((t) => t.role === 'ai').length;
   const [confirmFinish, setConfirmFinish] = useState(false);
-  useEffect(() => setConfirmFinish(false), [current, stage, submittingAnswer]);
-  const busy = finishing || submittingAnswer || recording || transcribing;
+  useEffect(() => setConfirmFinish(false), [current, stage, submittingAnswer, recordingPhase]);
+  const recording = recordingPhase === 'recording';
+  const busy = finishing || submittingAnswer || recordingPhase !== 'idle';
   return (
     <>
       {stage === 'in_progress' && (
@@ -126,7 +127,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                     {lastAiTurn?.text && (
                       <button
                         type="button"
-                        disabled={recording || submittingAnswer}
+                        disabled={busy}
                         onClick={() => {
                           if (speakingAi) stopAiAudio();
                           else {
@@ -174,7 +175,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                   </span>
                   <button
                     type="button"
-                    disabled={transcribing || submittingAnswer || finishing}
+                    disabled={busy && !recording}
                     onClick={() => void toggleRecording()}
                     className="inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-1.5 font-mono text-[12px] font-medium transition-colors"
                     style={{
@@ -183,10 +184,10 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                       color: recording ? 'var(--accent)' : 'var(--text)',
                     }}
                   >
-                    {transcribing ? (
+                    {recordingPhase === 'transcribing' || recordingPhase === 'starting' ? (
                       <>
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        Transcribing…
+                        {recordingPhase === 'starting' ? 'Opening microphone…' : 'Transcribing…'}
                       </>
                     ) : recording ? (
                       <>
@@ -196,12 +197,17 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                     ) : (
                       <>
                         <Mic className="h-3.5 w-3.5" />
-                        Dictate answer
+                        {recordingIssue ? 'Retry recording' : 'Dictate answer'}
                       </>
                     )}
                   </button>
                 </div>
 
+                {recordingIssue && (
+                  <p role="alert" className="mb-3 text-sm text-[var(--status-amber-text)]">
+                    {recordingIssue} Retry recording or type your answer. Nothing was submitted.
+                  </p>
+                )}
                 <textarea
                   rows={session?.word_editor_required ? 14 : 5}
                   aria-label={session?.word_editor_required ? 'Written document' : 'Your response'}
@@ -238,13 +244,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                   </button>
                   <button
                     type="button"
-                    disabled={
-                      !answerText.trim() ||
-                      submittingAnswer ||
-                      finishing ||
-                      recording ||
-                      transcribing
-                    }
+                    disabled={!answerText.trim() || busy}
                     onClick={() => void submitAnswer()}
                     className="r1-btn-primary disabled:cursor-not-allowed disabled:opacity-50"
                   >
@@ -270,7 +270,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                     <p role="status" className="text-sm">
                       {answerText.trim()
                         ? 'You have an unsent answer. Submit it above, or clear the text to end early without it.'
-                        : 'End this interview now? Only submitted answers will count. You won’t be able to return.'}
+                        : 'This question is unanswered. You can record again or type a response. Ending now sends the interview for human review without a score.'}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button
@@ -284,9 +284,9 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                         <button
                           type="button"
                           className="r1-btn-secondary"
-                          onClick={() => void completeInterviewSession()}
+                          onClick={() => void completeInterviewSession(true)}
                         >
-                          End interview
+                          End for review
                         </button>
                       )}
                     </div>

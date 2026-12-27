@@ -1,3 +1,4 @@
+import { missingAnswerStatus } from './missingAnswer.js';
 import { intentOf, assistance, localProbe, readQuestion } from './brain.js';
 import crypto from 'crypto';
 import fs from 'fs';
@@ -84,6 +85,12 @@ export async function processInterviewTurn({
   if (['completed', 'report_ready'].includes(interview.state)) return { isCompleted: true };
   if (interview.state === 'disqualified')
     throw Object.assign(new Error('Interview closed.'), { status: 409 });
+  // A null text without an index starts/resumes the interview. An empty submission must not advance it.
+  if ((questionIndex != null || candidateText != null) && missingAnswerStatus(candidateText)) {
+    throw Object.assign(new Error('No answer received. Record again or type your answer.'), {
+      status: 422,
+    });
+  }
   if (
     (!candidateText && last?.role === 'ai') ||
     (candidateText && questionIndex != null && last?.idx !== questionIndex)

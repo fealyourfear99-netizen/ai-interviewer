@@ -65,7 +65,7 @@ export function validateEvidenceQuotes(reportJson, transcriptTurns) {
 /**
  * Generate evidence-backed structured hiring report
  */
-export async function generateReport(interviewId, transcript) {
+export async function generateReport(interviewId, transcript, { recordingFailedAt = null } = {}) {
   const interview = db.prepare('SELECT * FROM interviews WHERE id = ?').get(interviewId);
   if (!interview) throw new Error('Interview not found');
 
@@ -76,6 +76,10 @@ export async function generateReport(interviewId, transcript) {
     db.prepare('SELECT * FROM turns WHERE interview_id = ? ORDER BY idx ASC').all(interviewId);
 
   const pairs = pairQuestions(turns);
+  const last = pairs.at(-1);
+  if (last && last.question_turn === recordingFailedAt && last.candidate_answer == null) {
+    last.answer_status = 'recording_failed';
+  }
   const promptInput = JSON.stringify({
     title: job.title,
     skills: job.skills,

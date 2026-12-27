@@ -21,7 +21,7 @@ export function registerAnswersRoutes(
   app.post('/i/:token/answer', async (req, res) => {
     try {
       const rawToken = req.params.token;
-      const answerText = req.body.answerText || req.body.text || null;
+      const answerText = req.body.answerText ?? req.body.text ?? null;
 
       let interview = getOrHydrateInterview(rawToken);
       if (!interview) {
@@ -81,6 +81,18 @@ export function registerAnswersRoutes(
           throw Object.assign(new Error('Interview closed.'), { status: 409 });
         const existing = await savedReport(session);
         if (existing) return { cached: true, finalReport: existing };
+        // Only an explicit early finish for the current prompt may leave it unanswered.
+        const last = session.turns.at(-1);
+        if (
+          session.interview.state === 'in_progress' &&
+          last?.role === 'ai' &&
+          req.body?.endAtQuestion !== last.idx
+        ) {
+          throw Object.assign(
+            new Error('Your last answer is missing. Retry recording or type your answer.'),
+            { status: 409 },
+          );
+        }
         // Auto-evaluate candidate code draft on server if candidate didn't click submit before finishing
         try {
           const ivRow = db
@@ -145,7 +157,15 @@ export function registerAnswersRoutes(
         ).run(interview.id);
 
         // Generate evidence-backed report automatically
-        const report = await generateReport(interview.id, session.turns);
+        const report = await generateReport(interview.id, session.turns, {
+          // A client can only describe an unanswered prompt, never override a saved answer.
+          recordingFailedAt:
+            last?.role === 'ai' &&
+            req.body?.recordingFailed === true &&
+            req.body?.endAtQuestion === last.idx
+              ? last.idx
+              : null,
+        });
         if (session.client) {
           const row = db
             .prepare('SELECT id, model FROM reports WHERE interview_id=?')

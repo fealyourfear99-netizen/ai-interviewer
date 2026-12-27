@@ -34,6 +34,8 @@ function classifyCandidateResult(
     return manual;
   }
 
+  if (verdict === 'NEEDS_REVIEW' || verdict === 'needs_review') return 'pending';
+
   if (typeof score === 'number' && Number.isFinite(score)) {
     if (score >= selectedCutoff) return 'selected';
     if (score >= borderlineCutoff) return 'borderline';
@@ -84,7 +86,8 @@ export function enrichInterviewRow(row, selectedCutoff = 70, borderlineCutoff = 
   if (row.report_json) {
     try {
       const parsed = JSON.parse(row.report_json);
-      const rawScore = parsed.overall_score ?? parsed.score;
+      const rawScore =
+        parsed.evaluation_status === 'needs_review' ? null : (parsed.overall_score ?? parsed.score);
       if (
         rawScore !== null &&
         rawScore !== undefined &&

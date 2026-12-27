@@ -239,7 +239,7 @@ export class GeminiProvider {
                 },
               },
               {
-                text: 'You are a high-precision speech-to-text transcriber for technical interviews. Transcribe the spoken audio verbatim in English or Hinglish. Output ONLY the raw transcribed text with zero formatting, quotes, or conversation commentary.',
+                text: 'You are a high-precision speech-to-text transcriber for technical interviews. Transcribe the spoken audio verbatim in English or Hinglish. Output ONLY the raw transcribed text with zero formatting, quotes, or conversation commentary. If there is no intelligible speech, return [inaudible]. Never substitute a skip or guess an answer.',
               },
             ],
           },
