@@ -295,5 +295,14 @@
     "commit": "330c8e94575a8371ce7fd5743b252bf4052eaca3",
     "definition": "40633d3b36a903e00ae22ebd9c30f05a54f2d055b644d5aeb289b806d20f8f5e",
     "evidence": "npm run test:db-parity on isolated PostgreSQL 16.16 with synthetic data. Fresh install and legacy upgrade passed all four migrations. Replays preserved jobs, six answers, coding submissions, drafts, history and recruiter and candidate reports. Verified room scorecard readback, admin routes, role revocations and rollback on DDL failure, orphan, invalid JSON and parent mismatch. npm test, typecheck and build passed. No production connection."
+  },
+  {
+    "id": "D2",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-27T11:07:33.126Z",
+    "commit": "d69d23bc4cadea7ec9a1993f427f893aefb6f26c",
+    "definition": "639683a3553e7ccf3867e757de8821fb96c6532df0e624779907785eadbea1fa",
+    "evidence": "npm run test:tenants with two synthetic companies passed 104 PostgreSQL 16.16 and 102 SQLite HTTP checks. Both directions verified scoped jobs, invitations, candidates, answers, code, reports, snapshots, sharing, exports, decisions and stale membership. Reproduced mixed-organization results before the fix. A restricted reader with SELECT saw zero rows on 12 populated tables after migration replay. D1, npm test, candidate, hiring, link and age tests, typecheck and build passed. Local only, no production data."
   }
 ]
