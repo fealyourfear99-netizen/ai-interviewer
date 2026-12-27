@@ -34,6 +34,7 @@ const parents = new Map([
   ['candidates', ['org_id']],
   ['interviews', ['job_id', 'candidate_id']],
   ['turns', ['interview_id']],
+  ['usage_events', ['org_id', 'interview_id', 'kind']],
   ['reports', ['interview_id']],
 ]);
 async function checkParent(client, table, row) {
@@ -272,6 +273,14 @@ export async function runMigration({ sqlitePath = defaultPath } = {}) {
         ON CONFLICT (id) DO NOTHING
       `,
       mapRow: (r) => [r.id, r.interview_id, r.idx, r.role, r.text, r.skill, r.level, r.created_at],
+    },
+    {
+      name: 'usage_events',
+      sqliteSql:
+        "SELECT * FROM usage_events WHERE kind='interview_completed' AND id='completion_' || interview_id",
+      insertSql:
+        'INSERT INTO usage_events (id, org_id, interview_id, kind, created_at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING',
+      mapRow: (r) => [r.id, r.org_id, r.interview_id, r.kind, r.created_at],
     },
     {
       name: 'reports',

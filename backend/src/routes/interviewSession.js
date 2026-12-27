@@ -2,7 +2,7 @@ import { roomDetails } from '../interview/rehydrate.js';
 import { questionReady } from '../interview/events.js';
 import { acceptNotice, consentFor } from '../interview/consent.js';
 import { candidateAllowed } from '../privacy/age.js';
-import { readInterviewSession, savedReport } from '../interview/sessionStore.js';
+import { readInterviewSession, savedCompletion } from '../interview/sessionStore.js';
 import { hiringBlocked } from '../interview/hiring.js';
 import { db } from '../db/database.js';
 import { getLeetCodeProblem } from '../services/leetcodeCatalogService.js';
@@ -48,8 +48,8 @@ export function registerInterviewSessionRoutes(app, { loadCustomProblemMeta, res
         skill,
         level,
       }));
-      const finalReport = ['completed', 'report_ready'].includes(interview.state)
-        ? await savedReport(session)
+      const submitted = ['completed', 'report_ready'].includes(interview.state)
+        ? await savedCompletion(session)
         : null;
 
       // Compute exact remaining seconds when candidate reloads an active session
@@ -110,7 +110,8 @@ export function registerInterviewSessionRoutes(app, { loadCustomProblemMeta, res
         custom_problem: customProblem,
         leetcode_problems: leetcodeProblems,
         remainingSeconds,
-        finalReport,
+        finalReport: submitted?.finalReport ?? null,
+        receipt: submitted?.receipt ?? null,
         answer_draft:
           interview.state === 'in_progress' ? (session.interview.answer_draft ?? '') : '',
         draft_version: session.interview.draft_version,

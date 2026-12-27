@@ -23,7 +23,7 @@ export function Completion({ model }: { model: CandidatePortalModel }) {
     fbStatus,
     fbBusy,
   } = model;
-  const pending = stage === 'completed' && !finalReport && (finishing || !!errorMsg);
+  const pending = stage === 'completed' && !finalReport;
   return (
     <>
       {(stage === 'completed' || stage === 'disqualified') && (
@@ -84,7 +84,7 @@ export function Completion({ model }: { model: CandidatePortalModel }) {
               ) : (
                 <>
                   <p role="status">
-                    {errorMsg || 'Request your report to see your score and answers.'}
+                    {errorMsg || 'Retry submission to confirm your answers and get your report.'}
                   </p>
                   <button
                     className="r1-btn-secondary"

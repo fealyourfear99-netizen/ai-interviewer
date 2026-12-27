@@ -1,16 +1,12 @@
 import { roomDetails } from '../interview/rehydrate.js';
 import { checkSubmission, readRoomEvent } from '../interview/events.js';
 import { runnerFailure } from '../services/judge/metrics.js';
-import {
-  changeInterviewSession,
-  candidateScorecard,
-  savedReport,
-} from '../interview/sessionStore.js';
+import { changeInterviewSession, savedCompletion } from '../interview/sessionStore.js';
 import { hiringBlocked } from '../interview/hiring.js';
-import { db } from '../db/database.js';
+import { checkBalance, commitCompletion } from '../interview/completion.js';
 import { triggerOrgWebhooks } from '../services/notifications/webhookService.js';
 import { processInterviewTurn } from '../interview/engine.js';
-import { generateReport } from '../reports/generator.js';
+import { prepareReport } from '../reports/generator.js';
 import { judgeLeetCodeSolution } from '../services/leetcodeJudge.js';
 import { getLeetCodeProblem } from '../services/leetcodeCatalogService.js';
 import { logActivity } from '../services/platform/activityService.js';
@@ -73,8 +69,8 @@ export function registerAnswersRoutes(app, { loadCustomProblemMeta, resumeOnFile
       const finished = await changeInterviewSession(rawToken, async (session) => {
         if (session.interview.state === 'disqualified')
           throw Object.assign(new Error('Interview closed.'), { status: 409 });
-        const existing = await savedReport(session);
-        if (existing) return { cached: true, finalReport: existing };
+        const existing = await savedCompletion(session);
+        if (existing) return { cached: true, ...existing };
         // Only an explicit early finish for the current prompt may leave it unanswered.
         const last = session.turns.at(-1);
         if (
@@ -101,6 +97,13 @@ export function registerAnswersRoutes(app, { loadCustomProblemMeta, resumeOnFile
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean)[0];
+        const hasCode =
+          interview.interview_type === 'coding_only' &&
+          (codingResult ||
+            (primaryProbId && primaryProbId !== 'None' && finalCode.trim().length > 10));
+        if (!['completed', 'in_progress'].includes(ivRow.state) || (!last && !hasCode))
+          throw Object.assign(new Error('Start the interview before submitting.'), { status: 409 });
+        await checkBalance(session);
         if (
           !codingResult &&
           primaryProbId &&
@@ -155,19 +158,9 @@ export function registerAnswersRoutes(app, { loadCustomProblemMeta, resumeOnFile
               code: finalCode.slice(0, 12000),
             };
           }
-          const values = [JSON.stringify(codingResult), interview.id];
-          if (session.client)
-            await session.client.query('UPDATE interviews SET dsa_result=$1 WHERE id=$2', values);
-          else db.prepare('UPDATE interviews SET dsa_result=? WHERE id=?').run(...values);
         }
 
-        if (!session.client)
-          db.prepare(
-            `UPDATE interviews SET state = 'completed', ended_at = CURRENT_TIMESTAMP WHERE id = ?`,
-          ).run(interview.id);
-
-        // Generate evidence-backed report automatically
-        const report = await generateReport(interview.id, session.turns, {
+        const prepared = await prepareReport(interview.id, session.turns, {
           codingResult,
           session,
           // A client can only describe an unanswered prompt, never override a saved answer.
@@ -178,9 +171,14 @@ export function registerAnswersRoutes(app, { loadCustomProblemMeta, resumeOnFile
               ? last.idx
               : null,
         });
-        return { report, finalReport: candidateScorecard(report) };
+        return commitCompletion(session, prepared, codingResult);
       });
-      if (finished.cached) return res.json({ success: true, finalReport: finished.finalReport });
+      if (finished.cached)
+        return res.json({
+          success: true,
+          finalReport: finished.finalReport,
+          receipt: finished.receipt,
+        });
       const { report, finalReport } = finished;
 
       logActivity({
@@ -227,6 +225,7 @@ export function registerAnswersRoutes(app, { loadCustomProblemMeta, resumeOnFile
       res.json({
         success: true,
         finalReport,
+        receipt: finished.receipt,
         message: emailSent
           ? 'Done — interview submitted. Mail sent.'
           : 'Done — interview submitted.',

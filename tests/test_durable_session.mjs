@@ -171,7 +171,12 @@ async function run() {
       (await pool.query("SELECT count(*)::int AS n FROM turns WHERE interview_id='d3'")).rows[0].n,
       12,
     );
-    const { finalReport } = await call('/finish', {});
+    if (process.argv.includes('--browser')) {
+      const { checkFinishBrowser } = await import('./durable_browser.mjs');
+      await checkFinishBrowser(base, token, answers);
+    }
+    const { finalReport, receipt } = await call('/finish', {});
+    assert.equal(receipt.id, 'completion_d3');
     assert.deepEqual(
       finalReport.questions.map((q) => q.answer),
       answers,
@@ -181,6 +186,20 @@ async function run() {
     const reopened = await call();
     assert.equal(reopened.state, 'report_ready');
     assert.deepEqual(reopened.finalReport, finalReport);
+    assert.deepEqual(reopened.receipt, receipt);
+    assert.equal(
+      (await pool.query("SELECT included_interviews FROM organizations WHERE id='d3'")).rows[0]
+        .included_interviews,
+      9,
+    );
+    assert.equal(
+      (
+        await pool.query(
+          "SELECT id FROM usage_events WHERE kind='interview_completed' AND interview_id='d3'",
+        )
+      ).rowCount,
+      1,
+    );
     assert.deepEqual((await call('/finish', {})).finalReport, finalReport);
     assert.equal((await pool.query("SELECT * FROM reports WHERE interview_id='d3'")).rowCount, 1);
     console.log('PASS restart after final report and idempotent finish');

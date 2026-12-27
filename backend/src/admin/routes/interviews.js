@@ -185,6 +185,10 @@ export function registerInterviewsRoutes(adminRouter, { requireAdmin }) {
           reviewerNote,
           id,
         );
+      } else if (['created', 'in_progress', 'completed'].includes(interview.state)) {
+        return res
+          .status(409)
+          .json({ error: 'Wait for the saved interview report before reviewing.' });
       } else {
         const reportPayload = {
           overall_score: interview.state === 'disqualified' ? 0 : null,

@@ -8,7 +8,7 @@ BEGIN
   FOREACH relation_name IN ARRAY ARRAY[
     'organizations', 'users', 'jobs', 'candidates', 'interviews', 'turns',
     'reports', 'candidate_reports', 'report_shares', 'proctor_snapshots',
-    'org_custom_problems', 'org_question_bank'
+    'usage_events', 'org_custom_problems', 'org_question_bank'
   ] LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', relation_name);
     EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC', relation_name);

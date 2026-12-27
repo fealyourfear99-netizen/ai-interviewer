@@ -91,6 +91,7 @@ async function checkParity({ dir, data, source }) {
       readFileSync(new URL('../scripts/schema.postgres.sql', import.meta.url), 'utf8'),
     );
     await legacy.query(`
+      ALTER TABLE usage_events ALTER COLUMN id TYPE VARCHAR(64);
       INSERT INTO organizations(id,name) VALUES('old','Legacy');
       INSERT INTO jobs(id,org_id,title,jd_text,skills) VALUES('j','old','Legacy role','jd','SQL');
       INSERT INTO candidates(id,org_id,name,email) VALUES('c','old','Test','sample@example.invalid');
@@ -103,6 +104,18 @@ async function checkParity({ dir, data, source }) {
     assert.deepEqual((await legacy.query('SELECT title,text,json FROM jobs,turns,reports')).rows, [
       { title: 'Legacy role', text: 'Earlier answer', json: { score: 87 } },
     ]);
+    const longId = 'x'.repeat(64);
+    await legacy.query(
+      "INSERT INTO usage_events(id,org_id,interview_id,kind) VALUES($1,'old',$2,'interview_completed')",
+      ['completion_' + longId, longId],
+    );
+    await assert.rejects(
+      legacy.query(
+        "INSERT INTO usage_events(id,org_id,interview_id,kind) VALUES('second','old',$1,'interview_completed')",
+        [longId],
+      ),
+      { code: '23505', constraint: 'one_interview_completion' },
+    );
     const old = await snapshot(legacy);
     await initPostgresSchema(legacy);
     assert.deepEqual(await snapshot(legacy), old);
@@ -111,6 +124,7 @@ async function checkParity({ dir, data, source }) {
     const migrate = () => runMigration({ sqlitePath: source });
     const imported = await migrate();
     assert.equal(imported.counts.turns, 12);
+    assert.equal(imported.counts.usage_events, 1);
     await verifyInterview(pool);
     assert.deepEqual(
       (
@@ -147,6 +161,7 @@ async function checkParity({ dir, data, source }) {
     assert.deepEqual(await snapshot(pool), before);
     const replay = await migrate();
     assert.equal(replay.counts.turns, 0);
+    assert.equal(replay.counts.usage_events, 0);
     assert.equal(replay.existing.turns, 12);
     assert.deepEqual(await snapshot(pool), before);
     const { readInterviewSession, savedReport } =
@@ -209,6 +224,7 @@ async function snapshot(client) {
     'interviews',
     'turns',
     'reports',
+    'usage_events',
     'candidate_reports',
   ]) {
     result[name] = (
@@ -226,6 +242,7 @@ function seed(db) {
   INSERT INTO candidates(id,org_id,name,email) VALUES('c','org','Test','sample@example.invalid');
   INSERT INTO interviews(id,job_id,candidate_id,token_hash,state,proctor_logs,dsa_result,code_draft,code_lang,code_history)
    VALUES('i','j','c','test','report_ready','[{"event":"blur"}]','{"submissions":{"17":{"problemId":"17","code":"print(1)","passedCount":2,"totalCount":3},"22":{"problemId":"22","verdict":"timeout"}}}','print(1)','python','[{"change":1}]');
+  INSERT INTO usage_events(id,org_id,interview_id,kind) VALUES('completion_i','org','i','interview_completed');
   INSERT INTO reports(id,interview_id,json,model,manual_decision) VALUES('r','i','{"score":78}','test','selected');
   INSERT INTO candidate_reports(interview_id,outcome,feedback,ai_score) VALUES('i','selected','Good',78);`);
   db.prepare(

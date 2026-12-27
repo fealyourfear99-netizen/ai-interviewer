@@ -13,6 +13,7 @@ const privateTables = [
   'interviews',
   'turns',
   'reports',
+  'usage_events',
   'candidate_reports',
   'report_shares',
   'proctor_snapshots',
@@ -125,6 +126,13 @@ async function check({ data } = {}) {
         iv,
         'Answer_' + org,
       );
+      if (org !== 'mixed')
+        await store.run(
+          "INSERT INTO usage_events(id,org_id,interview_id,kind) VALUES(?,?,?,'interview_completed')",
+          'completion_' + iv,
+          org,
+          iv,
+        );
       await store.run(
         "INSERT INTO reports(id,interview_id,json,model) VALUES(?,?,?,'fixture')",
         'r_' + org,

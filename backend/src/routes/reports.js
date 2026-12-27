@@ -3,8 +3,6 @@ import { history } from '../interview/consent.js';
 import crypto from 'crypto';
 import { db, isPostgresConfigured, pgExecute } from '../db/database.js';
 import { requireAuth } from '../auth/auth.js';
-import { generateReport } from '../reports/generator.js';
-import { hydrateInterviewFromPostgres } from '../services/supabaseLiveSync.js';
 
 export function registerReportsRoutes(app) {
   // --- Recruiter Report View ---
@@ -38,21 +36,10 @@ export function registerReportsRoutes(app) {
       delete interview.token_hash;
       delete interview.answer_draft;
       delete interview.draft_version;
-      let reportRow = await store.get('SELECT * FROM reports WHERE interview_id = ?', interview.id);
-      if (!reportRow && (interview.state === 'completed' || interview.state === 'report_ready')) {
-        try {
-          if (
-            isPostgresConfigured() &&
-            !(await hydrateInterviewFromPostgres(interview.id, req.user.org_id))
-          )
-            throw Error('Interview unavailable');
-          const generated = await generateReport(interview.id);
-          if (generated) reportRow = { json: JSON.stringify(generated) };
-        } catch (genErr) {
-          console.warn('Auto-generate report on view notice:', genErr.message);
-        }
-      }
-
+      const reportRow = await store.get(
+        'SELECT * FROM reports WHERE interview_id = ?',
+        interview.id,
+      );
       const turns = await store.all(
         'SELECT idx, role, text, skill, level, created_at FROM turns WHERE interview_id = ? ORDER BY idx ASC',
         interview.id,

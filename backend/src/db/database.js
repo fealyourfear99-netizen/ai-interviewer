@@ -186,6 +186,9 @@ export function initDatabase() {
       FOREIGN KEY (org_id) REFERENCES organizations(id) ON DELETE CASCADE
     );
 
+    CREATE UNIQUE INDEX IF NOT EXISTS one_interview_completion
+      ON usage_events (interview_id) WHERE kind='interview_completed';
+
     CREATE TABLE IF NOT EXISTS audit_logs (
       id TEXT PRIMARY KEY,
       org_id TEXT NOT NULL,

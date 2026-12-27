@@ -628,7 +628,11 @@ export function useCandidatePortal() {
         setErrorMsg(err.message);
         return;
       }
-      setErrorMsg('We couldn’t confirm submission. Check your connection and try again.');
+      setErrorMsg(
+        err instanceof ApiError && err.status === 402
+          ? err.message
+          : 'We couldn’t confirm submission. Check your connection and try again.',
+      );
       if (!endEarly) setStage('completed');
     } finally {
       setFinishing(false);

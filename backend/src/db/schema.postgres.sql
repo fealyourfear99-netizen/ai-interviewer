@@ -177,7 +177,7 @@ ALTER TABLE candidate_reports ENABLE ROW LEVEL SECURITY;
 
 -- 9. Usage Events (Token Consumption & Telemetry)
 CREATE TABLE IF NOT EXISTS usage_events (
-  id VARCHAR(64) PRIMARY KEY,
+  id TEXT PRIMARY KEY,
   org_id VARCHAR(64) NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
   interview_id VARCHAR(64),
   kind VARCHAR(64) NOT NULL,

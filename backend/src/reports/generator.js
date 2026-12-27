@@ -7,12 +7,11 @@ import {
   enforceStrictScoringAudit,
 } from './questionScoring.js';
 export { enforceStrictScoringAudit };
-import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { db } from '../db/database.js';
-import { sessionProvider, trackUsage } from '../interview/engine.js';
+import { sessionProvider } from '../interview/engine.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -67,7 +66,7 @@ export function validateEvidenceQuotes(reportJson, transcriptTurns) {
 /**
  * Generate evidence-backed structured hiring report
  */
-export async function generateReport(
+export async function prepareReport(
   interviewId,
   transcript,
   { recordingFailedAt = null, codingResult, session } = {},
@@ -88,7 +87,7 @@ export async function generateReport(
     }
   }
   if (job.interview_type === 'coding_only') {
-    return saveReport(interviewId, codingReport(job, result), 'coding-tests', client);
+    return { report: codingReport(job, result), model: 'coding-tests' };
   }
   const candidate = client
     ? { resume_text: interview.room_resume }
@@ -125,14 +124,6 @@ export async function generateReport(
       temperature: 0,
       context: { report: true },
     });
-    await trackUsage(
-      job.org_id,
-      interviewId,
-      'report_gen',
-      aiResult.inputTokens,
-      aiResult.outputTokens,
-      client,
-    );
     if (aiResult.model === 'strict-evaluator-engine')
       throw new Error('Provider returned simulated evaluation');
     const cleanedText = aiResult.text
@@ -201,40 +192,9 @@ export async function generateReport(
       });
     }
   }
-  return saveReport(interviewId, validatedReport, aiResult?.model || 'unavailable', client);
-}
-
-async function saveReport(interviewId, validatedReport, model, client) {
-  // Save report in DB
-  const reportId = 'rep_' + crypto.randomUUID();
-  if (client) {
-    await client.query('INSERT INTO reports(id,interview_id,json,model) VALUES($1,$2,$3,$4)', [
-      reportId,
-      interviewId,
-      JSON.stringify(validatedReport),
-      model,
-    ]);
-    await client.query(
-      "UPDATE interviews SET state='report_ready',answer_draft=NULL,ended_at=COALESCE(ended_at,NOW()) WHERE id=$1",
-      [interviewId],
-    );
-    return validatedReport;
-  }
-  db.prepare(
-    `
-    INSERT INTO reports (id, interview_id, json, model)
-    VALUES (?, ?, ?, ?)
-    ON CONFLICT(interview_id) DO UPDATE SET
-      json = excluded.json,
-      model = excluded.model,
-      created_at = CURRENT_TIMESTAMP
-  `,
-  ).run(reportId, interviewId, JSON.stringify(validatedReport), model);
-
-  // Mark interview state as report_ready
-  db.prepare(`UPDATE interviews SET state = 'report_ready', answer_draft=NULL WHERE id = ?`).run(
-    interviewId,
-  );
-
-  return validatedReport;
+  return {
+    report: validatedReport,
+    model: aiResult?.model || 'unavailable',
+    usage: aiResult && { input: aiResult.inputTokens ?? 0, output: aiResult.outputTokens ?? 0 },
+  };
 }

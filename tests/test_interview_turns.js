@@ -237,7 +237,8 @@ assert.equal(legacy.score, 25);
 assert.equal(legacy.scoring, undefined);
 
 // Exercise prompt construction, evidence IDs, the final skip deduction and saved candidate view.
-const { generateReport } = await import('../backend/src/reports/generator.js');
+const { commitCompletion } = await import('../backend/src/interview/completion.js');
+const { prepareReport } = await import('../backend/src/reports/generator.js');
 const { GeminiProvider } = await import('../backend/src/ai/gemini.js');
 const answers = ['No', 'No, it cannot', 'Skip', 'Yes', 'No.', 'Nope'];
 const transcript = answers.flatMap((text, i) => [
@@ -257,7 +258,10 @@ const provider = mock.method(GeminiProvider.prototype, 'generate', async () => (
   }),
 }));
 try {
-  const report = await generateReport('i', transcript);
+  db.prepare("DELETE FROM reports WHERE id='qa-report'").run();
+  const { report } = await changeInterviewSession(token, async (session) =>
+    commitCompletion(session, await prepareReport('i', transcript, { session })),
+  );
   const [{ messages, systemPrompt }] = provider.mock.calls[0].arguments;
   assert.match(systemPrompt, /one criterion/i);
   const { questions } = JSON.parse(messages[0].text);
@@ -279,7 +283,7 @@ try {
 } finally {
   provider.mock.restore();
 }
-const offline = await generateReport('i', transcript);
+const { report: offline } = await prepareReport('i', transcript);
 assert.equal(offline.evaluation_status, 'needs_review');
 assert.equal(offline.overall_score, null);
 assert.equal(offline.question_evaluations[0].correctness, 'Needs review');

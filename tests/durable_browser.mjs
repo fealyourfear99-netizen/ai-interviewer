@@ -129,3 +129,74 @@ export async function checkBrowser(base, token, call, answer) {
     await browser.close();
   }
 }
+
+// Load both clients before either submits. Lose both acknowledgements after
+// the server handles the requests, then retry from each stale page.
+export async function checkFinishBrowser(base, token, answers) {
+  const browser = await chromium.launch();
+  try {
+    const pages = await Promise.all(
+      [1280, 390].map(async (width) => {
+        const page = await browser.newPage({ viewport: { width, height: 850 } });
+        page.setDefaultTimeout(12000);
+        await page.route('**/*', (r) =>
+          r
+            .request()
+            .url()
+            .startsWith(base + '/')
+            ? r.continue()
+            : r.abort(),
+        );
+        await page.goto(base + '/interview/' + token);
+        const retry = page.getByRole('button', { name: 'Retry submission' });
+        await retry.waitFor();
+        const lost = Promise.withResolvers();
+        await page.route(
+          '**/finish',
+          async (r) => {
+            const response = await r.fetch();
+            await r.abort();
+            lost.resolve(await response.json());
+          },
+          { times: 1 },
+        );
+        return { page, retry, lost, width };
+      }),
+    );
+    const received = await Promise.all(
+      pages.map(async ({ page, retry, lost, width }) => {
+        await retry.click();
+        await page
+          .getByText(/couldn’t confirm submission/)
+          .first()
+          .waitFor();
+        const original = await lost.promise;
+        assert.equal(original.receipt.id, 'completion_d3');
+        const result = page.waitForResponse((r) => r.url().endsWith('/finish'));
+        await retry.click();
+        const recovered = await (await result).json();
+        assert.deepEqual(recovered.receipt, original.receipt);
+        assert.deepEqual(recovered.finalReport, original.finalReport);
+        const report = page.getByRole('region', { name: 'Interview report' });
+        await report.getByText('AI assessment', { exact: true }).waitFor();
+        await page.reload();
+        await report.getByText('AI assessment', { exact: true }).waitFor();
+        assert.equal(await report.locator('details').count(), 6);
+        for (const [i, answer] of answers.entries()) {
+          const detail = report.locator('details').nth(i);
+          await detail.locator('summary').click();
+          await detail.getByText(answer, { exact: true }).waitFor();
+        }
+        console.log(
+          'PASS Chromium',
+          width,
+          'lost finish acknowledgement, retry, refresh and six answers',
+        );
+        return original.receipt;
+      }),
+    );
+    assert.deepEqual(received[0], received[1]);
+  } finally {
+    await browser.close();
+  }
+}
