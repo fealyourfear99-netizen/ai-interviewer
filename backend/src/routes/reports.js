@@ -36,6 +36,8 @@ export function registerReportsRoutes(app) {
       if (!interview) return res.status(404).json({ error: 'Interview not found' });
 
       delete interview.token_hash;
+      delete interview.answer_draft;
+      delete interview.draft_version;
       let reportRow = await store.get('SELECT * FROM reports WHERE interview_id = ?', interview.id);
       if (!reportRow && (interview.state === 'completed' || interview.state === 'report_ready')) {
         try {

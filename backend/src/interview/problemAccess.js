@@ -1,15 +1,22 @@
-import { db } from '../db/database.js';
+import { adminStore } from '../db/adminStore.js';
 
-export function loadCustomProblemMeta(problemRef, orgId) {
+export async function loadCustomProblemMeta(problemRef, orgId, client) {
   const ref = String(problemRef || '').trim();
   if (!orgId || !ref.startsWith('cprob_')) return null;
-  const row = db
-    .prepare('SELECT * FROM org_custom_problems WHERE id = ? AND org_id = ?')
-    .get(ref, orgId);
+  const row = client
+    ? (
+        await client.query('SELECT * FROM org_custom_problems WHERE id=$1 AND org_id=$2', [
+          ref,
+          orgId,
+        ])
+      ).rows[0]
+    : await adminStore.get('SELECT * FROM org_custom_problems WHERE id=? AND org_id=?', ref, orgId);
   if (!row) return null;
   let cases = [];
   try {
-    cases = JSON.parse(row.test_cases_json || '[]');
+    cases = Array.isArray(row.test_cases_json)
+      ? row.test_cases_json
+      : JSON.parse(row.test_cases_json || '[]');
   } catch {
     cases = [];
   }

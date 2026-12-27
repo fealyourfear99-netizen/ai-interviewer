@@ -50,7 +50,9 @@ export interface InterviewSessionPayload {
   leetcode_problem?: string;
   leetcode_problems?: CodingProblem[];
   custom_problem?: CodingProblem | null;
-  code_draft?: string;
+  answer_draft?: string;
+  draft_version?: number;
+  code_draft?: string | null;
   code_lang?: string;
   disqualified_reason?: string;
   proctor_warnings?: number;

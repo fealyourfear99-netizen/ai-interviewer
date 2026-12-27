@@ -53,6 +53,8 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
     allowedLanguages,
     draftNote,
     draftSaving,
+    hasConflict,
+    discardAndReload,
     handleSaveDraft,
     judgeBusy,
     handleRunCode,
@@ -211,6 +213,8 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                 <textarea
                   rows={session?.word_editor_required ? 14 : 5}
                   aria-label={session?.word_editor_required ? 'Written document' : 'Your response'}
+                  readOnly={submittingAnswer || finishing}
+                  maxLength={50000}
                   value={answerText}
                   onChange={(e) => setAnswerText(e.target.value)}
                   onKeyDown={(e) => {
@@ -227,6 +231,16 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                   className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3.5 text-[15px] leading-[1.55] text-[var(--text)] outline-none focus:border-[var(--accent)]"
                 />
 
+                {draftNote && (
+                  <p role="status" className="mt-2 text-[13px] text-[var(--muted)]">
+                    {draftNote}
+                  </p>
+                )}
+                {hasConflict && (
+                  <button type="button" className="r1-btn-secondary" onClick={discardAndReload}>
+                    Discard local edits and load saved version
+                  </button>
+                )}
                 {errorMsg && (
                   <p className="mt-2.5 text-[13px] text-[var(--status-red-text)]">{errorMsg}</p>
                 )}
@@ -374,6 +388,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                   <div className="flex items-center gap-2">
                     <Terminal className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
                     <select
+                      disabled={submittingAnswer || finishing}
                       value={codeLang}
                       onChange={(e) => setCodeLang(e.target.value)}
                       aria-label="Programming language"
@@ -387,14 +402,11 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                         </option>
                       ))}
                     </select>
-                    {draftNote && (
-                      <span className="font-sans text-[13px] text-[var(--muted)]">{draftNote}</span>
-                    )}
                   </div>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      disabled={draftSaving}
+                      disabled={draftSaving || busy}
                       onClick={() => void handleSaveDraft()}
                       className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-[var(--border)] bg-[var(--surface)] px-2.5 font-mono text-[12px]"
                     >
@@ -403,7 +415,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                     </button>
                     <button
                       type="button"
-                      disabled={judgeBusy}
+                      disabled={judgeBusy || busy}
                       onClick={() => void handleRunCode()}
                       className="inline-flex h-8 items-center gap-1.5 rounded-[7px] px-3 font-mono text-[12px] font-semibold"
                       style={{
@@ -425,6 +437,9 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                 <textarea
                   rows={14}
                   spellCheck={false}
+                  aria-label="Code draft"
+                  readOnly={submittingAnswer || finishing}
+                  maxLength={100000}
                   value={codeText}
                   onChange={(e) => setCodeText(e.target.value)}
                   className="min-h-[300px] w-full flex-1 resize-y p-4 font-mono text-[13px] leading-[1.6] outline-none"

@@ -322,12 +322,8 @@ export async function pushToSupabase() {
           link_timer_minutes, show_timer, auto_submit_timer, proctor_warnings, disqualified_reason,
           proctor_logs, dispatch_status, dispatch_channel, source, dsa_result, code_draft, code_lang, code_history
         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
-        ON CONFLICT (id) DO UPDATE SET
-          state = EXCLUDED.state,
-          started_at = EXCLUDED.started_at,
-          ended_at = EXCLUDED.ended_at,
-          proctor_warnings = EXCLUDED.proctor_warnings,
-          disqualified_reason = EXCLUDED.disqualified_reason
+        -- Only the room transaction can advance an existing interview.
+        ON CONFLICT (id) DO NOTHING
       `,
         [
           i.id,

@@ -95,7 +95,7 @@ export function recordProctorEvent(token, type, eventId, explanation, context) {
       );
       if (exit) {
         await client.query(
-          "UPDATE interviews SET state='disqualified', disqualified_reason=$1, ended_at=NOW() WHERE id=$2",
+          "UPDATE interviews SET state='disqualified', answer_draft=NULL, disqualified_reason=$1, ended_at=NOW() WHERE id=$2",
           [reason, id],
         );
         await client.query(
@@ -114,7 +114,7 @@ export function recordProctorEvent(token, type, eventId, explanation, context) {
         );
         if (exit) {
           db.prepare(
-            "UPDATE interviews SET state='disqualified', disqualified_reason=?, ended_at=CURRENT_TIMESTAMP WHERE id=?",
+            "UPDATE interviews SET state='disqualified', answer_draft=NULL, disqualified_reason=?, ended_at=CURRENT_TIMESTAMP WHERE id=?",
           ).run(reason, id);
           db.prepare(
             'INSERT INTO turns(id,interview_id,idx,role,text,skill,level) VALUES(?,?,?,?,?,?,?)',

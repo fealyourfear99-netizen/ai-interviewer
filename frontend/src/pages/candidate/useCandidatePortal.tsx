@@ -1,3 +1,4 @@
+import { useInterviewDraft } from './useInterviewDraft';
 import { startRoom, submitTranscript, type QuestionReady } from '@/lib/roomEvents';
 import notice from '../../../../backend/src/interview/notice.json';
 import { useAnswerRecording } from './useAnswerRecording';
@@ -55,7 +56,18 @@ export function useCandidatePortal() {
 
   // Live Interview
   const [turns, setTurns] = useState<InterviewTurn[]>([]);
-  const [answerText, setAnswerText] = useState('');
+  const {
+    fields: { answer: answerText, code: codeText, lang: codeLang },
+    edit,
+    restore,
+    advance,
+    flush,
+    draftNote,
+    draftSaving,
+    hasConflict,
+    discardAndReload,
+  } = useInterviewDraft(resolvedToken);
+  const deadline = useRef(0);
   const [submittingAnswer, setSubmittingAnswer] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState<number>(900);
@@ -81,12 +93,8 @@ export function useCandidatePortal() {
   );
   const [showCodePanel, setShowCodePanel] = useState(false);
   const [activeProbIdx, setActiveProbIdx] = useState(0);
-  const [codeLang, setCodeLang] = useState('javascript');
-  const [codeText, setCodeText] = useState('// Write your solution here\n');
   const [judgeOutput, setJudgeOutput] = useState<string | null>(null);
   const [judgeBusy, setJudgeBusy] = useState(false);
-  const [draftSaving, setDraftSaving] = useState(false);
-  const [draftNote, setDraftNote] = useState<string | null>(null);
 
   // Proctoring & post-interview feedback
   const [warningsCount, setWarningsCount] = useState(0);
@@ -247,7 +255,7 @@ export function useCandidatePortal() {
   );
 
   const loadSession = useCallback(
-    async (tok: string) => {
+    async (tok: string, signal?: AbortSignal) => {
       if (!tok) {
         setStage('entry');
         return;
@@ -257,7 +265,9 @@ export function useCandidatePortal() {
       try {
         const data = await apiFetch<InterviewSessionPayload>(`/i/${encodeURIComponent(tok)}`, {
           skipAuth: true,
+          signal,
         });
+        if (signal?.aborted) return;
         if (data.ageRequired) {
           setSession(null);
           setStage('age_check');
@@ -288,30 +298,16 @@ export function useCandidatePortal() {
             ),
           );
         }
-        const maxCapSecs =
-          typeof data.max_minutes === 'number' && data.max_minutes > 0
-            ? data.max_minutes * 60
-            : null;
-        if (typeof data.remainingSeconds === 'number') {
-          setRemainingSeconds(
-            maxCapSecs && data.remainingSeconds > maxCapSecs + 60
-              ? maxCapSecs
-              : data.remainingSeconds,
-          );
-        } else if (maxCapSecs) {
-          setRemainingSeconds(maxCapSecs);
-        }
+        const seconds = data.remainingSeconds ?? (data.max_minutes ?? 15) * 60;
+        deadline.current = Date.now() + seconds * 1000;
+        setRemainingSeconds(seconds);
         const languages = compilerLanguages(data.compiler_languages);
-        setCodeLang(
+        restore(
+          data,
           data.code_lang && languages.includes(data.code_lang) ? data.code_lang : languages[0],
         );
-        if (data.code_draft) {
-          setCodeText(data.code_draft);
-        } else if (data.leetcode_problems?.[0]?.starterCode || data.custom_problem?.starterCode) {
-          setCodeText(
-            data.leetcode_problems?.[0]?.starterCode || data.custom_problem?.starterCode || '',
-          );
-        }
+        setActiveProbIdx(0);
+        setShowCodePanel(false);
         if (
           (data.leetcode_problems && data.leetcode_problems.length > 0) ||
           Boolean(data.custom_problem)
@@ -333,7 +329,7 @@ export function useCandidatePortal() {
           setStage('consent');
         }
       } catch (err) {
-        if (handleClosed(err)) return;
+        if (signal?.aborted || handleClosed(err)) return;
         setErrorMsg(
           err instanceof ApiError
             ? err.message
@@ -342,14 +338,14 @@ export function useCandidatePortal() {
         setStage('error');
       }
     },
-    [handleClosed],
+    [handleClosed, restore],
   );
 
   useEffect(() => {
     const controller = new AbortController();
     setConsentChecked(false);
     if (resolvedToken) {
-      void loadSession(resolvedToken);
+      void loadSession(resolvedToken, controller.signal);
     } else if (publicJobId) {
       setStage('loading');
       setErrorMsg('');
@@ -387,14 +383,22 @@ export function useCandidatePortal() {
     };
   }, [resolvedToken, publicJobId, handleClosed, loadSession, stopAiAudio]);
 
-  // Live countdown timer during in_progress
+  useEffect(() => {
+    if (stage !== 'error' || !resolvedToken) return;
+    const retry = () => void loadSession(resolvedToken);
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [stage, resolvedToken, loadSession]);
+
+  // Recompute from the deadline so throttled tabs cannot pause the clock.
   useEffect(() => {
     if (stage !== 'in_progress' || session?.show_timer === false || session?.show_timer === 0) {
       return;
     }
-    const timer = window.setInterval(() => {
-      setRemainingSeconds((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
+    const tick = () =>
+      setRemainingSeconds(Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000)));
+    tick();
+    const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
   }, [stage, session?.show_timer]);
 
@@ -402,7 +406,7 @@ export function useCandidatePortal() {
   const capture = useAnswerRecording(
     resolvedToken,
     live ? lastAiTurn?.event : undefined,
-    (text) => setAnswerText((previous) => [previous.trim(), text].filter(Boolean).join(' ')),
+    (text) => edit({ answer: [answerText.trim(), text].filter(Boolean).join(' ') }),
     handleClosed,
   );
   const room = useInterviewRoom(
@@ -410,6 +414,7 @@ export function useCandidatePortal() {
     resolvedToken,
     lastAiTurn?.event,
     (reason) => {
+      advance();
       setSession((prev) => prev && { ...prev, disqualified_reason: reason });
       setStage('disqualified');
     },
@@ -502,11 +507,17 @@ export function useCandidatePortal() {
     setConsentSubmitting(true);
     setErrorMsg('');
     try {
-      await apiFetch(`/i/${encodeURIComponent(resolvedToken)}/consent`, {
-        method: 'POST',
-        skipAuth: true,
-        body: JSON.stringify({ accepted: true, version: notice.version }),
-      });
+      const accepted = await apiFetch<{ startedAt?: string }>(
+        `/i/${encodeURIComponent(resolvedToken)}/consent`,
+        {
+          method: 'POST',
+          skipAuth: true,
+          body: JSON.stringify({ accepted: true, version: notice.version }),
+        },
+      );
+      if (accepted.startedAt)
+        deadline.current =
+          Date.parse(accepted.startedAt) + (session?.remainingSeconds ?? 900) * 1000;
       setStage(session?.turns?.some((t) => t.role === 'ai') ? 'in_progress' : 'preflight');
     } catch (err) {
       if (handleClosed(err)) return;
@@ -557,6 +568,7 @@ export function useCandidatePortal() {
         res.event.interviewId !== session.id
       )
         throw new Error('Unexpected question');
+      advance(res.event);
       setTurns([
         {
           idx: res.event.revision,
@@ -587,6 +599,10 @@ export function useCandidatePortal() {
     setErrorMsg('');
     setFinishing(true);
     try {
+      if (endEarly && !(await flush())) {
+        setErrorMsg('Save your draft before finishing. Check your connection and retry.');
+        return;
+      }
       const result = await apiFetch<{ finalReport: FinalReport }>(
         `/i/${encodeURIComponent(resolvedToken)}/finish`,
         {
@@ -601,6 +617,7 @@ export function useCandidatePortal() {
         },
       );
       if (room.ending.current) return;
+      advance();
       setFinalReport(result.finalReport);
       setStage('completed');
     } catch (err) {
@@ -637,7 +654,11 @@ export function useCandidatePortal() {
     const submitted = answerText.trim();
     setSubmittingAnswer(true);
     setErrorMsg('');
-    setAnswerText('');
+    if (!(await flush())) {
+      setSubmittingAnswer(false);
+      setErrorMsg('Your answer wasn’t submitted. Check your connection and retry.');
+      return;
+    }
 
     const optimisticCandidate: InterviewTurn = {
       idx: turns.length + 1,
@@ -663,6 +684,7 @@ export function useCandidatePortal() {
 
       if (room.ending.current) return;
       if (res.assistance) {
+        edit({ answer: '' });
         setTurns((prev) => prev.filter((t) => t !== optimisticCandidate));
         setAssistance(res.intent === 'repeat' ? 'Here’s the question again.' : res.assistance);
         if (room.canPlay()) void speakQuestion(res.assistance, res.intent !== 'repeat');
@@ -670,6 +692,7 @@ export function useCandidatePortal() {
       }
 
       if (res.isCompleted) {
+        advance();
         await completeInterviewSession();
         return;
       }
@@ -682,6 +705,7 @@ export function useCandidatePortal() {
       )
         throw new Error('Unexpected question');
       const ready = res.event;
+      advance(ready);
       setTurns((prev) => [
         ...prev,
         {
@@ -709,7 +733,6 @@ export function useCandidatePortal() {
         err instanceof ApiError ? err.message : 'Answer submission failed. Please retry.',
       );
       setTurns((prev) => prev.filter((t) => t !== optimisticCandidate));
-      setAnswerText(submitted);
     } finally {
       setSubmittingAnswer(false);
     }
@@ -722,34 +745,15 @@ export function useCandidatePortal() {
     return capture.toggle(room);
   };
 
-  const handleSaveDraft = async () => {
-    if (!resolvedToken) return;
-    setDraftSaving(true);
-    setDraftNote(null);
-    try {
-      await apiFetch(`/i/${encodeURIComponent(resolvedToken)}/draft`, {
-        method: 'POST',
-        skipAuth: true,
-        body: JSON.stringify({
-          code: codeText,
-          lang: codeLang,
-          keyframe: { t: Date.now(), pasteDelta: 0 },
-        }),
-      });
-      setDraftNote(`Saved ${codeText.length} chars`);
-    } catch (err) {
-      if (handleClosed(err)) return;
-      setDraftNote('Draft save failed');
-    } finally {
-      setDraftSaving(false);
-    }
-  };
-
   const handleRunCode = async () => {
     if (!resolvedToken || !codeText.trim()) return;
     setJudgeBusy(true);
     setJudgeOutput(null);
     try {
+      if (!(await flush())) {
+        setJudgeOutput('Reconnect to save and run your code.');
+        return;
+      }
       const res = await apiFetch<{
         success?: boolean;
         blindMode?: boolean;
@@ -876,21 +880,26 @@ export function useCandidatePortal() {
     answerText,
     finishing,
     toggleRecording,
-    setAnswerText,
+    setAnswerText: (answer: string) => edit({ answer }),
     submitAnswer,
     completeInterviewSession,
     turns,
     problems,
     setActiveProbIdx,
-    setCodeText,
+    setCodeText: (code: string) => edit({ code }),
     activeProbIdx,
     activeProblem,
     codeLang,
-    setCodeLang,
+    setCodeLang: (lang: string) => edit({ lang }),
     allowedLanguages,
     draftNote,
     draftSaving,
-    handleSaveDraft,
+    hasConflict,
+    discardAndReload,
+    handleSaveDraft: () => {
+      edit({ code: codeText, lang: codeLang });
+      return flush();
+    },
     judgeBusy,
     handleRunCode,
     codeText,

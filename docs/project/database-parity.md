@@ -29,3 +29,12 @@ Run `npm run test:tenants` with the same PostgreSQL tools as D1. The SQLite half
 - Keep public job descriptions, candidate invitation tokens and intentional report shares separate from recruiter access. A raw interview ID cannot stand in for an invitation. Public links require an existing job. Unsigned query parameters cannot create one.
 - Run the migration with the trusted backend database role. The application uses server-side membership checks. Direct browser roles have no access to the protected tables. Check the restricted role with an explicit SELECT grant and verify that it sees zero rows even though the tables contain records.
 - Before rollout, verify the backend role on a disposable copy of the target environment. This suite does not change a hosted database.
+
+## D3 · Durable interview sessions
+
+Apply the schema and migrations, including `session-drafts.sql`, before rolling out this build. The backend requires `answer_draft` and `draft_version` on interviews. Keep the same invitation signing secret across replicas. The candidate room uses PostgreSQL when configured. Never fall back to a stale local session on database failure.
+
+- Run `npm run test:durable` with the D1 PostgreSQL tools. It kills an Express process after answer three, starts another with fresh in-memory SQLite, resumes question four and compares the original start time, remaining seconds, turns and drafts. It verifies six answers in order, restarts again after generating the report and retries finish. Fixtures use scripted questions and the provider-unavailable review path.
+- Run `npm run build` and then `npm run test:durable -- --browser` with Playwright and Chromium installed. This adds desktop and mobile viewport tests against the local API, including dropped acknowledgements, an offline edit, immediate refresh and a newer edit from another client.
+- A draft belongs to the invitation and current question. Drafts never count as answers. The tab keeps unsynced text and code in session storage until the server acknowledges them. Keep the tab open until “Draft saved” appears. After a failed submission, retry explicitly. Raw microphone audio still being recorded is outside this checkpoint. A refresh while fully offline needs connectivity to load the page.
+- D4 separately covers exactly one billing debit and recovery during report generation.

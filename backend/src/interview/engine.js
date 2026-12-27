@@ -34,12 +34,25 @@ export function getProviderForOrg(orgId) {
   const keyRow = db
     .prepare('SELECT * FROM provider_keys WHERE org_id = ? AND status = ?')
     .get(orgId, 'active');
+  return providerFromKey(keyRow);
+}
+
+export async function sessionProvider(orgId, client) {
+  if (!client) return getProviderForOrg(orgId);
+  const { rows } = await client.query(
+    "SELECT key_encrypted FROM provider_keys WHERE org_id=$1 AND status='active' LIMIT 1",
+    [orgId],
+  );
+  return providerFromKey(rows[0]);
+}
+
+function providerFromKey(keyRow) {
   if (keyRow && keyRow.key_encrypted) {
     try {
       const decryptedKey = decryptApiKey(keyRow.key_encrypted);
       return new GeminiProvider(decryptedKey);
     } catch (e) {
-      console.error(`Failed to decrypt key for org ${orgId}: ${e.message}`);
+      console.error(`Failed to decrypt key for interview: ${e.message}`);
     }
   }
   return new GeminiProvider(process.env.GEMINI_API_KEY || '');
@@ -48,10 +61,15 @@ export function getProviderForOrg(orgId) {
 /**
  * Record usage event & calculate estimated cost (in INR)
  */
-export function trackUsage(orgId, interviewId, kind, inputTokens, outputTokens) {
+export function trackUsage(orgId, interviewId, kind, inputTokens, outputTokens, client) {
   // Rates: approx ₹25 / million input, ₹200 / million output
   const estCost = (inputTokens / 1000000) * 25 + (outputTokens / 1000000) * 200;
   const id = 'usage_' + crypto.randomUUID();
+  if (client)
+    return client.query(
+      'INSERT INTO usage_events (id,org_id,interview_id,kind,input_tokens,output_tokens,est_cost) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+      [id, orgId, interviewId, kind, inputTokens, outputTokens, estCost],
+    );
   db.prepare(
     `
     INSERT INTO usage_events (id, org_id, interview_id, kind, input_tokens, output_tokens, est_cost)
@@ -73,8 +91,11 @@ export async function processInterviewTurn({
     session?.interview ?? db.prepare('SELECT * FROM interviews WHERE id = ?').get(interviewId);
   if (!interview) throw new Error('Interview not found');
 
-  const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(interview.job_id);
-  const candidate = db.prepare('SELECT * FROM candidates WHERE id = ?').get(interview.candidate_id);
+  const job =
+    interview.room_job ?? db.prepare('SELECT * FROM jobs WHERE id = ?').get(interview.job_id);
+  const candidate = interview.room_job
+    ? { resume_text: interview.room_resume }
+    : db.prepare('SELECT * FROM candidates WHERE id = ?').get(interview.candidate_id);
 
   // Fetch turns
   const turns =
@@ -158,6 +179,11 @@ export async function processInterviewTurn({
     const turnLevel = isUnknownOrSkip ? 0 : 1;
     await insertTurn(turnId, nextIdx, 'candidate', trimmedCandidateText, turnSkill, turnLevel);
 
+    if (interview.answer_draft != null) {
+      const clear = 'UPDATE interviews SET answer_draft=NULL WHERE id=';
+      if (client) await client.query(clear + '$1', [interviewId]);
+      else db.prepare(clear + '?').run(interviewId);
+    }
     turns.push({
       id: turnId,
       interview_id: interviewId,
@@ -176,7 +202,11 @@ export async function processInterviewTurn({
   if (aiTurnsCount >= Math.min(job.max_questions || 6, 6)) return finish();
 
   // Check if recruiter defined custom / inserted questions
-  const customQuestionsList = (job.custom_questions || '')
+  const customQuestionsList = (
+    Array.isArray(job.custom_questions)
+      ? job.custom_questions.join('\n')
+      : job.custom_questions || ''
+  )
     .split('\n')
     .map((q) =>
       q
@@ -269,7 +299,7 @@ export async function processInterviewTurn({
       });
     }
 
-    const provider = getProviderForOrg(job.org_id);
+    const provider = await sessionProvider(job.org_id, client);
     const lastCandidateAnswer = turns.filter((t) => t.role === 'candidate').pop()?.text || '';
 
     const context = {
@@ -298,12 +328,13 @@ Add an action field (advance or probe) to the required JSON.`,
       context,
     });
 
-    trackUsage(
+    await trackUsage(
       job.org_id,
       interviewId,
       'interview_turn',
       aiResult.inputTokens,
       aiResult.outputTokens,
+      client,
     );
 
     parsedQuestion =

@@ -583,6 +583,8 @@ CREATE TABLE IF NOT EXISTS admin_invites (
   addColumn('users', 'org_role', "TEXT DEFAULT 'owner'");
 
   // Candidate session recovery & keystroke replay
+  addColumn('interviews', 'answer_draft', 'TEXT');
+  addColumn('interviews', 'draft_version', 'INTEGER NOT NULL DEFAULT 0');
   addColumn('interviews', 'code_draft', 'TEXT');
   addColumn('interviews', 'code_lang', "TEXT DEFAULT 'javascript'");
   addColumn('interviews', 'code_history', 'TEXT');

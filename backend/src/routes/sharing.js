@@ -93,6 +93,8 @@ export function registerSharingRoutes(app) {
       );
 
       delete interview.token_hash;
+      delete interview.answer_draft;
+      delete interview.draft_version;
       const sanitizedInterview = {
         ...interview,
         candidate_email: share.hide_pii ? '[Hidden by recruiter]' : interview.candidate_email,

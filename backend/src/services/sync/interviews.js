@@ -86,16 +86,14 @@ export async function persistInterviewToPostgres(interviewId) {
              WHEN interviews.state='completed' AND EXCLUDED.state <> 'report_ready' THEN interviews.state
              WHEN interviews.state='in_progress' AND EXCLUDED.state='created' THEN interviews.state
              ELSE COALESCE(EXCLUDED.state, interviews.state) END,
-           started_at = COALESCE(EXCLUDED.started_at, interviews.started_at),
+           started_at = COALESCE(interviews.started_at, EXCLUDED.started_at),
            ended_at = COALESCE(EXCLUDED.ended_at, interviews.ended_at),
            expires_at = COALESCE(EXCLUDED.expires_at, interviews.expires_at),
            proctor_warnings = GREATEST(EXCLUDED.proctor_warnings, interviews.proctor_warnings),
            disqualified_reason = COALESCE(EXCLUDED.disqualified_reason, interviews.disqualified_reason),
            proctor_logs = COALESCE(interviews.proctor_logs, EXCLUDED.proctor_logs),
-           dsa_result = COALESCE(EXCLUDED.dsa_result, interviews.dsa_result),
-           code_draft = COALESCE(EXCLUDED.code_draft, interviews.code_draft),
-           code_lang = COALESCE(EXCLUDED.code_lang, interviews.code_lang),
-           code_history = COALESCE(EXCLUDED.code_history, interviews.code_history)
+           -- A cold or stale SQLite cache must not roll back drafts or submissions.
+           dsa_result = COALESCE(interviews.dsa_result, EXCLUDED.dsa_result)
          WHERE interviews.job_id=EXCLUDED.job_id AND interviews.candidate_id=EXCLUDED.candidate_id`,
           [
             iv.id,

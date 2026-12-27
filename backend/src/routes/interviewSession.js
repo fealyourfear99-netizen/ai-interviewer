@@ -1,3 +1,4 @@
+import { roomDetails } from '../interview/rehydrate.js';
 import { questionReady } from '../interview/events.js';
 import { acceptNotice, consentFor } from '../interview/consent.js';
 import { candidateAllowed } from '../privacy/age.js';
@@ -6,24 +7,15 @@ import { hiringBlocked } from '../interview/hiring.js';
 import { db } from '../db/database.js';
 import { getLeetCodeProblem } from '../services/leetcodeCatalogService.js';
 import { logActivity } from '../services/platform/activityService.js';
-import {
-  hydrateJobByIdFromPostgres,
-  hydrateInterviewFromPostgres,
-} from '../services/supabaseLiveSync.js';
+import { hydrateJobByIdFromPostgres } from '../services/supabaseLiveSync.js';
 
-export function registerInterviewSessionRoutes(
-  app,
-  { getOrHydrateInterview, loadCustomProblemMeta, resumeOnFile },
-) {
+export function registerInterviewSessionRoutes(app, { loadCustomProblemMeta, resumeOnFile }) {
   app.get('/i/:token', async (req, res) => {
     try {
+      res.set('Cache-Control', 'private, no-store');
       const rawToken = req.params.token;
 
-      let interview = getOrHydrateInterview(rawToken);
-      if (!interview) {
-        await hydrateInterviewFromPostgres(rawToken);
-        interview = getOrHydrateInterview(rawToken);
-      }
+      const interview = await roomDetails(rawToken);
 
       if (!interview) {
         // Legacy role links must only resolve the requested role.
@@ -61,7 +53,12 @@ export function registerInterviewSessionRoutes(
         : null;
 
       // Compute exact remaining seconds when candidate reloads an active session
-      const totalMinutes = Number(interview.link_timer_minutes || interview.max_minutes || 60);
+      // Invitation validity can span days. Never reset a short interview to
+      // the full job duration by clamping an already decremented link timer.
+      const totalMinutes = Math.min(
+        Number(session.interview.link_timer_minutes || Infinity),
+        Number(interview.max_minutes || 60),
+      );
       let remainingSeconds = totalMinutes * 60;
       if (session.interview.started_at) {
         interview.started_at =
@@ -77,7 +74,6 @@ export function registerInterviewSessionRoutes(
         }
       }
 
-      const customProblem = loadCustomProblemMeta(interview.leetcode_problem, interview.org_id);
       const probIds = String(interview.leetcode_problem || '')
         .split(',')
         .map((s) => s.trim())
@@ -87,13 +83,21 @@ export function registerInterviewSessionRoutes(
         Math.max(1, Number(interview.dsa_questions_count) || probIds.length || 1),
       );
       const selectedIds = probIds.slice(0, maxDsaCount);
-      const leetcodeProblems = selectedIds
-        .map((pid) =>
-          pid.startsWith('cprob_')
-            ? loadCustomProblemMeta(pid, interview.org_id)
-            : getLeetCodeProblem(pid, { includeTests: false }),
+      const leetcodeProblems = (
+        await Promise.all(
+          selectedIds.map(async (pid) => {
+            if (!pid.startsWith('cprob_')) return getLeetCodeProblem(pid, { includeTests: false });
+            const problem = await loadCustomProblemMeta(pid, interview.org_id);
+            if (!problem) return null;
+            const { cases, ...publicProblem } = problem;
+            return publicProblem;
+          }),
         )
-        .filter(Boolean);
+      ).filter(Boolean);
+      const customProblem =
+        selectedIds.length === 1 && selectedIds[0].startsWith('cprob_')
+          ? (leetcodeProblems[0] ?? null)
+          : null;
 
       res.json({
         ...interview,
@@ -107,8 +111,11 @@ export function registerInterviewSessionRoutes(
         leetcode_problems: leetcodeProblems,
         remainingSeconds,
         finalReport,
-        code_draft: interview.code_draft || null,
-        code_lang: interview.code_lang || 'javascript',
+        answer_draft:
+          interview.state === 'in_progress' ? (session.interview.answer_draft ?? '') : '',
+        draft_version: session.interview.draft_version,
+        code_draft: session.interview.code_draft ?? null,
+        code_lang: session.interview.code_lang || 'javascript',
         turns,
       });
     } catch (err) {
@@ -123,11 +130,7 @@ export function registerInterviewSessionRoutes(
     try {
       const rawToken = req.params.token;
 
-      let interview = getOrHydrateInterview(rawToken);
-      if (!interview) {
-        await hydrateInterviewFromPostgres(rawToken);
-        interview = getOrHydrateInterview(rawToken);
-      }
+      const interview = await roomDetails(rawToken);
       if (!interview) return res.status(404).json({ error: 'Invalid token' });
       if (
         !['completed', 'report_ready', 'disqualified'].includes(interview.state) &&
@@ -154,7 +157,7 @@ export function registerInterviewSessionRoutes(
           ipAddress: req.ip,
         });
 
-      res.json({ success: true, state: 'in_progress', consent: receipt });
+      res.json({ success: true, state: 'in_progress', consent: receipt, startedAt: receipt.time });
     } catch (err) {
       res.locals.incidentCause = err;
       res

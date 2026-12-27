@@ -287,6 +287,15 @@ export function CandidatePortalPage() {
                   <h1 className="font-display text-[30px] leading-tight">Session unavailable</h1>
                   <p className="mt-2 text-[15px] text-[var(--muted)]">{errorMsg}</p>
                   <div className="mt-6 flex flex-wrap gap-3">
+                    {model.resolvedToken && (
+                      <button
+                        type="button"
+                        className="r1-btn-primary"
+                        onClick={() => void model.loadSession(model.resolvedToken)}
+                      >
+                        Retry this interview
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {

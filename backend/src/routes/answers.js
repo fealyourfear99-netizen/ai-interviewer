@@ -1,3 +1,4 @@
+import { roomDetails } from '../interview/rehydrate.js';
 import { checkSubmission, readRoomEvent } from '../interview/events.js';
 import { runnerFailure } from '../services/judge/metrics.js';
 import {
@@ -14,23 +15,15 @@ import { judgeLeetCodeSolution } from '../services/leetcodeJudge.js';
 import { getLeetCodeProblem } from '../services/leetcodeCatalogService.js';
 import { logActivity } from '../services/platform/activityService.js';
 import { sendInterviewCompletionEmail } from '../services/notifications/emailService.js';
-import { hydrateInterviewFromPostgres } from '../services/supabaseLiveSync.js';
 
-export function registerAnswersRoutes(
-  app,
-  { getOrHydrateInterview, loadCustomProblemMeta, resumeOnFile },
-) {
+export function registerAnswersRoutes(app, { loadCustomProblemMeta, resumeOnFile }) {
   app.post('/i/:token/answer', async (req, res) => {
     try {
       const rawToken = req.params.token;
       const event = readRoomEvent(req.body);
       const answerText = event?.text ?? req.body.answerText ?? req.body.text ?? null;
 
-      let interview = getOrHydrateInterview(rawToken);
-      if (!interview) {
-        await hydrateInterviewFromPostgres(rawToken);
-        interview = getOrHydrateInterview(rawToken);
-      }
+      const interview = await roomDetails(rawToken);
       if (!interview) return res.status(404).json({ error: 'Invalid token' });
       if (
         !['completed', 'report_ready', 'disqualified'].includes(interview.state) &&
@@ -69,11 +62,7 @@ export function registerAnswersRoutes(
     try {
       const rawToken = req.params.token;
 
-      let interview = getOrHydrateInterview(rawToken);
-      if (!interview) {
-        await hydrateInterviewFromPostgres(rawToken);
-        interview = getOrHydrateInterview(rawToken);
-      }
+      const interview = await roomDetails(rawToken);
       if (!interview) return res.status(404).json({ error: 'Invalid token' });
       if (
         !['completed', 'report_ready', 'disqualified'].includes(interview.state) &&
@@ -119,7 +108,11 @@ export function registerAnswersRoutes(
           finalCode.trim().length > 10
         ) {
           try {
-            const customSuite = loadCustomProblemMeta(primaryProbId, interview.org_id);
+            const customSuite = await loadCustomProblemMeta(
+              primaryProbId,
+              interview.org_id,
+              session.client,
+            );
             const autoRes = await judgeLeetCodeSolution(
               primaryProbId,
               finalLang,
@@ -165,16 +158,18 @@ export function registerAnswersRoutes(
           const values = [JSON.stringify(codingResult), interview.id];
           if (session.client)
             await session.client.query('UPDATE interviews SET dsa_result=$1 WHERE id=$2', values);
-          db.prepare('UPDATE interviews SET dsa_result=? WHERE id=?').run(...values);
+          else db.prepare('UPDATE interviews SET dsa_result=? WHERE id=?').run(...values);
         }
 
-        db.prepare(
-          `UPDATE interviews SET state = 'completed', ended_at = CURRENT_TIMESTAMP WHERE id = ?`,
-        ).run(interview.id);
+        if (!session.client)
+          db.prepare(
+            `UPDATE interviews SET state = 'completed', ended_at = CURRENT_TIMESTAMP WHERE id = ?`,
+          ).run(interview.id);
 
         // Generate evidence-backed report automatically
         const report = await generateReport(interview.id, session.turns, {
           codingResult,
+          session,
           // A client can only describe an unanswered prompt, never override a saved answer.
           recordingFailedAt:
             last?.role === 'ai' &&
@@ -183,19 +178,6 @@ export function registerAnswersRoutes(
               ? last.idx
               : null,
         });
-        if (session.client) {
-          const row = db
-            .prepare('SELECT id, model FROM reports WHERE interview_id=?')
-            .get(interview.id);
-          await session.client.query(
-            'INSERT INTO reports(id,interview_id,json,model) VALUES($1,$2,$3,$4)',
-            [row.id, interview.id, JSON.stringify(report), row.model],
-          );
-          await session.client.query(
-            "UPDATE interviews SET state='report_ready',ended_at=COALESCE(ended_at,NOW()) WHERE id=$1",
-            [interview.id],
-          );
-        }
         return { report, finalReport: candidateScorecard(report) };
       });
       if (finished.cached) return res.json({ success: true, finalReport: finished.finalReport });
@@ -214,9 +196,8 @@ export function registerAnswersRoutes(
         ipAddress: req.ip,
       });
 
-      const jobOrg = db.prepare('SELECT org_id FROM jobs WHERE id = ?').get(interview.job_id);
-      if (jobOrg?.org_id) {
-        triggerOrgWebhooks(jobOrg.org_id, 'interview.completed', {
+      if (interview.org_id) {
+        triggerOrgWebhooks(interview.org_id, 'interview.completed', {
           interviewId: interview.id,
           jobId: interview.job_id,
           jobTitle: interview.job_title,

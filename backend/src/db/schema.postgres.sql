@@ -134,6 +134,8 @@ CREATE TABLE IF NOT EXISTS interviews (
   dispatch_channel VARCHAR(64) DEFAULT 'link',
   source VARCHAR(64) DEFAULT 'direct',
   dsa_result JSONB,
+  answer_draft TEXT,
+  draft_version INTEGER NOT NULL DEFAULT 0,
   code_draft TEXT,
   code_lang VARCHAR(64) DEFAULT 'javascript',
   code_history JSONB

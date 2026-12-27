@@ -21,7 +21,8 @@
     "test:db-parity": "node tests/test_schema_parity.mjs",
     "format": "prettier --write \"{frontend/src,backend/src,mcp,api,tests,scripts}/**/*.{js,jsx,mjs,cjs,ts,tsx,css,html,json,md}\" \"frontend/public/{css,js}/**/*.{css,js}\" \"docs/**/*.md\" \"*.{json,ts,html,yaml}\" .prettierrc.json README.md .github/workflows/ci.yml",
     "format:check": "prettier --check \"{frontend/src,backend/src,mcp,api,tests,scripts}/**/*.{js,jsx,mjs,cjs,ts,tsx,css,html,json,md}\" \"frontend/public/{css,js}/**/*.{css,js}\" \"docs/**/*.md\" \"*.{json,ts,html,yaml}\" .prettierrc.json README.md .github/workflows/ci.yml",
-    "source:tree": "node scripts/source-tree.mjs"
+    "source:tree": "node scripts/source-tree.mjs",
+    "test:durable": "node tests/test_durable_session.mjs"
   },
   "engines": {
     "node": ">=22"

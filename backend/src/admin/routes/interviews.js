@@ -89,6 +89,8 @@ export function registerInterviewsRoutes(adminRouter, { requireAdmin }) {
 
       if (!interview) return res.status(404).json({ error: 'Interview round not found' });
 
+      delete interview.answer_draft;
+      delete interview.draft_version;
       const turns = await adminStore.all(
         'SELECT idx, role, text, skill, level, created_at FROM turns WHERE interview_id = ? ORDER BY idx ASC',
         id,

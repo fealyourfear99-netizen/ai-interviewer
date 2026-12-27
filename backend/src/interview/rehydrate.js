@@ -1,3 +1,5 @@
+import { adminStore } from '../db/adminStore.js';
+import { isPostgresConfigured } from '../db/database.js';
 import crypto from 'crypto';
 import { db } from '../db/database.js';
 import { verifyToken } from '../auth/auth.js';
@@ -97,27 +99,7 @@ export function getOrHydrateInterview(rawToken) {
     return null;
   const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
 
-  let interview = db
-    .prepare(
-      `
-    SELECT
-      i.id, i.state, i.started_at, i.expires_at, i.link_timer_minutes,
-      i.disqualified_reason, i.proctor_warnings, i.code_draft, i.code_lang, i.code_history,
-      j.id as job_id, j.title as job_title, j.skills, j.qualifications, j.level, j.max_minutes, j.max_questions,
-      j.show_timer, j.auto_submit_timer,
-      j.interview_type, j.question_mode, j.terminal_required, j.word_editor_required, j.resume_required,
-      j.purpose, j.experience_required, j.assessment_rules, j.leetcode_problem, j.compiler_languages,
-      j.dsa_time_limit_ms, j.dsa_memory_limit_mb, j.dsa_question_mode, j.dsa_questions_count, j.dsa_blind_mode,
-      j.org_id, c.id as candidate_id, c.name as candidate_name, c.email as candidate_email, c.resume_text,
-      o.name as company_name
-    FROM interviews i
-    JOIN jobs j ON i.job_id = j.id
-    JOIN candidates c ON i.candidate_id = c.id AND c.org_id = j.org_id
-    LEFT JOIN organizations o ON j.org_id = o.id
-    WHERE i.token_hash = ?
-  `,
-    )
-    .get(tokenHash);
+  let interview = db.prepare(roomSql).get(tokenHash);
 
   if (!interview) {
     try {
@@ -131,4 +113,30 @@ export function getOrHydrateInterview(rawToken) {
   }
 
   return interview;
+}
+
+const roomSql = `
+    SELECT
+      i.id, i.state, i.started_at, i.expires_at, i.link_timer_minutes,
+      i.disqualified_reason, i.proctor_warnings, i.draft_version, i.code_draft, i.code_lang, i.code_history,
+      j.id as job_id, j.title as job_title, j.skills, j.qualifications, j.level, j.max_minutes, j.max_questions,
+      j.show_timer, j.auto_submit_timer,
+      j.interview_type, j.question_mode, j.terminal_required, j.word_editor_required, j.resume_required,
+      j.purpose, j.experience_required, j.assessment_rules, j.leetcode_problem, j.compiler_languages,
+      j.dsa_time_limit_ms, j.dsa_memory_limit_mb, j.dsa_question_mode, j.dsa_questions_count, j.dsa_blind_mode,
+      j.org_id, c.id as candidate_id, c.name as candidate_name, c.email as candidate_email, c.resume_text,
+      o.name as company_name
+    FROM interviews i
+    JOIN jobs j ON i.job_id = j.id
+    JOIN candidates c ON i.candidate_id = c.id AND c.org_id = j.org_id
+    LEFT JOIN organizations o ON j.org_id = o.id
+    WHERE i.token_hash = ?
+  `;
+
+// Read the persisted invitation and actual job settings before considering
+// any local fallback. A signed invitation is not a session checkpoint.
+export async function roomDetails(token) {
+  if (!isPostgresConfigured()) return getOrHydrateInterview(token);
+  if (!token || (token.split('.').length === 3 && !verifyToken(token))) return null;
+  return adminStore.get(roomSql, crypto.createHash('sha256').update(token).digest('hex'));
 }

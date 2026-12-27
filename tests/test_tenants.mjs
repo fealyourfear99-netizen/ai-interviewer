@@ -218,6 +218,7 @@ async function check({ data } = {}) {
       assert.match(await read(own), new RegExp('Role_' + org));
       const report = JSON.parse(await read('/interviews/i_' + org + '/report'));
       assert.equal(report.interview.token_hash, undefined);
+      assert.equal(report.interview.answer_draft, undefined);
       assert.match(report.interview.dsa_result, new RegExp('Code_' + org));
       assert.equal(report.turns[0].text, 'Answer_' + org);
       assert.equal(report.report.overall_summary, 'Report_' + org);
@@ -235,7 +236,9 @@ async function check({ data } = {}) {
       const share = JSON.parse(
         await call(token, '/interviews/i_' + org + '/share', 200, 'POST', {}),
       );
-      assert.match(await read('/public/share/' + share.token), new RegExp('Answer_' + org));
+      const shared = await read('/public/share/' + share.token);
+      assert.match(shared, new RegExp('Answer_' + org));
+      assert.equal(JSON.parse(shared).interview.answer_draft, undefined);
       await call(token, '/public/share/wrong', 404);
       await call(token, '/i/i_' + other, 404);
       for (const key of [other, 'org_default', 'mixed']) {

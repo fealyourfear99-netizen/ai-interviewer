@@ -1,6 +1,6 @@
 import { summarizeSubmissions } from '../services/judge/metrics.js';
 import { changeInterviewSession } from '../interview/sessionStore.js';
-import crypto from 'crypto';
+import { roomDetails } from '../interview/rehydrate.js';
 import { hiringBlocked } from '../interview/hiring.js';
 import { db } from '../db/database.js';
 import { requireAuth } from '../auth/auth.js';
@@ -13,12 +13,8 @@ import {
   syncPublicLeetCodeBank,
   importLeetCodeDataset,
 } from '../services/leetcodeCatalogService.js';
-import { hydrateInterviewFromPostgres } from '../services/supabaseLiveSync.js';
 
-export function registerCompilerRoutes(
-  app,
-  { getOrHydrateInterview, loadCustomProblemMeta, permitsCompiler },
-) {
+export function registerCompilerRoutes(app, { loadCustomProblemMeta, permitsCompiler }) {
   // --- LeetCode 3,500+ Topic Catalog & Importer Endpoints (NO hints, NO company tags) ---
   app.get('/api/leetcode/topics', (req, res) => {
     try {
@@ -81,19 +77,7 @@ export function registerCompilerRoutes(
       let blindMode = false;
 
       if (token) {
-        if (!getOrHydrateInterview(token)) await hydrateInterviewFromPostgres(token);
-        const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-        interview = db
-          .prepare(
-            `
-        SELECT i.id, i.job_id, i.dsa_result, j.org_id, j.terminal_required, j.leetcode_problem, j.compiler_languages, j.dsa_time_limit_ms, j.dsa_memory_limit_mb, j.dsa_question_mode, j.dsa_blind_mode
-        FROM interviews i
-        JOIN jobs j ON i.job_id = j.id
-        JOIN candidates c ON c.id=i.candidate_id AND c.org_id=j.org_id
-        WHERE i.token_hash = ?
-      `,
-          )
-          .get(tokenHash);
+        interview = await roomDetails(token);
         if (interview && (await hiringBlocked(res, interview.job_id))) return;
         if (!interview || !permitsCompiler(interview, lang)) {
           return res
@@ -108,7 +92,7 @@ export function registerCompilerRoutes(
         }
       }
 
-      const customSuite = loadCustomProblemMeta(problemId, interview?.org_id);
+      const customSuite = await loadCustomProblemMeta(problemId, interview?.org_id);
       if (
         custom &&
         (!customSuite ||
@@ -164,15 +148,24 @@ export function registerCompilerRoutes(
             timeLimitMs: result.timeLimitMs,
             memoryLimitMb: result.memoryLimitMb,
           });
-          const args = [JSON.stringify(summary), code.slice(0, 15000), lang, row.id];
+          // A slow judge may finish after more typing. Its submission
+          // belongs in the verdict, never on top of a newer editor draft.
+          const newer = row.draft_version !== interview.draft_version;
+          const args = [
+            JSON.stringify(summary),
+            newer ? row.code_draft : code.slice(0, 100000),
+            newer ? row.code_lang : lang,
+            row.id,
+          ];
           if (client)
             await client.query(
               'UPDATE interviews SET dsa_result=$1,code_draft=$2,code_lang=$3 WHERE id=$4',
               args,
             );
-          db.prepare('UPDATE interviews SET dsa_result=?,code_draft=?,code_lang=? WHERE id=?').run(
-            ...args,
-          );
+          else
+            db.prepare(
+              'UPDATE interviews SET dsa_result=?,code_draft=?,code_lang=? WHERE id=?',
+            ).run(...args);
         });
       }
 

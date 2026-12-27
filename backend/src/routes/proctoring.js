@@ -1,3 +1,5 @@
+import { saveDraft } from '../interview/drafts.js';
+import { roomDetails } from '../interview/rehydrate.js';
 import { workspaceInterview } from '../interview/results.js';
 import { adminStore as store } from '../db/adminStore.js';
 import { readRoomEvent } from '../interview/events.js';
@@ -10,7 +12,7 @@ import { triggerOrgWebhooks } from '../services/notifications/webhookService.js'
 import { logActivity } from '../services/platform/activityService.js';
 import { hydrateInterviewFromPostgres } from '../services/supabaseLiveSync.js';
 
-export function registerProctoringRoutes(app, { getOrHydrateInterview, permitsCompiler }) {
+export function registerProctoringRoutes(app, { getOrHydrateInterview }) {
   // --- AI Proctoring & Disqualification Endpoints ---
   app.post('/i/:token/disqualify', async (req, res) => {
     try {
@@ -104,63 +106,17 @@ export function registerProctoringRoutes(app, { getOrHydrateInterview, permitsCo
     }
   });
 
-  // Autosave candidate code editor draft + keystroke timeline replay keyframes
   app.post('/i/:token/draft', async (req, res) => {
     try {
-      if (!getOrHydrateInterview(req.params.token))
-        await hydrateInterviewFromPostgres(req.params.token);
-      const interview = getOrHydrateInterview(req.params.token);
+      const interview = await roomDetails(req.params.token);
       if (!interview) return res.status(404).json({ error: 'Invalid token' });
-      if (
-        !['completed', 'report_ready', 'disqualified'].includes(interview.state) &&
-        (await hiringBlocked(res, interview.job_id))
-      )
-        return;
-
-      const codeDraft = typeof req.body?.code === 'string' ? req.body.code.slice(0, 100_000) : '';
-      const codeLang = String(req.body?.lang || 'javascript').slice(0, 32);
-      if (!permitsCompiler(interview, codeLang))
-        return res.status(403).json({ error: 'Language not enabled.' });
-      const keyframe =
-        req.body?.keyframe && typeof req.body.keyframe === 'object' ? req.body.keyframe : null;
-
-      let history = [];
-      try {
-        history = interview.code_history ? JSON.parse(interview.code_history) : [];
-      } catch {
-        history = [];
-      }
-      if (!Array.isArray(history)) history = [];
-
-      if (keyframe) {
-        history.push({
-          t: Number(keyframe.t) || Date.now(),
-          lang: codeLang,
-          len: codeDraft.length,
-          pasteDelta: Number(keyframe.pasteDelta) || 0,
-          code: codeDraft.slice(0, 20_000),
-        });
-        if (history.length > 60) history = history.slice(-60);
-        db.prepare(
-          'UPDATE interviews SET code_draft = ?, code_lang = ?, code_history = ? WHERE id = ?',
-        ).run(codeDraft, codeLang, JSON.stringify(history), interview.id);
-      } else {
-        db.prepare('UPDATE interviews SET code_draft = ?, code_lang = ? WHERE id = ?').run(
-          codeDraft,
-          codeLang,
-          interview.id,
-        );
-      }
-
-      res.json({
-        success: true,
-        savedBytes: codeDraft.length,
-        lang: codeLang,
-        keyframesCount: history.length,
-      });
+      if (await hiringBlocked(res, interview.job_id)) return;
+      res.json(await saveDraft(req.params.token, req.body, interview));
     } catch (err) {
       res.locals.incidentCause = err;
-      res.status(500).json({ error: err.message });
+      res
+        .status(err.status || 500)
+        .json({ error: err.status ? err.message : 'Draft could not be saved. Retry.' });
     }
   });
 

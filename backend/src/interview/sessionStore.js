@@ -9,13 +9,24 @@ const tokenHash = (token) => crypto.createHash('sha256').update(token).digest('h
 
 async function readSession(token, client, lock = false) {
   const hash = tokenHash(token);
-  const sql = `SELECT i.* FROM interviews i JOIN jobs j ON j.id=i.job_id
+  // Capture state, drafts and transcript in one PostgreSQL snapshot. Writers
+  // fetch turns after obtaining the row lock so they see a preceding commit.
+  const extra = !client
+    ? ''
+    : lock
+      ? ', row_to_json(j) AS room_job, c.resume_text AS room_resume'
+      : ', (SELECT json_agg(t ORDER BY t.idx,t.created_at,t.id) FROM turns t WHERE t.interview_id=i.id) AS room_turns';
+  const sql = `SELECT i.*${extra} FROM interviews i JOIN jobs j ON j.id=i.job_id
     JOIN candidates c ON c.id=i.candidate_id AND c.org_id=j.org_id
     WHERE i.token_hash = `;
   const interview = client
     ? (await client.query(sql + '$1' + (lock ? ' FOR UPDATE OF i' : ''), [hash])).rows[0]
     : db.prepare(sql + '?').get(hash);
   if (!interview) throw Object.assign(new Error('Invalid interview invitation.'), { status: 404 });
+  if (client && !lock) {
+    const { room_turns, ...row } = interview;
+    return { interview: row, turns: room_turns ?? [], client };
+  }
   const turnsSql = 'SELECT * FROM turns WHERE interview_id = ';
   const order = ' ORDER BY idx, created_at, id';
   const turns = client

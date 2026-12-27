@@ -234,8 +234,8 @@ export async function runMigration({ sqlitePath = defaultPath } = {}) {
       name: 'interviews',
       sqliteSql: 'SELECT * FROM interviews',
       insertSql: `
-        INSERT INTO interviews (id, job_id, candidate_id, token_hash, state, started_at, ended_at, expires_at, link_timer_minutes, show_timer, auto_submit_timer, proctor_warnings, disqualified_reason, proctor_logs, dispatch_status, dispatch_channel, source, dsa_result, code_draft, code_lang, code_history)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+        INSERT INTO interviews (id, job_id, candidate_id, token_hash, state, started_at, ended_at, expires_at, link_timer_minutes, show_timer, auto_submit_timer, proctor_warnings, disqualified_reason, proctor_logs, dispatch_status, dispatch_channel, source, dsa_result, code_draft, code_lang, code_history, answer_draft, draft_version)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
         ON CONFLICT (id) DO NOTHING`,
       mapRow: (r) => [
         r.id,
@@ -259,6 +259,8 @@ export async function runMigration({ sqlitePath = defaultPath } = {}) {
         r.code_draft,
         r.code_lang ?? 'javascript',
         jsonText(r.code_history),
+        r.answer_draft ?? null,
+        r.draft_version ?? 0,
       ],
     },
     {

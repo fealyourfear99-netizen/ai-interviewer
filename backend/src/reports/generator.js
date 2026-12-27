@@ -12,7 +12,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { db } from '../db/database.js';
-import { getProviderForOrg, trackUsage } from '../interview/engine.js';
+import { sessionProvider, trackUsage } from '../interview/engine.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -70,12 +70,15 @@ export function validateEvidenceQuotes(reportJson, transcriptTurns) {
 export async function generateReport(
   interviewId,
   transcript,
-  { recordingFailedAt = null, codingResult } = {},
+  { recordingFailedAt = null, codingResult, session } = {},
 ) {
-  const interview = db.prepare('SELECT * FROM interviews WHERE id = ?').get(interviewId);
+  const client = session?.client;
+  const interview =
+    session?.interview ?? db.prepare('SELECT * FROM interviews WHERE id = ?').get(interviewId);
   if (!interview) throw new Error('Interview not found');
 
-  const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(interview.job_id);
+  const job =
+    interview.room_job ?? db.prepare('SELECT * FROM jobs WHERE id = ?').get(interview.job_id);
   let result = codingResult === undefined ? interview.dsa_result : codingResult;
   if (typeof result === 'string') {
     try {
@@ -85,9 +88,11 @@ export async function generateReport(
     }
   }
   if (job.interview_type === 'coding_only') {
-    return saveReport(interviewId, codingReport(job, result), 'coding-tests');
+    return saveReport(interviewId, codingReport(job, result), 'coding-tests', client);
   }
-  const candidate = db.prepare('SELECT * FROM candidates WHERE id = ?').get(interview.candidate_id);
+  const candidate = client
+    ? { resume_text: interview.room_resume }
+    : db.prepare('SELECT * FROM candidates WHERE id = ?').get(interview.candidate_id);
   const turns =
     transcript ??
     db.prepare('SELECT * FROM turns WHERE interview_id = ? ORDER BY idx ASC').all(interviewId);
@@ -113,14 +118,21 @@ export async function generateReport(
   let aiResult;
   let parsedReport;
   try {
-    const provider = getProviderForOrg(job.org_id);
+    const provider = await sessionProvider(job.org_id, client);
     aiResult = await provider.generate({
       systemPrompt: REPORT_PROMPT_TEMPLATE,
       messages: [{ role: 'candidate', text: promptInput }],
       temperature: 0,
       context: { report: true },
     });
-    trackUsage(job.org_id, interviewId, 'report_gen', aiResult.inputTokens, aiResult.outputTokens);
+    await trackUsage(
+      job.org_id,
+      interviewId,
+      'report_gen',
+      aiResult.inputTokens,
+      aiResult.outputTokens,
+      client,
+    );
     if (aiResult.model === 'strict-evaluator-engine')
       throw new Error('Provider returned simulated evaluation');
     const cleanedText = aiResult.text
@@ -189,12 +201,25 @@ export async function generateReport(
       });
     }
   }
-  return saveReport(interviewId, validatedReport, aiResult?.model || 'unavailable');
+  return saveReport(interviewId, validatedReport, aiResult?.model || 'unavailable', client);
 }
 
-function saveReport(interviewId, validatedReport, model) {
+async function saveReport(interviewId, validatedReport, model, client) {
   // Save report in DB
   const reportId = 'rep_' + crypto.randomUUID();
+  if (client) {
+    await client.query('INSERT INTO reports(id,interview_id,json,model) VALUES($1,$2,$3,$4)', [
+      reportId,
+      interviewId,
+      JSON.stringify(validatedReport),
+      model,
+    ]);
+    await client.query(
+      "UPDATE interviews SET state='report_ready',answer_draft=NULL,ended_at=COALESCE(ended_at,NOW()) WHERE id=$1",
+      [interviewId],
+    );
+    return validatedReport;
+  }
   db.prepare(
     `
     INSERT INTO reports (id, interview_id, json, model)
@@ -207,7 +232,9 @@ function saveReport(interviewId, validatedReport, model) {
   ).run(reportId, interviewId, JSON.stringify(validatedReport), model);
 
   // Mark interview state as report_ready
-  db.prepare(`UPDATE interviews SET state = 'report_ready' WHERE id = ?`).run(interviewId);
+  db.prepare(`UPDATE interviews SET state = 'report_ready', answer_draft=NULL WHERE id = ?`).run(
+    interviewId,
+  );
 
   return validatedReport;
 }

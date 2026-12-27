@@ -386,17 +386,17 @@ registerDecisionsRoutes(app, {
 
 registerQuestionsRoutes(app);
 
-registerCompilerRoutes(app, { getOrHydrateInterview, loadCustomProblemMeta, permitsCompiler });
+registerCompilerRoutes(app, { loadCustomProblemMeta, permitsCompiler });
 
 registerPublicJobsRoutes(app);
 
-registerInterviewSessionRoutes(app, { getOrHydrateInterview, loadCustomProblemMeta, resumeOnFile });
+registerInterviewSessionRoutes(app, { loadCustomProblemMeta, resumeOnFile });
 
 registerSpeechRoutes(app, { upload, getOrHydrateInterview });
 
-registerAnswersRoutes(app, { getOrHydrateInterview, loadCustomProblemMeta, resumeOnFile });
+registerAnswersRoutes(app, { loadCustomProblemMeta, resumeOnFile });
 
-registerProctoringRoutes(app, { getOrHydrateInterview, permitsCompiler });
+registerProctoringRoutes(app, { getOrHydrateInterview });
 
 registerReportsRoutes(app);
 
