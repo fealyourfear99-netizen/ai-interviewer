@@ -69,8 +69,8 @@ export function registerCompilerRoutes(
         return res.status(400).json({ error: 'Please submit non-empty code.' });
       }
 
-      const customSuite = loadCustomProblemMeta(problemId);
-      const catalogMeta = !customSuite
+      const custom = String(problemId).startsWith('cprob_');
+      const catalogMeta = !custom
         ? getLeetCodeProblem(String(problemId), { includeTests: false })
         : null;
 
@@ -86,13 +86,14 @@ export function registerCompilerRoutes(
         interview = db
           .prepare(
             `
-        SELECT i.id, i.job_id, i.dsa_result, j.terminal_required, j.leetcode_problem, j.compiler_languages, j.dsa_time_limit_ms, j.dsa_memory_limit_mb, j.dsa_question_mode, j.dsa_blind_mode
+        SELECT i.id, i.job_id, i.dsa_result, j.org_id, j.terminal_required, j.leetcode_problem, j.compiler_languages, j.dsa_time_limit_ms, j.dsa_memory_limit_mb, j.dsa_question_mode, j.dsa_blind_mode
         FROM interviews i
-        LEFT JOIN jobs j ON i.job_id = j.id
-        WHERE i.token_hash = ? OR i.id = ?
+        JOIN jobs j ON i.job_id = j.id
+        JOIN candidates c ON c.id=i.candidate_id AND c.org_id=j.org_id
+        WHERE i.token_hash = ?
       `,
           )
-          .get(tokenHash, token);
+          .get(tokenHash);
         if (interview && (await hiringBlocked(res, interview.job_id))) return;
         if (!interview || !permitsCompiler(interview, lang)) {
           return res
@@ -107,6 +108,17 @@ export function registerCompilerRoutes(
         }
       }
 
+      const customSuite = loadCustomProblemMeta(problemId, interview?.org_id);
+      if (
+        custom &&
+        (!customSuite ||
+          !String(interview?.leetcode_problem || '')
+            .split(',')
+            .map((id) => id.trim())
+            .includes(String(problemId)))
+      ) {
+        return res.status(404).json({ error: 'Problem not found.' });
+      }
       const customCase = interview ? undefined : req.body.customCase;
       const result = await judgeLeetCodeSolution(String(problemId), lang, code, customSuite, {
         timeLimitMs,

@@ -33,7 +33,15 @@ async function query(sql, args, method) {
       const value = row[field.name];
       if (value == null) continue;
       if ([20, 1700].includes(field.dataTypeID)) row[field.name] = Number(value);
-      if ([114, 3802].includes(field.dataTypeID)) row[field.name] = JSON.stringify(value);
+      // Recruiter forms expect raw multiline text for string-valued JSON job fields.
+      if (
+        [114, 3802].includes(field.dataTypeID) &&
+        !(
+          typeof value === 'string' && ['custom_questions', 'assessment_rules'].includes(field.name)
+        )
+      ) {
+        row[field.name] = JSON.stringify(value);
+      }
       if (field.dataTypeID === 1082) row[field.name] = value.toISOString().slice(0, 10);
     }
   }

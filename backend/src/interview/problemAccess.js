@@ -1,9 +1,11 @@
 import { db } from '../db/database.js';
 
-export function loadCustomProblemMeta(problemRef) {
+export function loadCustomProblemMeta(problemRef, orgId) {
   const ref = String(problemRef || '').trim();
-  if (!ref.startsWith('cprob_')) return null;
-  const row = db.prepare('SELECT * FROM org_custom_problems WHERE id = ?').get(ref);
+  if (!orgId || !ref.startsWith('cprob_')) return null;
+  const row = db
+    .prepare('SELECT * FROM org_custom_problems WHERE id = ? AND org_id = ?')
+    .get(ref, orgId);
   if (!row) return null;
   let cases = [];
   try {

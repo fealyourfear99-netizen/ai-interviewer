@@ -20,3 +20,12 @@ The test creates a private cluster in /tmp with TCP disabled, checks the server 
 `npm run db:migrate:pg` writes to the configured database. Do not use it for a test run. The base schema and every SQL file in backend/src/db/migrations run in filename order as one PostgreSQL batch. Each migration must be repeatable and leave transaction control to the runner.
 
 The import of mapped tables is a separate transaction over one read-only SQLite snapshot. A missing file leaves only the schema setup. Missing optional tables are reported. Import counts distinguish writes from existing records. PostgreSQL wins on duplicate primary keys, except that an admin invitation can remain or become used. The importer does not synchronize every SQLite table or import temporary login challenges. If data import fails, the schema remains in place, all writes from that import roll back, and the error identifies the table, row number and error code. Check the source and retry on a disposable copy before a production migration.
+
+## D2 · Organization boundaries
+
+Run `npm run test:tenants` with the same PostgreSQL tools as D1. The SQLite half also runs in `npm test`. Both use the Express application, signed test sessions and synthetic company data. The PostgreSQL half creates a fresh cluster and checks the row policies separately from the HTTP responses.
+
+- Require current, verified membership. Scope jobs to that membership. Require both the job and candidate to belong to that organization before returning an interview, transcript, submission, report, snapshot or export. Exclude inconsistent historical rows from both workspaces.
+- Keep public job descriptions, candidate invitation tokens and intentional report shares separate from recruiter access. A raw interview ID cannot stand in for an invitation. Public links require an existing job. Unsigned query parameters cannot create one.
+- Run the migration with the trusted backend database role. The application uses server-side membership checks. Direct browser roles have no access to the protected tables. Check the restricted role with an explicit SELECT grant and verify that it sees zero rows even though the tables contain records.
+- Before rollout, verify the backend role on a disposable copy of the target environment. This suite does not change a hosted database.

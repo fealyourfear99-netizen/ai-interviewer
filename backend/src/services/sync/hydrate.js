@@ -35,7 +35,7 @@ export async function hydrateJobByIdFromPostgres(jobId) {
 /**
  * Hydrate a single interview (+ job, candidate, turns, report) from Postgres by ID or raw token.
  */
-export async function hydrateInterviewFromPostgres(rawTokenOrId) {
+export async function hydrateInterviewFromPostgres(rawTokenOrId, orgId) {
   if (!isPostgresConfigured() || !rawTokenOrId) return false;
   return withTimeout(
     (async () => {
@@ -44,8 +44,10 @@ export async function hydrateInterviewFromPostgres(rawTokenOrId) {
         const tokenHash = cryptoMod.default.createHash('sha256').update(rawTokenOrId).digest('hex');
         const pool = getPostgresPool();
         const ivRes = await pool.query(
-          'SELECT * FROM interviews WHERE id = $1 OR token_hash = $2 LIMIT 1',
-          [rawTokenOrId, tokenHash],
+          `SELECT i.* FROM interviews i JOIN jobs j ON j.id=i.job_id
+            JOIN candidates c ON c.id=i.candidate_id AND c.org_id=j.org_id
+            WHERE ${orgId ? 'i.id=$1 AND j.org_id=$2' : 'i.token_hash=$1'} LIMIT 1`,
+          orgId ? [rawTokenOrId, orgId] : [tokenHash],
         );
         if (!ivRes.rows || ivRes.rows.length === 0) return false;
         const iv = ivRes.rows[0];
@@ -185,13 +187,9 @@ export async function hydrateOrgResponsesFromPostgres(orgId) {
         await hydrateOrgJobsFromPostgres(orgId);
         const pool = getPostgresPool();
 
-        const candRes = await pool.query(
-          `SELECT DISTINCT c.* FROM candidates c
-         LEFT JOIN interviews i ON i.candidate_id = c.id
-         LEFT JOIN jobs j ON i.job_id = j.id
-         WHERE c.org_id = $1 OR j.org_id = $1`,
-          [orgId],
-        );
+        const candRes = await pool.query(`SELECT c.* FROM candidates c WHERE c.org_id = $1`, [
+          orgId,
+        ]);
         db.transaction(() => {
           for (const c of candRes.rows) {
             db.prepare(
@@ -220,7 +218,7 @@ export async function hydrateOrgResponsesFromPostgres(orgId) {
           `SELECT i.* FROM interviews i
          LEFT JOIN jobs j ON i.job_id = j.id
          LEFT JOIN candidates c ON i.candidate_id = c.id
-         WHERE j.org_id = $1 OR c.org_id = $1
+         WHERE j.org_id = $1 AND c.org_id = $1
          ORDER BY COALESCE(i.ended_at, i.started_at, i.expires_at) DESC NULLS LAST
          LIMIT 200`,
           [orgId],

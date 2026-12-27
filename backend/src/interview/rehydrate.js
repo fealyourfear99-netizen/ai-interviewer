@@ -78,12 +78,12 @@ function hydrateInterviewFromToken(decoded, rawToken) {
         o.name as company_name
       FROM interviews i
       JOIN jobs j ON i.job_id = j.id
-      JOIN candidates c ON i.candidate_id = c.id
+      JOIN candidates c ON i.candidate_id = c.id AND c.org_id = j.org_id
       LEFT JOIN organizations o ON j.org_id = o.id
-      WHERE i.id = ?
+      WHERE i.id = ? AND i.token_hash = ? AND j.org_id = ?
     `,
       )
-      .get(decoded.interviewId);
+      .get(decoded.interviewId, tokenHash, orgId);
   } catch (e) {
     console.error('Failed to hydrate interview from token:', e.message);
     return null;
@@ -111,18 +111,18 @@ export function getOrHydrateInterview(rawToken) {
       j.org_id, c.id as candidate_id, c.name as candidate_name, c.email as candidate_email, c.resume_text,
       o.name as company_name
     FROM interviews i
-    LEFT JOIN jobs j ON i.job_id = j.id
-    LEFT JOIN candidates c ON i.candidate_id = c.id
+    JOIN jobs j ON i.job_id = j.id
+    JOIN candidates c ON i.candidate_id = c.id AND c.org_id = j.org_id
     LEFT JOIN organizations o ON j.org_id = o.id
-    WHERE i.token_hash = ? OR i.id = ?
+    WHERE i.token_hash = ?
   `,
     )
-    .get(tokenHash, rawToken);
+    .get(tokenHash);
 
   if (!interview) {
     try {
       const decoded = verifyToken(rawToken);
-      if (decoded && (decoded.type === 'interview_invite' || decoded.interviewId)) {
+      if (decoded && decoded.type === 'interview_invite' && decoded.interviewId) {
         interview = hydrateInterviewFromToken(decoded, rawToken);
       }
     } catch (e) {

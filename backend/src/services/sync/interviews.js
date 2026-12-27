@@ -1,7 +1,6 @@
 import { db, isPostgresConfigured } from '../../db/database.js';
 import { getPostgresPool } from '../../db/postgres.js';
 import { withTimeout } from './timeout.js';
-import { persistJobToPostgres } from './jobs.js';
 import { safeJsonStr } from './serialization.js';
 
 /**
@@ -20,7 +19,7 @@ export async function persistCandidateToPostgres(candidate) {
          ON CONFLICT (id) DO NOTHING`,
           [orgId],
         );
-        await pool.query(
+        const inserted = await pool.query(
           `INSERT INTO candidates (id, org_id, name, email, phone, source, resume_text, consent_at, consent_version, created_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, COALESCE($10::timestamptz, NOW()))
          ON CONFLICT (id) DO UPDATE SET
@@ -30,7 +29,7 @@ export async function persistCandidateToPostgres(candidate) {
            resume_text = COALESCE(NULLIF(EXCLUDED.resume_text, ''), candidates.resume_text),
            consent_at = COALESCE(EXCLUDED.consent_at, candidates.consent_at),
            consent_version = COALESCE(EXCLUDED.consent_version, candidates.consent_version)
-         WHERE candidates.deleted_at IS NULL`,
+         WHERE candidates.deleted_at IS NULL AND candidates.org_id = EXCLUDED.org_id`,
           [
             candidate.id,
             orgId,
@@ -44,7 +43,7 @@ export async function persistCandidateToPostgres(candidate) {
             candidate.created_at || null,
           ],
         );
-        return true;
+        return inserted.rowCount === 1;
       } catch (err) {
         console.warn('⚠️ Postgres candidate persist notice:', err.message);
         return false;
@@ -56,7 +55,7 @@ export async function persistCandidateToPostgres(candidate) {
 }
 
 /**
- * Real-time persistence for an interview (including its job & candidate) to Postgres.
+ * Persist the interview and candidate against an existing job in Postgres.
  */
 export async function persistInterviewToPostgres(interviewId) {
   if (!isPostgresConfigured() || !interviewId) return false;
@@ -66,17 +65,22 @@ export async function persistInterviewToPostgres(interviewId) {
         const iv = db.prepare('SELECT * FROM interviews WHERE id = ?').get(interviewId);
         if (!iv) return false;
         const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(iv.job_id);
-        if (job) await persistJobToPostgres(job);
+
         const cand = db.prepare('SELECT * FROM candidates WHERE id = ?').get(iv.candidate_id);
-        if (cand) await persistCandidateToPostgres(cand);
+        if (!cand || (job && job.org_id !== cand.org_id)) return false;
+        // A cached job must never replace a newer job or recreate a deleted one.
+        // The INSERT below verifies the authoritative job and candidate together.
+        if (!(await persistCandidateToPostgres(cand))) return false;
 
         const pool = getPostgresPool();
-        await pool.query(
+        const inserted = await pool.query(
           `INSERT INTO interviews (
            id, job_id, candidate_id, token_hash, state, started_at, ended_at, expires_at,
            link_timer_minutes, show_timer, auto_submit_timer, proctor_warnings, disqualified_reason,
            proctor_logs, dispatch_status, dispatch_channel, source, dsa_result, code_draft, code_lang, code_history
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
+         ) SELECT $1,j.id,c.id,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21
+         FROM jobs j JOIN candidates c ON c.org_id=j.org_id
+         WHERE j.id=$2 AND c.id=$3 AND j.org_id=$22 AND c.deleted_at IS NULL
          ON CONFLICT (id) DO UPDATE SET
            state = CASE WHEN interviews.state IN ('report_ready','disqualified') THEN interviews.state
              WHEN interviews.state='completed' AND EXCLUDED.state <> 'report_ready' THEN interviews.state
@@ -91,7 +95,8 @@ export async function persistInterviewToPostgres(interviewId) {
            dsa_result = COALESCE(EXCLUDED.dsa_result, interviews.dsa_result),
            code_draft = COALESCE(EXCLUDED.code_draft, interviews.code_draft),
            code_lang = COALESCE(EXCLUDED.code_lang, interviews.code_lang),
-           code_history = COALESCE(EXCLUDED.code_history, interviews.code_history)`,
+           code_history = COALESCE(EXCLUDED.code_history, interviews.code_history)
+         WHERE interviews.job_id=EXCLUDED.job_id AND interviews.candidate_id=EXCLUDED.candidate_id`,
           [
             iv.id,
             iv.job_id,
@@ -114,9 +119,10 @@ export async function persistInterviewToPostgres(interviewId) {
             iv.code_draft || null,
             iv.code_lang || 'javascript',
             safeJsonStr(iv.code_history),
+            cand.org_id,
           ],
         );
-        return true;
+        return inserted.rowCount === 1;
       } catch (err) {
         console.warn('⚠️ Postgres interview persist notice:', err.message);
         return false;
@@ -176,8 +182,8 @@ export async function persistReportToPostgres(interviewId) {
   return withTimeout(
     (async () => {
       try {
-        await persistInterviewToPostgres(interviewId);
-        await persistTurnsToPostgres(interviewId);
+        if (!(await persistInterviewToPostgres(interviewId))) return false;
+        if (!(await persistTurnsToPostgres(interviewId))) return false;
         const rep = db.prepare('SELECT * FROM reports WHERE interview_id = ?').get(interviewId);
         if (!rep) return false;
         const pool = getPostgresPool();

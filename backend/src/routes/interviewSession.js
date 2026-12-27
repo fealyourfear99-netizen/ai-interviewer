@@ -77,7 +77,7 @@ export function registerInterviewSessionRoutes(
         }
       }
 
-      const customProblem = loadCustomProblemMeta(interview.leetcode_problem);
+      const customProblem = loadCustomProblemMeta(interview.leetcode_problem, interview.org_id);
       const probIds = String(interview.leetcode_problem || '')
         .split(',')
         .map((s) => s.trim())
@@ -90,7 +90,7 @@ export function registerInterviewSessionRoutes(
       const leetcodeProblems = selectedIds
         .map((pid) =>
           pid.startsWith('cprob_')
-            ? loadCustomProblemMeta(pid)
+            ? loadCustomProblemMeta(pid, interview.org_id)
             : getLeetCodeProblem(pid, { includeTests: false }),
         )
         .filter(Boolean);

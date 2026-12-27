@@ -9,9 +9,11 @@ const tokenHash = (token) => crypto.createHash('sha256').update(token).digest('h
 
 async function readSession(token, client, lock = false) {
   const hash = tokenHash(token);
-  const sql = 'SELECT * FROM interviews WHERE token_hash = ';
+  const sql = `SELECT i.* FROM interviews i JOIN jobs j ON j.id=i.job_id
+    JOIN candidates c ON c.id=i.candidate_id AND c.org_id=j.org_id
+    WHERE i.token_hash = `;
   const interview = client
-    ? (await client.query(sql + '$1' + (lock ? ' FOR UPDATE' : ''), [hash])).rows[0]
+    ? (await client.query(sql + '$1' + (lock ? ' FOR UPDATE OF i' : ''), [hash])).rows[0]
     : db.prepare(sql + '?').get(hash);
   if (!interview) throw Object.assign(new Error('Invalid interview invitation.'), { status: 404 });
   const turnsSql = 'SELECT * FROM turns WHERE interview_id = ';

@@ -1,5 +1,6 @@
+import { adminStore as store } from '../db/adminStore.js';
 import { closedJobs, changeHiring } from '../interview/hiring.js';
-import { db } from '../db/database.js';
+import { db, isPostgresConfigured } from '../db/database.js';
 import { requireAuth } from '../auth/auth.js';
 import { logActivity } from '../services/platform/activityService.js';
 import {
@@ -16,22 +17,19 @@ export function registerJobManagementRoutes(
 
   app.get('/jobs', requireAuth, async (req, res) => {
     try {
-      await hydrateOrgJobsFromPostgres(req.user.org_id);
-      const jobs = db
-        .prepare(
-          `
+      const jobs = await store.all(
+        `
       SELECT j.*, o.name as company_name, o.website as company_website, o.industry as company_industry
       FROM jobs j
       LEFT JOIN organizations o ON j.org_id = o.id
       WHERE j.org_id = ?
       ORDER BY j.created_at DESC
     `,
-        )
-        .all(req.user.org_id);
+        req.user.org_id,
+      );
 
-      const rows = db
-        .prepare(
-          `
+      const rows = await store.all(
+        `
       SELECT
         i.id as interview_id,
         i.job_id,
@@ -44,11 +42,11 @@ export function registerJobManagementRoutes(
       JOIN candidates c ON i.candidate_id = c.id
       JOIN jobs j ON i.job_id = j.id
       LEFT JOIN reports r ON r.interview_id = i.id
-      WHERE (j.org_id = ? OR c.org_id = ?)
+      WHERE j.org_id = ? AND c.org_id=j.org_id
         AND (c.deleted_at IS NULL AND c.name != '[DELETED_DPDP]')
     `,
-        )
-        .all(req.user.org_id, req.user.org_id);
+        req.user.org_id,
+      );
 
       const rowsByJob = new Map();
       for (const r of rows) {
@@ -115,17 +113,16 @@ export function registerJobManagementRoutes(
 
   app.get('/jobs/:id', requireAuth, async (req, res) => {
     try {
-      await hydrateOrgJobsFromPostgres(req.user.org_id);
-      const job = db
-        .prepare(
-          `
+      const job = await store.get(
+        `
       SELECT j.*, o.name as company_name, o.website as company_website, o.industry as company_industry
       FROM jobs j
       LEFT JOIN organizations o ON j.org_id = o.id
       WHERE j.id = ? AND j.org_id = ?
     `,
-        )
-        .get(req.params.id, req.user.org_id);
+        req.params.id,
+        req.user.org_id,
+      );
       if (!job) return res.status(404).json({ error: 'Interview not found' });
       job.hiring_closed = Number((await closedJobs(req.user.org_id)).has(job.id));
       res.json(job);
@@ -139,9 +136,11 @@ export function registerJobManagementRoutes(
     try {
       const jobId = req.params.id;
       await hydrateOrgJobsFromPostgres(req.user.org_id);
-      const existing = db
-        .prepare('SELECT * FROM jobs WHERE id = ? AND org_id = ?')
-        .get(jobId, req.user.org_id);
+      const existing = await store.get(
+        'SELECT * FROM jobs WHERE id=? AND org_id=?',
+        jobId,
+        req.user.org_id,
+      );
       if (!existing) return res.status(404).json({ error: 'Interview not found' });
 
       const {
@@ -256,8 +255,14 @@ export function registerJobManagementRoutes(
         req.user.org_id,
       );
 
-      const updated = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
-      await persistJobToPostgres(updated);
+      const updated = db
+        .prepare('SELECT * FROM jobs WHERE id = ? AND org_id=?')
+        .get(jobId, req.user.org_id);
+      if (!updated) return res.status(409).json({ error: 'Refresh the job and try again.' });
+      if (isPostgresConfigured() && !(await persistJobToPostgres(updated)))
+        return res
+          .status(503)
+          .json({ error: 'Could not confirm the changes. Refresh before retrying.' });
       res.json(updated);
     } catch (err) {
       res.locals.incidentCause = err;
@@ -269,11 +274,15 @@ export function registerJobManagementRoutes(
     try {
       const jobId = req.params.id;
       await hydrateOrgJobsFromPostgres(req.user.org_id);
-      const existing = db
-        .prepare('SELECT * FROM jobs WHERE id = ? AND org_id = ?')
-        .get(jobId, req.user.org_id);
+      const existing = await store.get(
+        'SELECT * FROM jobs WHERE id=? AND org_id=?',
+        jobId,
+        req.user.org_id,
+      );
       if (!existing) return res.status(404).json({ error: 'Interview not found' });
 
+      if (isPostgresConfigured() && !(await deleteJobFromPostgres(jobId, req.user.org_id)))
+        return res.status(409).json({ error: 'Unable to delete interview.' });
       db.transaction(() => {
         const interviews = db.prepare('SELECT id FROM interviews WHERE job_id = ?').all(jobId);
         for (const intv of interviews) {
@@ -289,7 +298,6 @@ export function registerJobManagementRoutes(
         db.prepare('DELETE FROM interviews WHERE job_id = ?').run(jobId);
         db.prepare('DELETE FROM jobs WHERE id = ? AND org_id = ?').run(jobId, req.user.org_id);
       })();
-      await deleteJobFromPostgres(jobId, req.user.org_id);
 
       logActivity({
         action: 'JOB_DELETED',

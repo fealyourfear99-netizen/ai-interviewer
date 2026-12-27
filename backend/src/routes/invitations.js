@@ -1,6 +1,7 @@
+import { getOrgJobOrNull } from '../interview/results.js';
 import crypto from 'crypto';
 import { hiringBlocked } from '../interview/hiring.js';
-import { db } from '../db/database.js';
+import { db, isPostgresConfigured, pgExecute } from '../db/database.js';
 import { signToken, requireAuth } from '../auth/auth.js';
 import {
   dispatchCandidateNotification,
@@ -31,12 +32,11 @@ export function registerInvitationsRoutes(app) {
           .json({ error: 'Either Candidate Email or WhatsApp Number is required.' });
       }
 
-      const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
+      const job = await getOrgJobOrNull(jobId, req.user.org_id);
       if (!job) return res.status(404).json({ error: 'Job not found' });
 
       if (await hiringBlocked(res, job.id)) return;
-      const effectiveOrgId =
-        job.org_id && job.org_id !== 'org_default' ? job.org_id : req.user.org_id;
+      const effectiveOrgId = req.user.org_id;
       // Ensure organization row exists in database
       db.prepare(
         `
@@ -110,6 +110,11 @@ export function registerInvitationsRoutes(app) {
       const inviteUrl = `/interview.html?token=${rawToken}`;
       let dispatchRes = null;
 
+      if (isPostgresConfigured() && !(await persistInterviewToPostgres(interviewId))) {
+        return res
+          .status(503)
+          .json({ error: 'Could not save the invitation. Refresh before retrying.' });
+      }
       if (send_notification) {
         const rules = buildInterviewRulesText(job);
         dispatchRes = await dispatchCandidateNotification({
@@ -123,12 +128,15 @@ export function registerInvitationsRoutes(app) {
           timerMinutes: timerMins,
           rules,
         });
+        if (isPostgresConfigured())
+          await pgExecute(
+            "UPDATE interviews SET dispatch_status='dispatched' WHERE id=$1 AND job_id=$2",
+            [interviewId, job.id],
+          );
         db.prepare("UPDATE interviews SET dispatch_status = 'dispatched' WHERE id = ?").run(
           interviewId,
         );
       }
-
-      await persistInterviewToPostgres(interviewId);
 
       logActivity({
         action: 'INTERVIEW_DISPATCHED',
@@ -175,12 +183,11 @@ export function registerInvitationsRoutes(app) {
           .json({ error: 'Please provide at least one candidate in the list.' });
       }
 
-      const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
+      const job = await getOrgJobOrNull(jobId, req.user.org_id);
       if (!job) return res.status(404).json({ error: 'Job position not found.' });
 
       if (await hiringBlocked(res, job.id)) return;
-      const effectiveOrgId =
-        job.org_id && job.org_id !== 'org_default' ? job.org_id : req.user.org_id;
+      const effectiveOrgId = req.user.org_id;
       // Ensure organization row exists in database
       db.prepare(
         `
@@ -258,6 +265,11 @@ export function registerInvitationsRoutes(app) {
           ).run(interviewId, job.id, candidateId, tokenHash, timerMins, expiresAt, channel);
         })();
 
+        if (isPostgresConfigured() && !(await persistInterviewToPostgres(interviewId))) {
+          return res.status(503).json({
+            error: 'Could not save the next invitation. Check sent invitations before retrying.',
+          });
+        }
         // Send Email & WhatsApp notification
         const dispatchRes = await dispatchCandidateNotification({
           channel,

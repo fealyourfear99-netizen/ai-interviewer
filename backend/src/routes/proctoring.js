@@ -1,3 +1,5 @@
+import { workspaceInterview } from '../interview/results.js';
+import { adminStore as store } from '../db/adminStore.js';
 import { readRoomEvent } from '../interview/events.js';
 import { recordProctorEvent } from '../interview/proctor.js';
 
@@ -163,24 +165,15 @@ export function registerProctoringRoutes(app, { getOrHydrateInterview, permitsCo
   });
 
   // Recruiter view of proctoring snapshots for an interview
-  app.get('/interviews/:id/snapshots', requireAuth, (req, res) => {
+  app.get('/interviews/:id/snapshots', requireAuth, async (req, res) => {
     try {
-      const interview = db
-        .prepare(
-          `
-      SELECT i.id FROM interviews i
-      JOIN jobs j ON i.job_id = j.id
-      WHERE i.id = ? AND (j.org_id = ? OR j.org_id = 'org_default' OR j.org_id IS NULL)
-    `,
-        )
-        .get(req.params.id, req.user.org_id);
+      const interview = await workspaceInterview(req.params.id, req.user.org_id);
       if (!interview) return res.status(404).json({ error: 'Interview not found' });
 
-      const snapshots = db
-        .prepare(
-          'SELECT id, reason, image_data, created_at FROM proctor_snapshots WHERE interview_id = ? ORDER BY created_at DESC LIMIT 36',
-        )
-        .all(interview.id);
+      const snapshots = await store.all(
+        'SELECT id, reason, image_data, created_at FROM proctor_snapshots WHERE interview_id = ? ORDER BY created_at DESC LIMIT 36',
+        interview.id,
+      );
       res.json({ snapshots });
     } catch (err) {
       res.locals.incidentCause = err;

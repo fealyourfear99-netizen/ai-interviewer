@@ -119,7 +119,7 @@ export function registerAnswersRoutes(
           finalCode.trim().length > 10
         ) {
           try {
-            const customSuite = loadCustomProblemMeta(primaryProbId);
+            const customSuite = loadCustomProblemMeta(primaryProbId, interview.org_id);
             const autoRes = await judgeLeetCodeSolution(
               primaryProbId,
               finalLang,

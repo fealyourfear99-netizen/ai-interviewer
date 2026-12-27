@@ -1,6 +1,4 @@
-import crypto from 'crypto';
-import { db } from '../db/database.js';
-
+import { adminStore as store } from '../db/adminStore.js';
 export function normalizeThresholds(selectedThreshold, borderlineThreshold) {
   let selectedCutoff = parseInt(selectedThreshold, 10);
   let borderlineCutoff = parseInt(borderlineThreshold, 10);
@@ -150,64 +148,22 @@ export function enrichInterviewRow(row, selectedCutoff = 70, borderlineCutoff = 
   };
 }
 
-export function getOrgJobOrNull(jobId, orgId) {
-  return db
-    .prepare(
-      `
+export async function getOrgJobOrNull(jobId, orgId) {
+  return await store.get(
+    `
     SELECT * FROM jobs
     WHERE id = ? AND org_id = ?
   `,
-    )
-    .get(jobId, orgId);
+    jobId,
+    orgId,
+  );
 }
 
-export function fetchEnrichedJobInterviews(job, orgId, selectedCutoff, borderlineCutoff) {
-  // Auto-heal: Ensure any candidates belonging to this organization have an interview row for this job
-  try {
-    const orphanedCandidates = db
-      .prepare(
-        `
-      SELECT c.id, c.name, c.email, c.phone, c.source, c.resume_text
-      FROM candidates c
-      WHERE c.org_id = ?
-        AND c.deleted_at IS NULL
-        AND c.name != '[DELETED_DPDP]'
-        AND NOT EXISTS (SELECT 1 FROM interviews i WHERE i.candidate_id = c.id)
-    `,
-      )
-      .all(job.org_id || orgId);
-
-    if (orphanedCandidates.length > 0) {
-      const timerMins = (job.max_minutes || 15) + 10080;
-      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-      const insertIv = db.prepare(`
-        INSERT OR IGNORE INTO interviews (id, job_id, candidate_id, token_hash, state, link_timer_minutes, expires_at, source, dispatch_status)
-        VALUES (?, ?, ?, ?, 'created', ?, ?, ?, 'dispatched')
-      `);
-      db.transaction(() => {
-        for (const c of orphanedCandidates) {
-          const ivId = 'int_' + crypto.randomUUID();
-          const mockToken = crypto.randomBytes(32).toString('hex');
-          const tokenHash = crypto.createHash('sha256').update(mockToken).digest('hex');
-          insertIv.run(
-            ivId,
-            job.id,
-            c.id,
-            tokenHash,
-            timerMins,
-            expiresAt,
-            c.source || 'direct_invite',
-          );
-        }
-      })();
-    }
-  } catch (healErr) {
-    console.warn('[fetchEnrichedJobInterviews] Auto-heal notice:', healErr.message);
-  }
-
-  const rows = db
-    .prepare(
-      `
+export async function fetchEnrichedJobInterviews(job, orgId, selectedCutoff, borderlineCutoff) {
+  // Reading a list must never create interviews for unassigned candidates.
+  if (!orgId || job.org_id !== orgId) return [];
+  const rows = await store.all(
+    `
     SELECT
       i.id as interview_id,
       i.job_id,
@@ -237,12 +193,25 @@ export function fetchEnrichedJobInterviews(job, orgId, selectedCutoff, borderlin
     JOIN candidates c ON i.candidate_id = c.id
     JOIN jobs j ON i.job_id = j.id
     LEFT JOIN reports r ON r.interview_id = i.id
-    WHERE j.id = ?
+    WHERE j.id = ? AND j.org_id = ? AND c.org_id = j.org_id
       AND (c.deleted_at IS NULL AND c.name != '[DELETED_DPDP]')
     ORDER BY COALESCE(i.ended_at, i.started_at, i.expires_at) DESC, i.id DESC
   `,
-    )
-    .all(job.id);
+    job.id,
+    orgId,
+  );
 
   return rows.map((r) => enrichInterviewRow(r, selectedCutoff, borderlineCutoff));
+}
+
+// Use the durable store when configured. A local cache hit is not authorization.
+export function workspaceInterview(id, orgId) {
+  return store.get(
+    `SELECT i.id, i.state, j.org_id AS job_org_id
+    FROM interviews i JOIN jobs j ON j.id=i.job_id
+    JOIN candidates c ON c.id=i.candidate_id AND c.org_id=j.org_id
+    WHERE i.id=? AND j.org_id=? AND c.deleted_at IS NULL`,
+    id,
+    orgId,
+  );
 }

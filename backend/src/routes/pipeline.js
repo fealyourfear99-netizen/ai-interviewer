@@ -2,7 +2,6 @@ import crypto from 'crypto';
 import { hiringBlocked } from '../interview/hiring.js';
 import { db, isPostgresConfigured, pgExecute, pgQuery, pgQueryOne } from '../db/database.js';
 import { roundTwoToken, requireAuth } from '../auth/auth.js';
-import { hydrateOrgResponsesFromPostgres } from '../services/supabaseLiveSync.js';
 
 export function registerPipelineRoutes(
   app,
@@ -75,7 +74,7 @@ export function registerPipelineRoutes(
             targetId,
             orgId,
           ])
-        : getOrgJobOrNull(targetId, orgId);
+        : await getOrgJobOrNull(targetId, orgId);
       if (!target) return res.status(404).json({ error: 'Round 2 assessment unavailable.' });
       if (await hiringBlocked(res, targetId)) return;
       const rows = await pipelineRows(sourceJobId, orgId);
@@ -127,8 +126,7 @@ export function registerPipelineRoutes(
 
   app.get('/jobs/:id/interviews', requireAuth, async (req, res) => {
     try {
-      await hydrateOrgResponsesFromPostgres(req.user.org_id);
-      const job = getOrgJobOrNull(req.params.id, req.user.org_id);
+      const job = await getOrgJobOrNull(req.params.id, req.user.org_id);
       if (!job) return res.status(404).json({ error: 'Interview round not found' });
 
       const { selectedCutoff, borderlineCutoff } = normalizeThresholds(
@@ -136,7 +134,7 @@ export function registerPipelineRoutes(
         req.query.borderlineCutoff ?? job.borderline_threshold,
       );
 
-      const enriched = fetchEnrichedJobInterviews(
+      const enriched = await fetchEnrichedJobInterviews(
         job,
         req.user.org_id,
         selectedCutoff,

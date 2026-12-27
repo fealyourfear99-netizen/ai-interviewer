@@ -1,21 +1,13 @@
+import { workspaceInterview } from '../interview/results.js';
+import { adminStore as store } from '../db/adminStore.js';
 import crypto from 'crypto';
-import { db } from '../db/database.js';
 import { requireAuth } from '../auth/auth.js';
 
 export function registerSharingRoutes(app) {
   // --- Expiring Shareable Candidate Report Links ---
-  app.post('/interviews/:id/share', requireAuth, (req, res) => {
+  app.post('/interviews/:id/share', requireAuth, async (req, res) => {
     try {
-      const interview = db
-        .prepare(
-          `
-      SELECT i.id, j.org_id as job_org_id
-      FROM interviews i
-      JOIN jobs j ON i.job_id = j.id
-      WHERE i.id = ? AND (j.org_id = ? OR j.org_id = 'org_default' OR j.org_id IS NULL)
-    `,
-        )
-        .get(req.params.id, req.user.org_id);
+      const interview = await workspaceInterview(req.params.id, req.user.org_id);
       if (!interview) return res.status(404).json({ error: 'Interview not found' });
 
       const expiresHours = Math.min(
@@ -28,12 +20,19 @@ export function registerSharingRoutes(app) {
       const shareId = 'sh_' + crypto.randomUUID();
       const expiresAt = new Date(Date.now() + expiresHours * 3600 * 1000).toISOString();
 
-      db.prepare(
+      await store.run(
         `
       INSERT INTO report_shares (id, interview_id, org_id, token_hash, hide_pii, expires_at, created_by)
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `,
-      ).run(shareId, interview.id, req.user.org_id, tokenHash, hidePii, expiresAt, req.user.id);
+        shareId,
+        interview.id,
+        req.user.org_id,
+        tokenHash,
+        hidePii,
+        expiresAt,
+        req.user.id,
+      );
 
       const shareUrl = `${req.protocol}://${req.get('host')}/share.html?token=${rawToken}`;
       res.json({
@@ -49,48 +48,51 @@ export function registerSharingRoutes(app) {
     }
   });
 
-  app.get('/public/share/:shareToken', (req, res) => {
+  app.get('/public/share/:shareToken', async (req, res) => {
     try {
       const tokenHash = crypto
         .createHash('sha256')
         .update(String(req.params.shareToken || ''))
         .digest('hex');
-      const share = db
-        .prepare(
-          `
+      const share = await store.get(
+        `
       SELECT * FROM report_shares
       WHERE token_hash = ? AND datetime(expires_at) > datetime('now')
     `,
-        )
-        .get(tokenHash);
+        tokenHash,
+      );
       if (!share) return res.status(404).json({ error: 'Share link is invalid or has expired.' });
 
-      const interview = db
-        .prepare(
-          `
+      const interview = await store.get(
+        `
       SELECT i.*, j.title as job_title, j.skills as job_skills, o.name as company_name,
              c.name as candidate_name, c.email as candidate_email, c.phone as candidate_phone
       FROM interviews i
       JOIN jobs j ON i.job_id = j.id
       JOIN organizations o ON j.org_id = o.id
       JOIN candidates c ON i.candidate_id = c.id
-      WHERE i.id = ?
+      WHERE i.id = ? AND j.org_id = ? AND c.org_id=j.org_id AND c.deleted_at IS NULL
     `,
-        )
-        .get(share.interview_id);
+        share.interview_id,
+        share.org_id,
+      );
       if (!interview) return res.status(404).json({ error: 'Shared interview not found.' });
 
-      db.prepare('UPDATE report_shares SET view_count = view_count + 1 WHERE id = ?').run(share.id);
+      await store.run(
+        'UPDATE report_shares SET view_count = view_count + 1 WHERE id = ?',
+        share.id,
+      );
 
-      const reportRow = db
-        .prepare('SELECT * FROM reports WHERE interview_id = ?')
-        .get(interview.id);
-      const turns = db
-        .prepare(
-          'SELECT idx, role, text, skill, level, created_at FROM turns WHERE interview_id = ? ORDER BY idx ASC',
-        )
-        .all(interview.id);
+      const reportRow = await store.get(
+        'SELECT * FROM reports WHERE interview_id = ?',
+        interview.id,
+      );
+      const turns = await store.all(
+        'SELECT idx, role, text, skill, level, created_at FROM turns WHERE interview_id = ? ORDER BY idx ASC',
+        interview.id,
+      );
 
+      delete interview.token_hash;
       const sanitizedInterview = {
         ...interview,
         candidate_email: share.hide_pii ? '[Hidden by recruiter]' : interview.candidate_email,

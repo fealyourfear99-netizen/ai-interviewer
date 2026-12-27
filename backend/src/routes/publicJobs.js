@@ -2,7 +2,7 @@ import { claimRegistration } from '../privacy/age.js';
 import { needsAge } from '../privacy/store.js';
 import crypto from 'crypto';
 import { hiringBlocked } from '../interview/hiring.js';
-import { db } from '../db/database.js';
+import { db, isPostgresConfigured } from '../db/database.js';
 import { signToken } from '../auth/auth.js';
 import {
   dispatchCandidateNotification,
@@ -39,69 +39,6 @@ export function registerPublicJobsRoutes(app) {
       if (!job) {
         await hydrateJobByIdFromPostgres(req.params.id);
         job = queryPublicJob();
-      }
-
-      // If job was not found in SQLite (e.g. fresh ephemeral container restart on Vercel),
-      // check if portable configuration payload was attached via ?d=
-      if (!job && req.query.d) {
-        try {
-          let jsonStr = '';
-          try {
-            jsonStr = Buffer.from(req.query.d, 'base64url').toString('utf8');
-          } catch (e) {
-            jsonStr = Buffer.from(req.query.d, 'base64').toString('utf8');
-          }
-          const decoded = JSON.parse(jsonStr);
-          if (decoded && decoded.title) {
-            const orgId = decoded.org_id || 'org_default';
-            db.prepare(
-              `INSERT OR IGNORE INTO organizations (id, name, plan, included_interviews) VALUES (?, ?, 'free_trial', 10)`,
-            ).run(orgId, decoded.company_name || 'Technical Hiring Team');
-
-            db.prepare(
-              `
-            INSERT OR REPLACE INTO jobs (
-              id, org_id, title, jd_text, skills, qualifications, level, max_minutes, max_questions,
-              interview_type, question_mode, custom_questions, terminal_required, word_editor_required, resume_required,
-              purpose, experience_required, assessment_rules, leetcode_problem, compiler_languages, category,
-              show_timer, auto_submit_timer
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          `,
-            ).run(
-              req.params.id,
-              orgId,
-              decoded.title,
-              decoded.jd_text || 'Technical assessment evaluation',
-              decoded.skills || 'Core Technical Skills',
-              decoded.qualifications || 'Degree in Computer Science or equivalent',
-              decoded.level || 'junior',
-              decoded.max_minutes || 15,
-              decoded.max_questions || 6,
-              decoded.interview_type || 'technical',
-              decoded.question_mode || 'ai_adaptive',
-              decoded.custom_questions || '',
-              decoded.terminal_required ? 1 : 0,
-              decoded.word_editor_required ? 1 : 0,
-              1,
-              decoded.purpose || 'job',
-              decoded.experience_required || '0-2 Yrs',
-              decoded.assessment_rules || '',
-              decoded.leetcode_problem || '',
-              decoded.compiler_languages || 'javascript,python,sql',
-              decoded.category || 'Software & Tech',
-              decoded.show_timer ?? 1,
-              decoded.auto_submit_timer ?? 1,
-            );
-
-            job = db
-              .prepare(
-                'SELECT j.*, o.name as company_name FROM jobs j LEFT JOIN organizations o ON j.org_id = o.id WHERE j.id = ?',
-              )
-              .get(req.params.id);
-          }
-        } catch (e) {
-          console.warn('Notice: could not hydrate job from ?d:', e.message);
-        }
       }
 
       if (!job) {
@@ -223,7 +160,11 @@ export function registerPublicJobsRoutes(app) {
 
       const interviewUrl = `/interview.html?token=${rawToken}`;
 
-      await persistInterviewToPostgres(interviewId);
+      if (isPostgresConfigured() && !(await persistInterviewToPostgres(interviewId))) {
+        return res
+          .status(503)
+          .json({ error: 'Could not save the interview. Refresh before retrying.' });
+      }
 
       // Auto-dispatch confirmation to candidate's email or WhatsApp so they have the link saved!
       try {

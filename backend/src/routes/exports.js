@@ -5,13 +5,13 @@ export function registerExportsRoutes(
   { normalizeThresholds, getOrgJobOrNull, fetchEnrichedJobInterviews },
 ) {
   // --- Shared Export Filter & Sort Helper for CSV / JSON Downloads ---
-  function buildFilteredJobExport(job, orgId, query = {}) {
+  async function buildFilteredJobExport(job, orgId, query = {}) {
     const { selectedCutoff, borderlineCutoff } = normalizeThresholds(
       query.selectedCutoff ?? job.selected_threshold,
       query.borderlineCutoff ?? job.borderline_threshold,
     );
 
-    let items = fetchEnrichedJobInterviews(job, orgId, selectedCutoff, borderlineCutoff);
+    let items = await fetchEnrichedJobInterviews(job, orgId, selectedCutoff, borderlineCutoff);
 
     const catFilter = String(query.category || 'all').toLowerCase();
     if (catFilter === 'shortlisted' || catFilter === 'selected_borderline') {
@@ -75,12 +75,12 @@ export function registerExportsRoutes(
   }
 
   // --- Rich CSV Export for ATS & Spreadsheet Integration ---
-  app.get('/jobs/:id/export.csv', requireAuth, (req, res) => {
+  app.get('/jobs/:id/export.csv', requireAuth, async (req, res) => {
     try {
-      const job = getOrgJobOrNull(req.params.id, req.user.org_id);
+      const job = await getOrgJobOrNull(req.params.id, req.user.org_id);
       if (!job) return res.status(404).send('Job not found');
 
-      const { items } = buildFilteredJobExport(job, req.user.org_id, req.query);
+      const { items } = await buildFilteredJobExport(job, req.user.org_id, req.query);
 
       const headers = [
         'Rank',
@@ -144,12 +144,12 @@ export function registerExportsRoutes(
   });
 
   // --- Structured JSON Export ---
-  app.get('/jobs/:id/export.json', requireAuth, (req, res) => {
+  app.get('/jobs/:id/export.json', requireAuth, async (req, res) => {
     try {
-      const job = getOrgJobOrNull(req.params.id, req.user.org_id);
+      const job = await getOrgJobOrNull(req.params.id, req.user.org_id);
       if (!job) return res.status(404).json({ error: 'Job not found' });
 
-      const { selectedCutoff, borderlineCutoff, items } = buildFilteredJobExport(
+      const { selectedCutoff, borderlineCutoff, items } = await buildFilteredJobExport(
         job,
         req.user.org_id,
         req.query,

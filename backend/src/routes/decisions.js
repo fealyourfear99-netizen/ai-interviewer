@@ -1,21 +1,18 @@
+import { workspaceInterview } from '../interview/results.js';
+import { adminStore as store } from '../db/adminStore.js';
 import crypto from 'crypto';
 import { db, isPostgresConfigured, pgExecute } from '../db/database.js';
 import { requireAuth } from '../auth/auth.js';
 import { triggerOrgWebhooks } from '../services/notifications/webhookService.js';
 import { logActivity } from '../services/platform/activityService.js';
-import {
-  hydrateInterviewFromPostgres,
-  hydrateOrgResponsesFromPostgres,
-} from '../services/supabaseLiveSync.js';
-
 export function registerDecisionsRoutes(
   app,
   { normalizeThresholds, parseResultsConfig, enrichInterviewRow, getOrgJobOrNull },
 ) {
   // --- Customize Results Cutoffs & Report Preferences ---
-  app.put('/jobs/:id/results-settings', requireAuth, (req, res) => {
+  app.put('/jobs/:id/results-settings', requireAuth, async (req, res) => {
     try {
-      const job = getOrgJobOrNull(req.params.id, req.user.org_id);
+      const job = await getOrgJobOrNull(req.params.id, req.user.org_id);
       if (!job) return res.status(404).json({ error: 'Interview round not found' });
 
       const { selectedCutoff, borderlineCutoff } = normalizeThresholds(
@@ -28,13 +25,18 @@ export function registerDecisionsRoutes(
           ? req.body.results_config
           : parseResultsConfig(job.results_config);
 
-      db.prepare(
+      await store.run(
         `
       UPDATE jobs
       SET selected_threshold = ?, borderline_threshold = ?, results_config = ?
-      WHERE id = ?
+      WHERE id = ? AND org_id = ?
     `,
-      ).run(selectedCutoff, borderlineCutoff, JSON.stringify(incomingConfig), job.id);
+        selectedCutoff,
+        borderlineCutoff,
+        JSON.stringify(incomingConfig),
+        job.id,
+        req.user.org_id,
+      );
 
       logActivity({
         action: 'RESULTS_CUSTOMIZED',
@@ -63,18 +65,7 @@ export function registerDecisionsRoutes(
   // --- Recruiter Manual Decision Override & Reviewer Note ---
   app.patch('/interviews/:id/decision', requireAuth, async (req, res) => {
     try {
-      if (isPostgresConfigured()) await hydrateInterviewFromPostgres(req.params.id);
-      const interview = db
-        .prepare(
-          `
-      SELECT i.*, j.org_id as job_org_id
-      FROM interviews i
-      JOIN jobs j ON i.job_id = j.id
-      WHERE i.id = ? AND (j.org_id = ? OR j.org_id = 'org_default' OR j.org_id IS NULL)
-    `,
-        )
-        .get(req.params.id, req.user.org_id);
-
+      const interview = await workspaceInterview(req.params.id, req.user.org_id);
       if (!interview) return res.status(404).json({ error: 'Candidate interview not found' });
 
       const rawDecision = String(req.body?.manual_decision || 'auto').toLowerCase();
@@ -97,7 +88,7 @@ export function registerDecisionsRoutes(
         UPDATE reports r SET manual_decision = $1, reviewed_by = $2,
           reviewer_note = COALESCE($3, r.reviewer_note),
           json = jsonb_set(r.json, '{manual_decision}', COALESCE(to_jsonb($1::text), 'null'::jsonb))
-        FROM interviews i JOIN jobs j ON j.id = i.job_id
+        FROM interviews i JOIN jobs j ON j.id = i.job_id JOIN candidates c ON c.id=i.candidate_id AND c.org_id=j.org_id
         WHERE r.interview_id = i.id AND i.id = $4 AND j.org_id = $5
       `,
           [manualDecision, reviewerName, reviewerNote, interview.id, req.user.org_id],
@@ -106,8 +97,7 @@ export function registerDecisionsRoutes(
           return res
             .status(409)
             .json({ error: 'Wait for the saved interview report before reviewing.' });
-      }
-      if (existingReport) {
+      } else if (existingReport) {
         let parsed = {};
         try {
           parsed = JSON.parse(existingReport.json) || {};
@@ -176,10 +166,8 @@ export function registerDecisionsRoutes(
 
   app.get('/org/responses', requireAuth, async (req, res) => {
     try {
-      await hydrateOrgResponsesFromPostgres(req.user.org_id);
-      const rows = db
-        .prepare(
-          `
+      const rows = await store.all(
+        `
       SELECT
         i.id as interview_id,
         i.job_id,
@@ -217,12 +205,12 @@ export function registerDecisionsRoutes(
       JOIN candidates c ON i.candidate_id = c.id
       JOIN jobs j ON i.job_id = j.id
       LEFT JOIN reports r ON r.interview_id = i.id
-      WHERE (j.org_id = ? OR c.org_id = ?)
+      WHERE j.org_id = ? AND c.org_id = j.org_id
         AND (c.deleted_at IS NULL AND c.name != '[DELETED_DPDP]')
       ORDER BY COALESCE(i.ended_at, i.started_at, i.expires_at) DESC, i.id DESC
     `,
-        )
-        .all(req.user.org_id, req.user.org_id);
+        req.user.org_id,
+      );
 
       const formatted = rows.map((r) => {
         let parsedReport = null;

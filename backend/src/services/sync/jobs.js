@@ -84,7 +84,7 @@ export async function persistJobToPostgres(job) {
             [job.org_id],
           );
         }
-        await pool.query(
+        const inserted = await pool.query(
           `
         INSERT INTO jobs (
           id, org_id, title, jd_text, skills, qualifications, level, max_minutes, max_questions,
@@ -129,6 +129,7 @@ export async function persistJobToPostgres(job) {
           selected_threshold = EXCLUDED.selected_threshold,
           borderline_threshold = EXCLUDED.borderline_threshold,
           results_config = EXCLUDED.results_config
+          WHERE jobs.org_id = EXCLUDED.org_id
       `,
           [
             job.id,
@@ -164,7 +165,7 @@ export async function persistJobToPostgres(job) {
             job.results_config || null,
           ],
         );
-        return true;
+        return inserted.rowCount === 1;
       } catch (err) {
         console.warn('⚠️ Postgres job persist notice:', err.message);
         return false;
@@ -182,20 +183,12 @@ export async function deleteJobFromPostgres(jobId, orgId) {
       try {
         const pool = getPostgresPool();
         await ensurePgJobsAndQBankSchema(pool);
-        const childQueries = [
-          'DELETE FROM turns WHERE interview_id IN (SELECT id FROM interviews WHERE job_id = $1)',
-          'DELETE FROM reports WHERE interview_id IN (SELECT id FROM interviews WHERE job_id = $1)',
-          'DELETE FROM proctor_snapshots WHERE interview_id IN (SELECT id FROM interviews WHERE job_id = $1)',
-          'DELETE FROM report_shares WHERE interview_id IN (SELECT id FROM interviews WHERE job_id = $1)',
-          'DELETE FROM interviews WHERE job_id = $1',
-        ];
-        for (const q of childQueries) {
-          try {
-            await pool.query(q, [jobId]);
-          } catch (_) {}
-        }
-        await pool.query('DELETE FROM jobs WHERE id = $1 AND org_id = $2', [jobId, orgId]);
-        return true;
+        // Foreign keys cascade only after a tenant-scoped parent delete succeeds.
+        const result = await pool.query('DELETE FROM jobs WHERE id = $1 AND org_id = $2', [
+          jobId,
+          orgId,
+        ]);
+        return result.rowCount === 1;
       } catch (err) {
         console.warn('⚠️ Postgres job delete notice:', err.message);
         return false;
