@@ -35,7 +35,7 @@ export const BUILTIN_PROBLEMS = [
       {
         id: 4,
         type: 'Hidden Edge',
-        input: { nums: [1, 5, 8, 12, 19, 23], target: 24 },
+        input: { nums: [1, 5, 8, 12, 19, 25], target: 24 },
         expected: [1, 4],
       },
     ],

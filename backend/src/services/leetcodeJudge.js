@@ -1,6 +1,6 @@
 import { getLeetCodeProblem } from './leetcodeCatalogService.js';
 import { LEETCODE_TEST_SUITES } from './judge/testSuites.js';
-import { clampLimits, finalizeJudgeMetrics } from './judge/metrics.js';
+import { clampLimits, finalizeJudgeMetrics, runnerFailure } from './judge/metrics.js';
 import { judgeJavaScript } from './judge/javascript.js';
 import { judgePython } from './judge/python.js';
 import { judgeSQL } from './judge/sql.js';
@@ -75,20 +75,29 @@ export async function judgeLeetCodeSolution(
   const startTime = Date.now();
   const normalizedLang = String(lang || 'javascript').toLowerCase();
 
-  let rawResult;
-  if (normalizedLang === 'javascript' || normalizedLang === 'js') {
-    rawResult = await judgeJavaScript(suite, code, startTime, limits);
-  } else if (normalizedLang === 'python' || normalizedLang === 'py') {
-    rawResult = await judgePython(suite, code, startTime, limits);
-  } else if (normalizedLang === 'sql') {
-    rawResult = judgeSQL(problemId, suite, code, startTime, limits);
-  } else if (process.env.CODE_RUNNER_URL) {
-    rawResult = await judgeWithPistonRunner(suite, normalizedLang, code, startTime, limits);
-  } else if (normalizedLang === 'cpp' || normalizedLang === 'c++') {
-    rawResult = await judgeCppLocal(suite, code, startTime, limits);
-  } else {
-    rawResult = judgeCompiledOrSQL(suite, normalizedLang, code, startTime, limits);
+  if (
+    limitOptions.assessment &&
+    (!suite.cases.length || (normalizedLang === 'sql' && !String(problemId).startsWith('sql_')))
+  ) {
+    return finalizeJudgeMetrics(runnerFailure(suite.cases.length, 'MANUAL_REVIEW'), limits);
   }
-
+  let rawResult;
+  try {
+    if (normalizedLang === 'javascript' || normalizedLang === 'js') {
+      rawResult = await judgeJavaScript(suite, code, startTime, limits);
+    } else if (normalizedLang === 'python' || normalizedLang === 'py') {
+      rawResult = await judgePython(suite, code, startTime, limits);
+    } else if (normalizedLang === 'sql') {
+      rawResult = judgeSQL(problemId, suite, code, startTime, limits);
+    } else if (process.env.CODE_RUNNER_URL) {
+      rawResult = await judgeWithPistonRunner(suite, normalizedLang, code, startTime, limits);
+    } else if (normalizedLang === 'cpp' || normalizedLang === 'c++') {
+      rawResult = await judgeCppLocal(suite, code, startTime, limits);
+    } else {
+      rawResult = judgeCompiledOrSQL(suite, normalizedLang, code, startTime, limits);
+    }
+  } catch {
+    rawResult = runnerFailure(suite.cases.length);
+  }
   return finalizeJudgeMetrics(rawResult, limits);
 }

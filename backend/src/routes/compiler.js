@@ -1,3 +1,5 @@
+import { summarizeSubmissions } from '../services/judge/metrics.js';
+import { changeInterviewSession } from '../interview/sessionStore.js';
 import crypto from 'crypto';
 import { hiringBlocked } from '../interview/hiring.js';
 import { db } from '../db/database.js';
@@ -98,18 +100,19 @@ export function registerCompilerRoutes(
             .json({ error: 'This compiler language is not enabled for the interview.' });
         }
         if (interview) {
-          if (interview.dsa_time_limit_ms) timeLimitMs = Number(interview.dsa_time_limit_ms);
-          if (interview.dsa_memory_limit_mb) memoryLimitMb = Number(interview.dsa_memory_limit_mb);
+          timeLimitMs = Number(interview.dsa_time_limit_ms) || 2000;
+          memoryLimitMb = Number(interview.dsa_memory_limit_mb) || 256;
           if (interview.dsa_question_mode) questionMode = interview.dsa_question_mode;
           blindMode = interview.dsa_blind_mode !== 0;
         }
       }
 
-      const customCase = req.body.customCase;
+      const customCase = interview ? undefined : req.body.customCase;
       const result = await judgeLeetCodeSolution(String(problemId), lang, code, customSuite, {
         timeLimitMs,
         memoryLimitMb,
         customCase,
+        assessment: Boolean(interview),
       });
       const problemTitle =
         customSuite?.title ||
@@ -119,14 +122,12 @@ export function registerCompilerRoutes(
 
       // If an interview session token is provided, persist full evaluation & performance metrics in database
       if (interview) {
-        try {
-          let existingDsa = {};
-          if (interview.dsa_result) {
-            try {
-              existingDsa = JSON.parse(interview.dsa_result) || {};
-            } catch {}
-          }
-          const submissions = { ...(existingDsa.submissions || {}) };
+        await changeInterviewSession(token, async ({ interview: row, client }) => {
+          if (['completed', 'report_ready', 'disqualified'].includes(row.state))
+            throw Object.assign(new Error('Interview closed.'), { status: 409 });
+          const existing =
+            typeof row.dsa_result === 'string' ? JSON.parse(row.dsa_result) : row.dsa_result;
+          const submissions = { ...existing?.submissions };
           const entry = {
             problemId: String(problemId),
             problemTitle,
@@ -135,6 +136,7 @@ export function registerCompilerRoutes(
             verdict: result.verdict,
             status: result.status,
             passedCount: result.passedCount,
+            matchedCount: result.matchedCount,
             totalCount: result.totalCount,
             runtimeMs: result.runtimeMs,
             timeLimitMs: result.timeLimitMs || timeLimitMs,
@@ -146,30 +148,32 @@ export function registerCompilerRoutes(
           };
           submissions[String(problemId)] = entry;
 
-          const subList = Object.values(submissions);
-          const totalPassed = subList.reduce((acc, s) => acc + (Number(s.passedCount) || 0), 0);
-          const totalCases = subList.reduce((acc, s) => acc + (Number(s.totalCount) || 0), 0);
-          const dsaSummary = {
-            ...entry,
-            passedCount: subList.length > 1 ? totalPassed : entry.passedCount,
-            totalCount: subList.length > 1 ? totalCases : entry.totalCount,
-            verdict:
-              subList.length > 1
-                ? subList.every((s) => s.verdict === 'ACCEPTED')
-                  ? 'ACCEPTED'
-                  : entry.verdict
-                : entry.verdict,
-            submissions,
-          };
-
-          db.prepare(
-            'UPDATE interviews SET dsa_result = ?, code_draft = ?, code_lang = ? WHERE id = ?',
-          ).run(JSON.stringify(dsaSummary), code.slice(0, 15000), lang, interview.id);
-        } catch (saveErr) {
-          console.warn('[Judge] Failed to save dsa_result to interview:', saveErr.message);
-        }
+          const summary = summarizeSubmissions(submissions, {
+            timeLimitMs: result.timeLimitMs,
+            memoryLimitMb: result.memoryLimitMb,
+          });
+          const args = [JSON.stringify(summary), code.slice(0, 15000), lang, row.id];
+          if (client)
+            await client.query(
+              'UPDATE interviews SET dsa_result=$1,code_draft=$2,code_lang=$3 WHERE id=$4',
+              args,
+            );
+          db.prepare('UPDATE interviews SET dsa_result=?,code_draft=?,code_lang=? WHERE id=?').run(
+            ...args,
+          );
+        });
       }
 
+      if (result.needsReview) {
+        return res.json({
+          success: true,
+          blindMode,
+          stored: Boolean(interview),
+          message: interview
+            ? 'The runner could not verify your code. Your submission was saved for review.'
+            : 'The runner could not verify this run. Try again later.',
+        });
+      }
       if (blindMode) {
         return res.json({
           success: true,
@@ -186,7 +190,9 @@ export function registerCompilerRoutes(
       res.json({ success: true, blindMode: false, result });
     } catch (err) {
       console.error('[Judge Error]:', err);
-      res.status(500).json({ error: err.message || 'Judge execution failed' });
+      res
+        .status(err.status || 500)
+        .json({ error: err.status ? err.message : 'Could not save this run. Please retry.' });
     }
   });
 }

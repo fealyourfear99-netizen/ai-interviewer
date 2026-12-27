@@ -41,38 +41,108 @@ export function clampLimits(limits = {}) {
   };
 }
 
-export function finalizeJudgeMetrics(result, limits) {
-  const runtimeMs = Math.max(1, Number(result.runtimeMs) || 1);
-  const memNum = Number(result.memoryMb);
-  const memoryMb = Number.isFinite(memNum) ? Number(memNum.toFixed(2)) : 0;
-  let verdict = result.verdict;
-  let status = result.status;
-  let error = result.error;
-
-  if (verdict !== 'COMPILE_ERROR' && verdict !== 'RUNTIME_ERROR') {
-    if (verdict === 'TIME_LIMIT_EXCEEDED' || runtimeMs > limits.timeLimitMs) {
-      verdict = 'TIME_LIMIT_EXCEEDED';
-      status = 'Time Limit Exceeded';
-      error =
-        error ||
-        `Execution exceeded configured time limit (${runtimeMs}ms > ${limits.timeLimitMs}ms)`;
-    } else if (verdict === 'MEMORY_LIMIT_EXCEEDED' || memoryMb > limits.memoryLimitMb) {
-      verdict = 'MEMORY_LIMIT_EXCEEDED';
-      status = 'Memory Limit Exceeded';
-      error =
-        error ||
-        `Memory usage exceeded configured limit (${memoryMb}MB > ${limits.memoryLimitMb}MB)`;
-    }
-  }
-
+export function runnerFailure(totalCount = 0, verdict = 'RUNNER_ERROR') {
   return {
-    ...result,
     verdict,
-    status,
-    error,
-    runtimeMs,
-    memoryMb: memoryMb.toFixed(2),
-    timeLimitMs: limits.timeLimitMs,
-    memoryLimitMb: limits.memoryLimitMb,
+    status: 'Manual review required',
+    needsReview: true,
+    passedCount: 0,
+    totalCount,
+    cases: [],
+  };
+}
+
+export function isLimitFailure(verdict) {
+  return verdict === 'TIME_LIMIT_EXCEEDED' || verdict === 'MEMORY_LIMIT_EXCEEDED';
+}
+
+const graded = new Set([
+  'ACCEPTED',
+  'WRONG_ANSWER',
+  'COMPILE_ERROR',
+  'RUNTIME_ERROR',
+  'TIME_LIMIT_EXCEEDED',
+  'MEMORY_LIMIT_EXCEEDED',
+]);
+
+// Apply the same policy to fresh results and previously stored submissions.
+// A runner fault has no numeric grade, even if the request also exceeded the time limit.
+export function finalizeJudgeMetrics(result, limits = {}) {
+  const { timeLimitMs, memoryLimitMb } = clampLimits({
+    timeLimitMs: limits.timeLimitMs ?? result?.timeLimitMs,
+    memoryLimitMb: limits.memoryLimitMb ?? result?.memoryLimitMb,
+  });
+  const total = result?.totalCount;
+  const passed = result?.passedCount;
+  const runtimeMs = Number(result?.runtimeMs ?? 0);
+  const memory = Number(result?.memoryMb ?? 0);
+  const metrics = { ...result, timeLimitMs, memoryLimitMb, runtimeMs, memoryMb: memory.toFixed(2) };
+  let verdict = result?.verdict;
+  if (
+    !graded.has(verdict) ||
+    result.needsReview ||
+    ['Runner Error', 'Python Engine Unavailable', 'Execution Failed'].includes(result.status) ||
+    !Number.isSafeInteger(total) ||
+    total <= 0 ||
+    !Number.isSafeInteger(passed) ||
+    passed < 0 ||
+    passed > total ||
+    !Number.isFinite(runtimeMs) ||
+    runtimeMs < 0 ||
+    !Number.isFinite(memory) ||
+    memory < 0
+  ) {
+    const reason = ['RUNNER_UNAVAILABLE', 'MANUAL_REVIEW'].includes(verdict)
+      ? verdict
+      : 'RUNNER_ERROR';
+    return {
+      ...metrics,
+      ...runnerFailure(Number.isSafeInteger(total) && total > 0 ? total : 0, reason),
+    };
+  }
+  // Preserve explicit execution failures. Compare unrounded measurements to the limits.
+  if (verdict === 'ACCEPTED' || verdict === 'WRONG_ANSWER') {
+    if (runtimeMs > timeLimitMs) verdict = 'TIME_LIMIT_EXCEEDED';
+    else if (memory > memoryLimitMb) verdict = 'MEMORY_LIMIT_EXCEEDED';
+    else if (
+      (verdict === 'ACCEPTED') !== (passed === total) ||
+      (verdict === 'ACCEPTED' && result.error)
+    )
+      return { ...metrics, ...runnerFailure(total) };
+  }
+  if (isLimitFailure(verdict)) {
+    const timedOut = verdict === 'TIME_LIMIT_EXCEEDED';
+    const status = timedOut ? 'Time Limit Exceeded' : 'Memory Limit Exceeded';
+    return {
+      ...metrics,
+      verdict,
+      status,
+      error: result.error || status,
+      matchedCount: result.matchedCount ?? passed,
+      passedCount: 0,
+    };
+  }
+  return {
+    ...metrics,
+    passedCount: verdict === 'ACCEPTED' || verdict === 'WRONG_ANSWER' ? passed : 0,
+  };
+}
+
+export function summarizeSubmissions(submissions, limits = {}) {
+  const normalized = Object.fromEntries(
+    Object.entries(submissions).map(([id, entry]) => [id, finalizeJudgeMetrics(entry, limits)]),
+  );
+  const list = Object.values(normalized);
+  const outcome =
+    list.find((s) => s.needsReview) ??
+    list.find((s) => isLimitFailure(s.verdict)) ??
+    list.find((s) => s.verdict !== 'ACCEPTED') ??
+    list.at(-1) ??
+    runnerFailure();
+  return {
+    ...outcome,
+    submissions: normalized,
+    passedCount: list.reduce((n, s) => n + s.passedCount, 0),
+    totalCount: list.reduce((n, s) => n + s.totalCount, 0),
   };
 }

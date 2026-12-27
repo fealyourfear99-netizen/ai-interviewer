@@ -1,3 +1,4 @@
+import { codingOutcome } from './codingOutcome';
 import { ModalDialog } from '@/components/shared/ModalDialog';
 import { X } from 'lucide-react';
 import type { EnrichedInterviewRow } from '@/types/app';
@@ -103,7 +104,11 @@ export function CompareCandidatesModal({ candidates, onClose }: CompareCandidate
                 {candidates.map((c) => (
                   <td key={c.interview_id} className="p-3 font-mono text-[12px]">
                     {c.dsa_result
-                      ? `${c.dsa_result.verdict || 'SUBMITTED'} (${c.dsa_result.passedCount ?? 0}/${c.dsa_result.totalCount ?? 0})`
+                      ? codingOutcome(
+                          c.dsa_result.verdict,
+                          c.dsa_result.passedCount,
+                          c.dsa_result.totalCount,
+                        )
                       : 'Voice only'}
                   </td>
                 ))}

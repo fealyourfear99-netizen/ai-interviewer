@@ -1,3 +1,4 @@
+import { BUILTIN_PROBLEMS } from './builtinProblems.js';
 import { db } from '../../db/database.js';
 import { ensureBuiltInLeetCodeSeeded } from './manage.js';
 
@@ -26,7 +27,10 @@ function formatProblemRow(row, { includeTests = false } = {}) {
   } catch {}
   if (includeTests) {
     try {
-      test_cases = JSON.parse(row.test_cases_json || '[]');
+      // Existing installs seed with INSERT OR IGNORE. Use the current fixtures
+      // for bundled problems while preserving tests for imported problems.
+      const bundled = row.source === 'builtin' && BUILTIN_PROBLEMS.find((p) => p.id === row.id);
+      test_cases = bundled?.cases ?? JSON.parse(row.test_cases_json || '[]');
     } catch {}
   }
 

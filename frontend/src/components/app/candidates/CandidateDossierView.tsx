@@ -1,3 +1,4 @@
+import { codingOutcome, needsCodeReview } from './codingOutcome';
 import { ModalDialog } from '@/components/shared/ModalDialog';
 import { useState } from 'react';
 import {
@@ -102,6 +103,7 @@ export function CandidateDossierView({
   }
 
   const dsaEval = report?.dsa_evaluation;
+  const dsaVerdict = dsaEval?.verdict || interview.dsa_result?.verdict;
   const dsaSubmissions = dsaEval?.submissions
     ? Object.values(dsaEval.submissions)
     : interview.dsa_result?.submissions
@@ -372,29 +374,32 @@ export function CandidateDossierView({
                     className="rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold"
                     style={{
                       color:
-                        (dsaEval?.verdict || interview.dsa_result?.verdict) === 'ACCEPTED'
+                        dsaVerdict === 'ACCEPTED'
                           ? 'var(--status-green-text)'
                           : 'var(--status-amber-text)',
                       backgroundColor:
-                        (dsaEval?.verdict || interview.dsa_result?.verdict) === 'ACCEPTED'
+                        dsaVerdict === 'ACCEPTED'
                           ? 'var(--status-green-bg)'
                           : 'var(--status-amber-bg)',
                     }}
                   >
-                    {dsaEval?.verdict || interview.dsa_result?.verdict || 'SUBMITTED'} ·{' '}
-                    {dsaEval?.passed_tests ?? interview.dsa_result?.passedCount ?? 0}/
-                    {dsaEval?.total_tests ?? interview.dsa_result?.totalCount ?? 0} passed
+                    {codingOutcome(
+                      dsaVerdict,
+                      dsaEval?.passed_tests ?? interview.dsa_result?.passedCount,
+                      dsaEval?.total_tests ?? interview.dsa_result?.totalCount,
+                    )}
                   </span>
                 </div>
-                {(dsaEval?.runtime_ms !== undefined ||
-                  interview.dsa_result?.runtimeMs !== undefined) && (
-                  <p className="mt-1.5 font-mono text-xs text-[var(--muted)]">
-                    Runtime: {dsaEval?.runtime_ms ?? interview.dsa_result?.runtimeMs ?? 0} ms /{' '}
-                    {dsaEval?.time_limit_ms ?? interview.dsa_result?.timeLimitMs ?? 2000} ms ·
-                    Memory: {dsaEval?.memory_mb ?? interview.dsa_result?.memoryMb ?? 0} MB /{' '}
-                    {dsaEval?.memory_limit_mb ?? interview.dsa_result?.memoryLimitMb ?? 256} MB
-                  </p>
-                )}
+                {!needsCodeReview(dsaVerdict) &&
+                  (dsaEval?.runtime_ms !== undefined ||
+                    interview.dsa_result?.runtimeMs !== undefined) && (
+                    <p className="mt-1.5 font-mono text-xs text-[var(--muted)]">
+                      Runtime: {dsaEval?.runtime_ms ?? interview.dsa_result?.runtimeMs ?? 0} ms /{' '}
+                      {dsaEval?.time_limit_ms ?? interview.dsa_result?.timeLimitMs ?? 2000} ms ·
+                      Memory: {dsaEval?.memory_mb ?? interview.dsa_result?.memoryMb ?? 0} MB /{' '}
+                      {dsaEval?.memory_limit_mb ?? interview.dsa_result?.memoryLimitMb ?? 256} MB
+                    </p>
+                  )}
                 {dsaSubmissions.length > 1 && (
                   <div className="mt-2.5 space-y-1.5 border-t border-[var(--border)] pt-2">
                     {dsaSubmissions.map((sub, i) => (
@@ -406,8 +411,10 @@ export function CandidateDossierView({
                           {sub.problemTitle || `Problem #${sub.problemId}`} ({sub.lang})
                         </span>
                         <span>
-                          {sub.verdict} · {sub.passedCount ?? 0}/{sub.totalCount ?? 0} ·{' '}
-                          {sub.runtimeMs ?? 0}ms
+                          {codingOutcome(sub.verdict, sub.passedCount, sub.totalCount)}
+                          {!needsCodeReview(sub.verdict) &&
+                            sub.runtimeMs != null &&
+                            ' · ' + sub.runtimeMs + 'ms'}
                         </span>
                       </div>
                     ))}

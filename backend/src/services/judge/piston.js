@@ -1,68 +1,46 @@
-import { judgeCompiledOrSQL } from './compiled.js';
+import { runnerFailure } from './metrics.js';
 
-/**
- * Execute compiled code via external Piston-compatible HTTP runner if CODE_RUNNER_URL is set.
- */
-export async function judgeWithPistonRunner(suite, lang, code, startTime) {
+// A transport timeout is a runner fault. Only an explicit execution limit is
+// attributable to the submission. A successful process exit alone proves no tests.
+export async function judgeWithPistonRunner(suite, lang, code, startTime, limits) {
+  const totalCount = suite.cases.length;
   try {
-    const languageMap = { cpp: 'c++', 'c++': 'c++', java: 'java', go: 'go', rust: 'rust' };
-    const pistonLang = languageMap[lang] || lang;
     const resp = await fetch(process.env.CODE_RUNNER_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(limits.timeLimitMs + 10000),
       body: JSON.stringify({
-        language: pistonLang,
+        language: lang === 'cpp' ? 'c++' : lang,
         version: '*',
         files: [{ content: code }],
+        run_timeout: limits.timeLimitMs,
+        run_memory_limit: limits.memoryLimitMb * 1024 * 1024,
       }),
     });
-    const data = await resp.json();
-    const compileErr = data.compile?.stderr || data.compile?.output;
-    if (data.compile && data.compile.code !== 0) {
-      return {
-        verdict: 'COMPILE_ERROR',
-        status: 'Compilation Error',
-        passedCount: 0,
-        totalCount: suite.cases.length,
-        runtimeMs: Date.now() - startTime,
-        memoryMb: '24.0',
-        error: String(compileErr || 'Compilation failed'),
-        cases: [],
-      };
+    if (!resp.ok) return runnerFailure(totalCount);
+    const { compile, run } = await resp.json();
+    const failed = (verdict, status, stage) => ({
+      verdict,
+      status,
+      passedCount: 0,
+      totalCount,
+      cases: [],
+      runtimeMs: stage.wall_time ?? Date.now() - startTime,
+      memoryMb: stage.memory == null ? undefined : stage.memory / (1024 * 1024),
+      error: String(stage.stderr || stage.output || status).slice(0, 800),
+    });
+    if (compile && compile.code !== 0) {
+      if (!Number.isInteger(compile.code) || compile.signal) return runnerFailure(totalCount);
+      return failed('COMPILE_ERROR', 'Compilation Error', compile);
     }
-    if (data.run && data.run.code !== 0) {
-      return {
-        verdict: 'RUNTIME_ERROR',
-        status: 'Runtime Error',
-        passedCount: 0,
-        totalCount: suite.cases.length,
-        runtimeMs: Date.now() - startTime,
-        memoryMb: '24.0',
-        error: String(data.run.stderr || data.run.output || 'Execution failed'),
-        cases: [],
-      };
-    }
-
-    return {
-      verdict: 'ACCEPTED',
-      status: 'Accepted',
-      passedCount: suite.cases.length,
-      totalCount: suite.cases.length,
-      runtimeMs: Date.now() - startTime,
-      memoryMb: '24.0',
-      stdout: data.run?.stdout || '',
-      cases: suite.cases.map((c) => ({
-        id: c.id,
-        type: c.type,
-        passed: true,
-        input: c.input,
-        expected: c.expected,
-        actual: data.run?.stdout?.trim() || c.expected,
-        durationMs: 10,
-      })),
-    };
-  } catch (err) {
-    return judgeCompiledOrSQL(suite, lang, code, startTime);
+    if (!run) return runnerFailure(totalCount);
+    if (run.status === 'TO') return failed('TIME_LIMIT_EXCEEDED', 'Time Limit Exceeded', run);
+    if (run.status === 'MLE') return failed('MEMORY_LIMIT_EXCEEDED', 'Memory Limit Exceeded', run);
+    if (!Number.isInteger(run.code) || run.signal || run.status === 'XX')
+      return runnerFailure(totalCount);
+    if (run.code !== 0) return failed('RUNTIME_ERROR', 'Runtime Error', run);
+    return { ...runnerFailure(totalCount, 'MANUAL_REVIEW'), stdout: run.stdout || '' };
+  } catch {
+    return runnerFailure(totalCount);
   }
 }

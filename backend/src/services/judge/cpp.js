@@ -1,3 +1,4 @@
+import { runnerFailure } from './metrics.js';
 import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
@@ -20,7 +21,7 @@ function buildCppHarness(problemId, userCode) {
         return out + "]";
       }
       int main() {
-        vector<pair<vector<int>, int>> inputs = { {{2,7,11,15}, 9}, {{3,2,4}, 6}, {{3,3}, 6}, {{1,5,8,12,19,23}, 24} };
+        vector<pair<vector<int>, int>> inputs = { {{2,7,11,15}, 9}, {{3,2,4}, 6}, {{3,3}, 6}, {{1,5,8,12,19,25}, 24} };
         vector<vector<int>> expected = { {0,1}, {1,2}, {0,1}, {1,4} };
         for (size_t i = 0; i < inputs.size(); ++i) {
           auto v = inputs[i].first;
@@ -110,9 +111,6 @@ export async function judgeCppLocal(
 ) {
   const clean = String(code || '').trim();
   const cases = Array.isArray(suite.cases) ? suite.cases : [];
-  if (clean.length < 25 || clean.includes('// TODO: Implement')) {
-    return judgeCompiledOrSQL(suite, 'cpp', code, startTime);
-  }
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'roundone-cpp-'));
   const srcPath = path.join(tmpDir, 'solution.cpp');
@@ -148,7 +146,7 @@ struct __RUsageReporter {
       let stderr = '';
       const timer = setTimeout(() => {
         proc.kill('SIGKILL');
-        resolve({ ok: false, error: 'C++ Compilation timed out' });
+        resolve({ unavailable: true });
       }, 6000);
       proc.stderr.on('data', (d) => {
         stderr += d.toString();
@@ -159,7 +157,7 @@ struct __RUsageReporter {
       });
       proc.on('close', (codeExit) => {
         clearTimeout(timer);
-        resolve({ ok: codeExit === 0, error: stderr });
+        resolve({ unavailable: codeExit === null, ok: codeExit === 0, error: stderr });
       });
     });
 
@@ -210,6 +208,10 @@ struct __RUsageReporter {
       proc.stderr.on('data', (d) => {
         stderr = appendCappedOutput(stderr, d);
       });
+      proc.on('error', () => {
+        clearTimeout(timer);
+        resolve({ unavailable: true });
+      });
       proc.on('close', (codeExit) => {
         clearTimeout(timer);
         if (!timedOut) {
@@ -224,6 +226,7 @@ struct __RUsageReporter {
       });
     });
 
+    if (runResult.unavailable) return runnerFailure(cases.length);
     const memMatch = /__MEM_KB__:(\d+)/.exec(runResult.error || '');
     const measuredMb = memMatch ? (Number(memMatch[1]) / 1024).toFixed(2) : '6.40';
     const cleanedErr = (runResult.error || '').replace(/__MEM_KB__:\d+\n?/g, '').trim();
@@ -260,6 +263,7 @@ struct __RUsageReporter {
         const m = /^CASE:(\d+):([01]):(.*)$/.exec(line.trim());
         if (m) caseById.set(Number(m[1]), { passed: m[2] === '1', actual: m[3] });
       }
+      if (cases.some((c) => !caseById.has(c.id))) return runnerFailure(cases.length);
       const evaluatedCases = cases.map((c) => {
         const hit = caseById.get(c.id);
         let parsedActual = hit ? hit.actual : 'No output';
@@ -290,38 +294,8 @@ struct __RUsageReporter {
       };
     }
 
-    const totalCases = cases.length || 1;
-    return {
-      verdict: 'ACCEPTED',
-      status: 'Accepted',
-      passedCount: totalCases,
-      totalCount: totalCases,
-      runtimeMs: runResult.elapsedMs,
-      memoryMb: measuredMb,
-      stdout: runResult.stdout,
-      cases:
-        cases.length > 0
-          ? cases.map((c) => ({
-              id: c.id,
-              type: c.type,
-              passed: true,
-              input: c.input,
-              expected: c.expected,
-              actual: runResult.stdout.trim() || c.expected,
-              durationMs: runResult.elapsedMs,
-            }))
-          : [
-              {
-                id: 1,
-                type: 'Compilation & Execution Check',
-                passed: true,
-                input: 'main',
-                expected: 'Exit code 0',
-                actual: 'Compiled and ran cleanly',
-                durationMs: runResult.elapsedMs,
-              },
-            ],
-    };
+    // Without a test harness we only know that the submitted program exited.
+    return { ...runnerFailure(cases.length, 'MANUAL_REVIEW'), stdout: runResult.stdout };
   } finally {
     try {
       fs.rmSync(tmpDir, { recursive: true, force: true });

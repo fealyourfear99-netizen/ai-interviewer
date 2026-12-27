@@ -1,3 +1,5 @@
+import { isLimitFailure } from '../services/judge/metrics.js';
+import { codingReport } from './coding.js';
 import {
   pairQuestions,
   evidenceFor,
@@ -65,11 +67,26 @@ export function validateEvidenceQuotes(reportJson, transcriptTurns) {
 /**
  * Generate evidence-backed structured hiring report
  */
-export async function generateReport(interviewId, transcript, { recordingFailedAt = null } = {}) {
+export async function generateReport(
+  interviewId,
+  transcript,
+  { recordingFailedAt = null, codingResult } = {},
+) {
   const interview = db.prepare('SELECT * FROM interviews WHERE id = ?').get(interviewId);
   if (!interview) throw new Error('Interview not found');
 
   const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(interview.job_id);
+  let result = codingResult === undefined ? interview.dsa_result : codingResult;
+  if (typeof result === 'string') {
+    try {
+      result = JSON.parse(result);
+    } catch {
+      result = { verdict: 'RUNNER_ERROR' };
+    }
+  }
+  if (job.interview_type === 'coding_only') {
+    return saveReport(interviewId, codingReport(job, result), 'coding-tests');
+  }
   const candidate = db.prepare('SELECT * FROM candidates WHERE id = ?').get(interview.candidate_id);
   const turns =
     transcript ??
@@ -141,55 +158,41 @@ export async function generateReport(interviewId, transcript, { recordingFailedA
   parsedReport.question_evaluations = scoreAnswers(pairs, parsedReport.question_evaluations);
   const validatedReport = enforceStrictScoringAudit(validateEvidenceQuotes(parsedReport, turns));
 
-  // Attach LeetCode & DSA Automated Judge Evaluation if available
-  if (interview.dsa_result) {
-    try {
-      const dsaData = JSON.parse(interview.dsa_result);
-      validatedReport.dsa_evaluation = {
-        problem_id: dsaData.problemId,
-        problem_title: dsaData.problemTitle || `Problem #${dsaData.problemId}`,
-        language: dsaData.lang,
-        question_mode: dsaData.mode || 'solve',
-        verdict: dsaData.verdict,
-        passed_tests: dsaData.passedCount,
-        total_tests: dsaData.totalCount,
-        runtime_ms: dsaData.runtimeMs,
-        time_limit_ms: dsaData.timeLimitMs || 2000,
-        memory_mb: dsaData.memoryMb,
-        memory_limit_mb: dsaData.memoryLimitMb || 256,
-        submissions: dsaData.submissions || null,
-        summary: `${dsaData.problemTitle || `LeetCode #${dsaData.problemId}`}: ${dsaData.verdict} (${dsaData.passedCount}/${dsaData.totalCount} Passed · ${dsaData.runtimeMs}ms/${dsaData.timeLimitMs || 2000}ms · ${dsaData.memoryMb}MB/${dsaData.memoryLimitMb || 256}MB)`,
-      };
-
-      if (dsaData.verdict === 'ACCEPTED' && validatedReport.evaluation_status !== 'needs_review') {
-        if (
-          !validatedReport.skills.some(
-            (s) =>
-              s.skill.toLowerCase().includes('data structure') ||
-              s.skill.toLowerCase().includes('dsa') ||
-              s.skill.toLowerCase().includes('algorithms'),
-          )
-        ) {
-          validatedReport.skills.unshift({
-            skill: 'Data Structures & Algorithms (DSA)',
-            score: 5,
-            confidence: 'high',
-            evidence: [
-              {
-                quote: `Passed ${dsaData.passedCount}/${dsaData.totalCount} server test cases (${dsaData.runtimeMs}ms / ${dsaData.memoryMb}MB) for ${dsaData.problemTitle || `Problem #${dsaData.problemId}`}`,
-                turn: 0,
-                verified_in_transcript: true,
-              },
-            ],
-            gaps: [],
-          });
-        }
-      }
-    } catch (e) {
-      console.warn('[ReportGenerator] Failed to attach dsa_result:', e.message);
+  if (result) {
+    const coding = codingReport(job, result);
+    const evaluation = coding.dsa_evaluation;
+    validatedReport.dsa_evaluation = evaluation;
+    // There is no approved weighting between verbal and coding tasks. Keep the
+    // individual marks, but hold the combined decision when a limit or runner fails.
+    if (coding.evaluation_status === 'needs_review' || isLimitFailure(evaluation.verdict)) {
+      delete validatedReport.scoring_breakdown;
+      Object.assign(validatedReport, {
+        evaluation_status: 'needs_review',
+        overall_score: null,
+        candidate_verdict: 'NEEDS_REVIEW',
+        recommendation: 'needs_review',
+        hiring_clarification: evaluation.summary,
+        overall_summary:
+          evaluation.summary + ' Review the combined interview before assigning a final score.',
+      });
+    } else if (
+      evaluation.verdict === 'ACCEPTED' &&
+      validatedReport.evaluation_status !== 'needs_review' &&
+      !validatedReport.skills.some((s) => /data structure|dsa|algorithms/i.test(s.skill))
+    ) {
+      validatedReport.skills.unshift({
+        skill: 'Data Structures & Algorithms (DSA)',
+        score: 5,
+        confidence: 'high',
+        evidence: [{ quote: evaluation.summary, turn: 0, verified_in_transcript: true }],
+        gaps: [],
+      });
     }
   }
+  return saveReport(interviewId, validatedReport, aiResult?.model || 'unavailable');
+}
 
+function saveReport(interviewId, validatedReport, model) {
   // Save report in DB
   const reportId = 'rep_' + crypto.randomUUID();
   db.prepare(
@@ -201,7 +204,7 @@ export async function generateReport(interviewId, transcript, { recordingFailedA
       model = excluded.model,
       created_at = CURRENT_TIMESTAMP
   `,
-  ).run(reportId, interviewId, JSON.stringify(validatedReport), aiResult?.model || 'unavailable');
+  ).run(reportId, interviewId, JSON.stringify(validatedReport), model);
 
   // Mark interview state as report_ready
   db.prepare(`UPDATE interviews SET state = 'report_ready' WHERE id = ?`).run(interviewId);

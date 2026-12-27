@@ -1,3 +1,4 @@
+import { runnerFailure } from './metrics.js';
 import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
@@ -221,7 +222,6 @@ export async function judgePython(suite, userCode, startTime, limits) {
         });
 
         let stdout = '';
-        let stderr = '';
         let timedOut = false;
 
         const timer = setTimeout(() => {
@@ -234,9 +234,7 @@ export async function judgePython(suite, userCode, startTime, limits) {
         proc.stdout.on('data', (chunk) => {
           stdout = appendCappedOutput(stdout, chunk);
         });
-        proc.stderr.on('data', (chunk) => {
-          stderr = appendCappedOutput(stderr, chunk);
-        });
+        proc.stderr.resume();
 
         proc.on('close', (code) => {
           clearTimeout(timer);
@@ -256,21 +254,9 @@ export async function judgePython(suite, userCode, startTime, limits) {
             return;
           }
 
-          if (code !== 0 && stderr && !stdout.trim()) {
-            resolve({
-              verdict: 'RUNTIME_ERROR',
-              status: 'Runtime Error',
-              passedCount: 0,
-              totalCount: cases.length || 1,
-              runtimeMs: Date.now() - startTime,
-              memoryMb: '15.00',
-              error: stderr
-                .split('\n')
-                .filter((l) => l.trim())
-                .slice(-4)
-                .join('\n'),
-              cases: [],
-            });
+          // The Python wrapper reports candidate errors as JSON and exits normally.
+          if (code !== 0) {
+            resolve(runnerFailure(cases.length));
             return;
           }
 
@@ -290,8 +276,11 @@ export async function judgePython(suite, userCode, startTime, limits) {
               return;
             }
 
-            const totalCount = parsed.totalCount || cases.length || 1;
-            const passedCount = parsed.passedCount || 0;
+            const { totalCount, passedCount } = parsed;
+            if (totalCount !== (cases.length || 1) || parsed.cases?.length !== totalCount) {
+              resolve(runnerFailure(cases.length));
+              return;
+            }
             const verdict = passedCount === totalCount ? 'ACCEPTED' : 'WRONG_ANSWER';
 
             resolve({
@@ -306,16 +295,7 @@ export async function judgePython(suite, userCode, startTime, limits) {
               cases: parsed.cases || [],
             });
           } catch {
-            resolve({
-              verdict: 'RUNTIME_ERROR',
-              status: 'Execution Failed',
-              passedCount: 0,
-              totalCount: cases.length || 1,
-              runtimeMs: Date.now() - startTime,
-              memoryMb: '15.00',
-              error: (stderr || stdout || 'Failed to parse execution output').slice(0, 600),
-              cases: [],
-            });
+            resolve(runnerFailure(cases.length));
           }
         });
 
@@ -324,30 +304,15 @@ export async function judgePython(suite, userCode, startTime, limits) {
           cleanup();
           resolve({
             __enoent: err.code === 'ENOENT',
-            verdict: 'COMPILE_ERROR',
-            status: 'Python Engine Unavailable',
-            passedCount: 0,
-            totalCount: cases.length || 1,
-            runtimeMs: Date.now() - startTime,
-            memoryMb: '0',
-            error: err.message,
-            cases: [],
+            ...runnerFailure(cases.length, 'RUNNER_UNAVAILABLE'),
           });
         });
 
+        proc.stdin.on('error', () => resolve(runnerFailure(cases.length)));
         proc.stdin.end(JSON.stringify({ userCode: String(userCode || ''), fnName, cases }));
-      } catch (err) {
+      } catch {
         cleanup();
-        resolve({
-          verdict: 'RUNTIME_ERROR',
-          status: 'Runner Error',
-          passedCount: 0,
-          totalCount: cases.length || 1,
-          runtimeMs: Date.now() - startTime,
-          memoryMb: '0',
-          error: err.message,
-          cases: [],
-        });
+        resolve(runnerFailure(cases.length));
       }
     });
 

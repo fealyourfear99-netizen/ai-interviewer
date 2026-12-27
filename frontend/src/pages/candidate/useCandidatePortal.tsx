@@ -725,7 +725,7 @@ export function useCandidatePortal() {
         success?: boolean;
         blindMode?: boolean;
         message?: string;
-        result?: { passed?: number; total?: number; output?: string; error?: string };
+        result?: { passedCount: number; totalCount: number; status?: string };
       }>('/api/compiler/judge', {
         method: 'POST',
         skipAuth: true,
@@ -742,10 +742,9 @@ export function useCandidatePortal() {
             'Your solution has been evaluated. The results are in your interview report.',
         );
       } else if (res.result) {
-        const passed = res.result.passed ?? 0;
-        const total = res.result.total ?? 0;
+        const { status, passedCount, totalCount } = res.result;
         setJudgeOutput(
-          `Passed ${passed}/${total} test cases.${res.result.output ? `\n\n${res.result.output}` : ''}`,
+          `${status || 'Run complete'} · ${passedCount}/${totalCount} tests credited.`,
         );
       } else {
         setJudgeOutput(res.message || 'Submission recorded.');

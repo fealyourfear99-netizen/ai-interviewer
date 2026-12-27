@@ -1,6 +1,6 @@
 import { spawn } from 'child_process';
 import os from 'os';
-import { deepEqual } from './metrics.js';
+import { deepEqual, runnerFailure } from './metrics.js';
 import { appendCappedOutput, supportsNodePermissionFlag } from './sandbox.js';
 
 const WORKER_SCRIPT = `
@@ -138,7 +138,6 @@ export async function judgeJavaScript(suite, userCode, startTime, limits) {
     });
 
     let stdout = '';
-    let stderr = '';
     let killedByTimeout = false;
 
     const timer = setTimeout(() => {
@@ -151,32 +150,28 @@ export async function judgeJavaScript(suite, userCode, startTime, limits) {
     child.stdout.on('data', (chunk) => {
       stdout = appendCappedOutput(stdout, chunk);
     });
-    child.stderr.on('data', (chunk) => {
-      stderr = appendCappedOutput(stderr, chunk);
-    });
+    child.stderr.resume();
 
     child.on('error', (err) => {
       clearTimeout(timer);
       resolve({ spawnError: err.message });
     });
 
-    child.on('close', () => {
+    child.on('close', (code) => {
       clearTimeout(timer);
       if (killedByTimeout) {
         resolve({ timedOut: true, results: [], memoryMb: '16.00' });
         return;
       }
+      if (code !== 0) return resolve({ spawnError: true });
       try {
         resolve(JSON.parse(stdout));
       } catch {
-        resolve({
-          fatalError: (stderr || stdout || 'JavaScript execution failed').slice(0, 600),
-          elapsedMs: Math.max(1, Date.now() - startTime),
-          memoryMb: '16.00',
-        });
+        resolve({ spawnError: true });
       }
     });
 
+    child.stdin.on('error', () => resolve({ spawnError: true }));
     child.stdin.end(
       JSON.stringify({
         userCode: String(userCode || ''),
@@ -187,18 +182,7 @@ export async function judgeJavaScript(suite, userCode, startTime, limits) {
     );
   });
 
-  if (workerResult.spawnError) {
-    return {
-      verdict: 'RUNTIME_ERROR',
-      status: 'Runtime Error',
-      passedCount: 0,
-      totalCount: cases.length || 1,
-      runtimeMs: Math.max(1, Date.now() - startTime),
-      memoryMb: '0.00',
-      error: workerResult.spawnError,
-      cases: [],
-    };
-  }
+  if (workerResult.spawnError) return runnerFailure(cases.length);
 
   if (workerResult.compileError) {
     return {
@@ -278,6 +262,7 @@ export async function judgeJavaScript(suite, userCode, startTime, limits) {
     };
   }
 
+  if (rawResults.length !== cases.length) return runnerFailure(cases.length);
   const totalCount = cases.length;
   const verdict = passedCount === totalCount ? 'ACCEPTED' : 'WRONG_ANSWER';
   return {

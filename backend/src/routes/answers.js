@@ -1,3 +1,4 @@
+import { runnerFailure } from '../services/judge/metrics.js';
 import {
   changeInterviewSession,
   candidateScorecard,
@@ -94,22 +95,26 @@ export function registerAnswersRoutes(
           );
         }
         // Auto-evaluate candidate code draft on server if candidate didn't click submit before finishing
-        try {
-          const ivRow = db
-            .prepare('SELECT dsa_result, code_draft, code_lang FROM interviews WHERE id = ?')
-            .get(interview.id);
-          const finalCode =
-            (req.body && req.body.code_draft) || ivRow?.code_draft || interview.code_draft || '';
-          const finalLang =
-            (req.body && req.body.code_lang) ||
-            ivRow?.code_lang ||
-            interview.code_lang ||
-            'javascript';
-          const primaryProbId = String(interview.leetcode_problem || '')
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean)[0];
-          if (!ivRow?.dsa_result && primaryProbId && finalCode.trim().length > 10) {
+        const ivRow = session.interview;
+        let codingResult = ivRow.dsa_result;
+        const finalCode =
+          (req.body && req.body.code_draft) || ivRow?.code_draft || interview.code_draft || '';
+        const finalLang =
+          (req.body && req.body.code_lang) ||
+          ivRow?.code_lang ||
+          interview.code_lang ||
+          'javascript';
+        const primaryProbId = String(interview.leetcode_problem || '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)[0];
+        if (
+          !codingResult &&
+          primaryProbId &&
+          primaryProbId !== 'None' &&
+          finalCode.trim().length > 10
+        ) {
+          try {
             const customSuite = loadCustomProblemMeta(primaryProbId);
             const autoRes = await judgeLeetCodeSolution(
               primaryProbId,
@@ -117,6 +122,7 @@ export function registerAnswersRoutes(
               finalCode,
               customSuite,
               {
+                assessment: true,
                 timeLimitMs: interview.dsa_time_limit_ms || 2000,
                 memoryLimitMb: interview.dsa_memory_limit_mb || 256,
               },
@@ -124,7 +130,7 @@ export function registerAnswersRoutes(
             const meta = !customSuite
               ? getLeetCodeProblem(primaryProbId, { includeTests: false })
               : null;
-            const summary = {
+            codingResult = {
               problemId: primaryProbId,
               problemTitle:
                 customSuite?.title ||
@@ -134,6 +140,7 @@ export function registerAnswersRoutes(
               verdict: autoRes.verdict,
               status: autoRes.status,
               passedCount: autoRes.passedCount,
+              matchedCount: autoRes.matchedCount,
               totalCount: autoRes.totalCount,
               runtimeMs: autoRes.runtimeMs,
               timeLimitMs: autoRes.timeLimitMs || interview.dsa_time_limit_ms || 2000,
@@ -143,13 +150,18 @@ export function registerAnswersRoutes(
               error: autoRes.error || null,
               timestamp: new Date().toISOString(),
             };
-            db.prepare('UPDATE interviews SET dsa_result = ? WHERE id = ?').run(
-              JSON.stringify(summary),
-              interview.id,
-            );
+          } catch {
+            codingResult = {
+              ...runnerFailure(),
+              problemId: primaryProbId,
+              lang: finalLang,
+              code: finalCode.slice(0, 12000),
+            };
           }
-        } catch (autoEvalErr) {
-          console.warn('[Finish Auto-Judge] Notice:', autoEvalErr.message);
+          const values = [JSON.stringify(codingResult), interview.id];
+          if (session.client)
+            await session.client.query('UPDATE interviews SET dsa_result=$1 WHERE id=$2', values);
+          db.prepare('UPDATE interviews SET dsa_result=? WHERE id=?').run(...values);
         }
 
         db.prepare(
@@ -158,6 +170,7 @@ export function registerAnswersRoutes(
 
         // Generate evidence-backed report automatically
         const report = await generateReport(interview.id, session.turns, {
+          codingResult,
           // A client can only describe an unanswered prompt, never override a saved answer.
           recordingFailedAt:
             last?.role === 'ai' &&
