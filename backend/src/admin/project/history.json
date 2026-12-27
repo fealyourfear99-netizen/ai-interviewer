@@ -232,5 +232,14 @@
     "commit": "fbbbad408dbb79b663ccef163ebbe245fb5bffc0",
     "definition": "40967500241b227cb7e911b291aa6793127a5eb5f139af9f2f229e66bda783f9",
     "evidence": "Built UI passed Chromium at 390, 768 and 1280 px (tests/project-tree-ui.mjs). Local two-session tests/handoffs-ui.mjs reproduced stale inbox before the fix, then verified linking while both dashboards were open, send, mobile accept, both queues, reload, return and unlink. npm test passed recipient checks and audit. Live owner inbox and setup inspected, live two-user test still pending."
+  },
+  {
+    "id": "Q1",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-27T06:30:34.555Z",
+    "commit": "f9d3e7e3a5500395337b6ac73741b0aa421bb32d",
+    "definition": "b66b699580a0b40f5347df0d52c2084aa1e4bbaa09119701e998105858001356",
+    "evidence": "Local npm test including tests/test_interview_turns.js. Reproduced No at 0/100, then verified No and No, it cannot each at 100 with identical SQL criterion. Incorrect Yes scored 0 without a skip. Explicit Skip alone triggered the six-turn fixture deduction. Mocked provider, saved candidate view and offline manual review verified. Typecheck and build passed. No live model calls."
   }
 ]
