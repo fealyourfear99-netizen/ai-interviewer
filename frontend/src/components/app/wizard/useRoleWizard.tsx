@@ -1,3 +1,4 @@
+import { applyPlan } from './architect';
 import { getStoredToken } from '@/lib/api';
 import { suggestions } from '@/lib/devices';
 import { questionCount } from '@/components/shared/QuestionCount';
@@ -341,6 +342,8 @@ export function useRoleWizard({
 
   useEffect(() => {
     if (!open) return;
+    let cancelled = false;
+    setOrgCustomQs([]);
     loadCodingCatalog('', '');
     apiFetch<{ problems?: OrgCustomProblem[] }>('/org/problems')
       .then((res) => setOrgProblems(res.problems || []))
@@ -354,8 +357,13 @@ export function useRoleWizard({
       })
       .catch(() => {});
     apiFetch<{ questions?: CatalogBankQ[] }>('/question-bank/custom')
-      .then((res) => setOrgCustomQs(res.questions || []))
+      .then((res) => {
+        if (!cancelled) setOrgCustomQs(res.questions || []);
+      })
       .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -524,10 +532,19 @@ export function useRoleWizard({
     }
   };
 
+  const fixedQuestions = selectedQuestions.filter((q) => q.source !== 'leetcode' && q.text.trim());
+  const importArchitectPlan = (plan: string[]) => {
+    setSelectedQuestions((prev) => applyPlan(prev, plan));
+    setCustomQuestions('');
+    setQuestionMode('custom_questions');
+    setMaxQuestions(6);
+    goToStep(7);
+  };
+
   const goToStep = (nextStep: number) => {
     setRoleDraft(null);
     setStep(nextStep);
-    if (nextStep === 8 && previewQs.length === 0) {
+    if (nextStep === 8 && !fixedQuestions.length && previewQs.length === 0) {
       runPreview();
     }
   };
@@ -553,10 +570,7 @@ export function useRoleWizard({
             ? 'mid'
             : 'junior';
 
-      const verbalSelected = selectedQuestions
-        .filter((q) => q.source !== 'leetcode')
-        .map((q) => q.text.trim())
-        .filter(Boolean);
+      const verbalSelected = fixedQuestions.map((q) => q.text.trim());
       const finalCustomQuestionsText =
         verbalSelected.length > 0 ? verbalSelected.join('\n') : customQuestions.trim();
       const effectiveDsaIds = Array.from(
@@ -699,6 +713,8 @@ export function useRoleWizard({
     loadingPreview,
     runPreview,
     setQuestionMode,
+    importArchitectPlan,
+    fixedQuestions,
     isQuestionSelected,
     toggleSelectedQuestion,
     newCustomDraft,

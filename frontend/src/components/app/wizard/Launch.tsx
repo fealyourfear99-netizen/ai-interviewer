@@ -19,7 +19,11 @@ export function Launch({ model }: { model: RoleWizardModel }) {
     runPreview,
     loadingPreview,
     previewQs,
+    fixedQuestions,
   } = model;
+  const preview: typeof previewQs = fixedQuestions.length
+    ? fixedQuestions.map((q) => ({ question: q.text, skill: q.sourceLabel }))
+    : previewQs;
   return (
     <>
       <div className="space-y-5">
@@ -68,20 +72,22 @@ export function Launch({ model }: { model: RoleWizardModel }) {
         <div className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4">
           <div className="flex items-center justify-between">
             <span className="font-mono text-xs text-[var(--muted)]">
-              AI Planned Questions Preview
+              {fixedQuestions.length ? 'Selected spoken questions' : 'AI Planned Questions Preview'}
             </span>
-            <button
-              type="button"
-              onClick={runPreview}
-              disabled={loadingPreview}
-              className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-xs"
-            >
-              <Eye className="h-3 w-3" />
-              {loadingPreview ? 'Generating...' : 'Refresh Preview'}
-            </button>
+            {!fixedQuestions.length && (
+              <button
+                type="button"
+                onClick={runPreview}
+                disabled={loadingPreview}
+                className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-xs"
+              >
+                <Eye className="h-3 w-3" />
+                {loadingPreview ? 'Generating...' : 'Refresh Preview'}
+              </button>
+            )}
           </div>
           <div className="mt-2.5 space-y-2 text-[13px]">
-            {previewQs.slice(0, 4).map((q, i) => (
+            {preview.slice(0, maxQuestions).map((q, i) => (
               <div
                 key={i}
                 className="rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
@@ -92,7 +98,7 @@ export function Launch({ model }: { model: RoleWizardModel }) {
                 {q.question || q.text}
               </div>
             ))}
-            {previewQs.length === 0 && !loadingPreview && (
+            {preview.length === 0 && !loadingPreview && (
               <p className="text-[12px] text-[var(--muted)]">
                 Click Refresh Preview to inspect planned questions for this role.
               </p>

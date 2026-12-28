@@ -743,6 +743,13 @@
     "source": "Handbook p. 2",
     "tasks": [
       {
+        "id": "N1",
+        "title": "Interview Architect in n8n",
+        "how": "Use docs/project/interview-architect.md. Draft six spoken questions from a synthetic brief, edit one, approve and import the JSON into a role draft.",
+        "check": "Confirm clarification, scoped examples and an isolated edit in n8n. Verify safe six-question import, preview and save payload locally on desktop and mobile.",
+        "stage": "Pending"
+      },
+      {
         "id": "P01",
         "title": "Prompt-to-interview",
         "how": "Recruiter ke prompt se role, experience level, duration, must-have skills aur preferred formats nikalo. Missing duration ya unclear role ko confirmation ke liye form mein highlight karo.",

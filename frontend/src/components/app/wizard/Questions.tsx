@@ -1,3 +1,4 @@
+import { ArchitectPanel } from './ArchitectPanel';
 import {
   ArrowLeft,
   BookOpen,
@@ -92,6 +93,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
           </div>
         </div>
 
+        {openQSection === null && <ArchitectPanel model={model} />}
         {/* 4 BIG CATEGORY BOXES (Visible when openQSection === null) */}
         {openQSection === null && (
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
