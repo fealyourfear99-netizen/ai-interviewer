@@ -358,5 +358,14 @@
     "commit": "d3d8277be6e9b04b3e4859b9219cf10fd391af1e",
     "definition": "5a86ff47fb825300490601fb3a55534695359dc04ba71661965346e6f159ffab",
     "evidence": "Private local branch codex/private-release-check passed Prettier, typecheck, Vercel build, npm test, hosting and incident checks. Vercel Git preview dpl_7mcGg7xpaWf2jqGDs1YTni9uqqfy ready at d3d8277. Rehearsed rollback locally with isolated backend snapshots to 0dd2884 (ready preview dpl_4aFUhUy6rZKxppvA4n6sHNE5BoQU) against the same disposable PostgreSQL database. Fresh login and previous session worked, question four and draft resumed, six answers and final report survived with one receipt and debit. Drill budget USD 0 paid services. No GitHub Actions run or hosted rollback. Production requires owner approval."
+  },
+  {
+    "id": "N1",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-28T10:59:28.280Z",
+    "commit": "fe16bb24ecc1e9950b4e89004bc3344852e65594",
+    "definition": "c2f3bfa65b9d0277f84a369877c7aa306c4cab49b93b90fb59661d740752b119",
+    "evidence": "Private n8n Gateway Gemini test with two synthetic roles. Missing context prompted clarification, two approved examples used and unrelated entry ignored. Edited only Q3 and verified the exported JSON matched six approved strings exactly. Fresh support session used the wizard format and E1 only. Three local import tests passed. Isolated Chromium wizard at 1280 and 390 passed copy, invalid input, edit, six-item preview and mock save with coding task retained. Typecheck, Prettier, npm test, vercel-build and tree UI 1280/768/390 passed. Manual transfer only. Human quality benchmark Q7 still open."
   }
 ]
