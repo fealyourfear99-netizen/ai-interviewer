@@ -10,6 +10,15 @@ export interface AdminUser {
 
 export interface AdminStatsPayload {
   stats: {
+    studio?: {
+      ready: number;
+      held: number;
+      failed: number;
+      used: number;
+      revise: number;
+      rejected: number;
+      avg: number | null;
+    } | null;
     users: { total: number; pending: number; approved: number; suspended: number };
     orgs: number;
     jobs: number;

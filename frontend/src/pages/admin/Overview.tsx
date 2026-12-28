@@ -2,6 +2,7 @@ import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import type { AdminConsoleModel } from './useAdminConsole';
 export function Overview({ model }: { model: AdminConsoleModel }) {
   const { tab, statsData, activities } = model;
+  const studio = statsData?.studio;
   return (
     <>
       {tab === 'overview' && statsData && (
@@ -92,6 +93,31 @@ export function Overview({ model }: { model: AdminConsoleModel }) {
             ]}
           />
 
+          {studio && (
+            <MagicBentoPanel bodyClassName="p-6" radius={12}>
+              <h2 className="font-sans text-[16px] font-semibold">Question Studio · Preview</h2>
+              <p className="mt-1 text-sm text-[var(--muted)]">
+                Last 1,000 generation and feedback events. AI estimates need human verification.
+              </p>
+              <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                {Object.entries({
+                  Reviewed: studio.ready + studio.held,
+                  Ready: studio.ready,
+                  Held: studio.held,
+                  Failed: studio.failed,
+                  'Average AI estimate': studio.avg === null ? '—' : studio.avg + '/100',
+                  'Approved by recruiter': studio.used,
+                  Revise: studio.revise,
+                  Discarded: studio.rejected,
+                }).map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-sm">{label}</dt>
+                    <dd className="text-xl font-semibold">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </MagicBentoPanel>
+          )}
           <div className="grid gap-6 lg:grid-cols-2">
             <MagicBentoPanel bodyClassName="p-6" radius={12}>
               <h2 className="font-sans text-[16px] font-semibold">Top organizations</h2>

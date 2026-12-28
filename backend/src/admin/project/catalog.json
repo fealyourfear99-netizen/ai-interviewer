@@ -750,6 +750,70 @@
         "stage": "Pending"
       },
       {
+        "id": "N2",
+        "title": "Independent question review",
+        "how": "Have Gemini draft six questions with model answers, alternatives and scoring anchors. Use GPT for a separate review and one repair at most.",
+        "check": "Run a synthetic job through both models. Verify the six guides and enforce the rubric and hold rules independently in FlexHire.",
+        "dependsOn": ["N1"],
+        "stage": "Pending"
+      },
+      {
+        "id": "N3",
+        "title": "Workspace examples",
+        "how": "Select up to four related questions. Fetch them by workspace and ID, strip private fields and label each example for this brief only.",
+        "check": "Test isolation and skill checks on disposable PostgreSQL and SQLite. Reject an example from a different organization.",
+        "dependsOn": ["N1"],
+        "stage": "Pending"
+      },
+      {
+        "id": "N4",
+        "title": "Built-in quality tracking",
+        "how": "Record review score, duration, attempts and recruiter decisions. Exclude briefs, questions and answer keys.",
+        "check": "Check successful, held and failed runs with aggregate counts and sanitized events on both database engines.",
+        "dependsOn": ["N2"],
+        "stage": "Pending"
+      },
+      {
+        "id": "N5",
+        "title": "Offline evaluation suite",
+        "how": "Run the Promptfoo suite in docs/project/interview-architect.md across ten role labels. This checks implementation, separate from expert ratings.",
+        "check": "All 200 deterministic cases must pass. Test duplicate, wrong-source, missing skill, missing answer, incorrect score and refusal cases.",
+        "dependsOn": ["N2"],
+        "stage": "Pending"
+      },
+      {
+        "id": "N6",
+        "title": "Signed preview connection",
+        "how": "Generate inside Questions and coding through the authenticated API. Check the preview-only credential, response and manual fallback.",
+        "check": "Verify unsigned rejection, signed synthetic generation through the service and local browser approval at mobile and desktop sizes.",
+        "dependsOn": ["N2", "N3"],
+        "stage": "Pending"
+      },
+      {
+        "id": "N7",
+        "title": "Recruiter review and feedback",
+        "how": "Keep guides private. Require a review and collect use, revise or discard feedback for each draft.",
+        "check": "Block approval on a held draft and duplicate or cross-organization feedback. Save only the spoken questions and retain coding tasks.",
+        "dependsOn": ["N6"],
+        "stage": "Pending"
+      },
+      {
+        "id": "N8",
+        "title": "Expert benchmark",
+        "how": "Use the offline worksheet in docs/project/interview-architect.md. Collect 20 distinct questions per role across ten roles. Have qualified reviewers label factual correctness and relevance independently.",
+        "check": "Record 200 expert-reviewed items, disagreement resolution, role breakdown and outcomes. Model scores and software tests cannot satisfy this check.",
+        "dependsOn": ["N5", "N7"],
+        "stage": "Pending"
+      },
+      {
+        "id": "N9",
+        "title": "Owner quality dashboard",
+        "how": "Open Admin → Overview → Question Studio to compare aggregate model estimates and recruiter decisions.",
+        "check": "Check counts against synthetic PostgreSQL events and verify the overview on desktop, tablet and mobile.",
+        "dependsOn": ["N4", "N7"],
+        "stage": "Pending"
+      },
+      {
         "id": "P01",
         "title": "Prompt-to-interview",
         "how": "Recruiter ke prompt se role, experience level, duration, must-have skills aur preferred formats nikalo. Missing duration ya unclear role ko confirmation ke liye form mein highlight karo.",

@@ -31,6 +31,7 @@ const privateMarkers = [
   ...history.map((entry) => entry.evidence),
   ...[
     'JWT_SECRET',
+    'QUESTION_STUDIO_SIGNING_KEY',
     'DATABASE_URL',
     'SUPABASE_SERVICE_ROLE_KEY',
     'ENCRYPTION_MASTER_KEY',

@@ -1,3 +1,4 @@
+import { registerStudio } from './questionStudio.js';
 import crypto from 'crypto';
 import { db } from '../db/database.js';
 import { requireAuth } from '../auth/auth.js';
@@ -14,6 +15,7 @@ import {
 } from '../services/supabaseLiveSync.js';
 
 export function registerQuestionsRoutes(app) {
+  registerStudio(app);
   // --- Questions Preview Endpoint (for company/recruiter to preview questions in advance) ---
   app.post('/api/questions/preview', (req, res) => {
     try {

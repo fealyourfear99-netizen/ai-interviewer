@@ -32,11 +32,31 @@ try {
       if (u.hostname !== '127.0.0.1') return route.abort();
       if (!u.pathname.startsWith('/api/')) return route.continue();
       return route.fulfill({
-        json: u.pathname.endsWith('project-tree')
-          ? plan
-          : u.pathname.endsWith('/auth/me')
-            ? { user: identity }
-            : {},
+        json:
+          u.pathname === '/api/admin/stats'
+            ? {
+                success: true,
+                stats: {
+                  users: { total: 1, pending: 0 },
+                  orgs: 1,
+                  interviews: { total: 0 },
+                  tokens: { estCostInr: 0, estCostUsd: 0 },
+                  studio: {
+                    avg: 94,
+                    ready: 2,
+                    held: 1,
+                    failed: 0,
+                    used: 1,
+                    revise: 1,
+                    rejected: 0,
+                  },
+                },
+              }
+            : u.pathname.endsWith('project-tree')
+              ? plan
+              : u.pathname.endsWith('/auth/me')
+                ? { user: identity }
+                : {},
       });
     });
     const base = 'http://127.0.0.1:' + server.address().port + '/admin';
@@ -44,6 +64,9 @@ try {
     try {
       await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
       await page.evaluate(() => document.fonts.ready);
+      await page.getByRole('heading', { name: 'Question Studio · Preview' }).waitFor();
+      await page.getByText('94/100', { exact: true }).waitFor();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       const menu = page.getByRole('button', { name: 'Open menu' });
       if (await menu.isVisible()) await menu.click();
       await page

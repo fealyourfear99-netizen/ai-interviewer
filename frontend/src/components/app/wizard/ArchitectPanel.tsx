@@ -1,8 +1,16 @@
-import { useState } from 'react';
+import { apiFetch } from '@/lib/api';
+import { StudioReview } from './StudioReview';
+import { useState, useEffect } from 'react';
 import type { RoleWizardModel } from './useRoleWizard';
 import { makeBrief, matchingExamples, parsePlan } from './architect';
 
 export function ArchitectPanel({ model }: { model: RoleWizardModel }) {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    apiFetch<{ enabled: boolean }>('/api/questions/studio')
+      .then((r) => setEnabled(r.enabled === true))
+      .catch(() => setEnabled(false));
+  }, []);
   const [company, setCompany] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [raw, setRaw] = useState('');
@@ -32,8 +40,8 @@ export function ArchitectPanel({ model }: { model: RoleWizardModel }) {
       </summary>
       <div className="mt-3 grid min-w-0 gap-3">
         <p>
-          Start a fresh agent session for each role. Only share job details and examples you have
-          permission to use. Remove personal or confidential information first.
+          Only share job details and examples you have permission to use. Remove personal or
+          confidential information first.
         </p>
         <label>
           Company context
@@ -70,9 +78,18 @@ export function ArchitectPanel({ model }: { model: RoleWizardModel }) {
           </fieldset>
         )}
         <label>
-          Review the brief before copying
+          Review the brief
           <textarea className={field} readOnly rows={5} value={brief} />
         </label>
+        {enabled && (
+          <StudioReview
+            key={brief}
+            brief={brief}
+            exampleIds={examples.filter((q) => selected.includes(q.id)).map((q) => q.id)}
+            onUse={model.importArchitectPlan}
+          />
+        )}
+        <p className="font-semibold">Manual import · Start a new n8n agent session for each role</p>
         <div>
           <button
             type="button"

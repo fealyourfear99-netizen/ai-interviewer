@@ -1,3 +1,4 @@
+import { studioStats } from '../../routes/questionStudio.js';
 import { adminSeatCondition, ownerAddress } from '../adminTeam.js';
 import { adminStore } from '../../db/adminStore.js';
 import { recordServerEvent } from '../../services/platform/serverMonitorService.js';
@@ -222,6 +223,7 @@ export function registerStatsRoutes(adminRouter, { requireAdmin }) {
       res.json({
         success: true,
         stats: {
+          studio: await studioStats().catch(() => null),
           users: {
             total: userAgg.total_users || 0,
             pending: userAgg.pending_users || 0,
