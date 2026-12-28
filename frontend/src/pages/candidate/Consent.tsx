@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { PrivacyLink, TermsLink } from '@/components/layout/PrivacyLink';
 import notice from '../../../../backend/src/interview/notice.json';
 import { questionCount } from '@/components/shared/QuestionCount';
@@ -5,6 +6,7 @@ import { ArrowRight, FileUp, Loader2 } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import type { CandidatePortalModel } from './useCandidatePortal';
 export function Consent({ model }: { model: CandidatePortalModel }) {
+  const [resumeText, setResumeText] = useState('');
   const {
     stage,
     session,
@@ -94,8 +96,32 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
                       : 'Upload resume'}
                 </button>
               </div>
+              <details className="mt-3 text-sm">
+                <summary className="cursor-pointer underline">Paste resume text</summary>
+                <label className="mt-3 block">
+                  Resume text
+                  <textarea
+                    className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3"
+                    rows={5}
+                    maxLength={12000}
+                    value={resumeText}
+                    disabled={resumeBusy || consentSubmitting}
+                    onChange={(e) => setResumeText(e.target.value)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="r1-btn-secondary mt-2 px-4 text-sm disabled:opacity-50"
+                  disabled={!resumeText.trim() || resumeBusy || consentSubmitting}
+                  onClick={async () => {
+                    if (await handleResumeUpload(resumeText)) setResumeText('');
+                  }}
+                >
+                  Attach text
+                </button>
+              </details>
               {resumeNote && (
-                <p className="mt-2.5 font-mono text-[12px] text-[var(--status-green-text)]">
+                <p role="status" className="mt-2.5 text-sm">
                   {resumeNote}
                 </p>
               )}

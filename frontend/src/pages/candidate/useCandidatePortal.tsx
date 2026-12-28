@@ -472,21 +472,22 @@ export function useCandidatePortal() {
     }
   };
 
-  const handleResumeUpload = async (file: File) => {
+  const handleResumeUpload = async (file: File | string) => {
     if (!resolvedToken) return;
     setResumeBusy(true);
     setResumeNote(null);
     try {
       const fd = new FormData();
-      fd.append('resume', file);
+      if (typeof file !== 'string') fd.append('resume', file);
       const res = await apiFetch<{ success?: boolean; data?: { skills?: string[] } }>(
         `/i/${encodeURIComponent(resolvedToken)}/resume`,
         {
           method: 'POST',
           skipAuth: true,
-          body: fd,
+          body: typeof file === 'string' ? JSON.stringify({ text: file.trim() }) : fd,
         },
       );
+      if (!res.success) throw new Error('Resume was not saved.');
       setSession((prev) => (prev ? { ...prev, resume_attached: true } : prev));
       const count = res.data?.skills?.length || 0;
       setResumeNote(
@@ -494,6 +495,7 @@ export function useCandidatePortal() {
           ? `Resume parsed (${count} skills extracted for tailored questions).`
           : 'Resume attached cleanly for this screening.',
       );
+      return true;
     } catch (err) {
       if (handleClosed(err)) return;
       setResumeNote(err instanceof ApiError ? err.message : 'Resume upload failed.');
