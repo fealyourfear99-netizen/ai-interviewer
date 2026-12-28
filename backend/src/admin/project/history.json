@@ -331,5 +331,14 @@
     "commit": "95d1e7742b3cc7e00fe326a393416d4dcabef5b4",
     "definition": "dd9cdd3b78c2863ffc74e073c50f9a18c0508c8af4e92751c038d5ddb6bead82",
     "evidence": "HTTPS Vercel preview 95d1e77 passed npm run test:hosting -- --browser on Chromium 1280 and 390. Admin shell no-store/noindex, signed-out admin data and jobs 401 JSON, invalid invitation and missing APIs 404 JSON, trailing slashes and refresh verified. 136 public build files checked, no roadmap or evidence markers. Local SQLite and PostgreSQL 16.16 fixtures verified a valid invitation, owner and Developer handoffs, npm test, tenant isolation, durable and atomic suites. No live staff login or production changes."
+  },
+  {
+    "id": "D6",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-28T08:44:13.856Z",
+    "commit": "4fc276c573875086ec66dd975540c8fd8b8f6d9a",
+    "definition": "c40bd3734837eb444cb7be83f3bb2a7fea589553dbce7f12930ddde9fa1358d3",
+    "evidence": "Local npm run test:identity -- --smtp --browser passed 11/11. One STARTTLS mailbox delivery for simultaneous clicks, unlisted recipient suppressed. Simulated Supabase, PostgreSQL lookup and Resend verified fixed callbacks, disabled providers, unconfirmed identity rejection, rate limits, sender failures and clean logs. Chromium 1280 and 390 verified fresh, expired and reused admin and recruiter links. npm test, admin system, age preferences, hosting, Prettier, typecheck and vercel-build passed. No live mailbox, provider or production changes. See docs/project/identity-mail.md."
   }
 ]
