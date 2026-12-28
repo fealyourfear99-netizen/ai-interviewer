@@ -27,6 +27,23 @@ export function Launch({ model }: { model: RoleWizardModel }) {
   return (
     <>
       <div className="space-y-5">
+        {!model.editingJob && (
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              className="mt-1"
+              type="checkbox"
+              checked={model.startPaused}
+              onChange={(e) => model.setStartPaused(e.target.checked)}
+            />
+            <span>
+              <strong>Save with hiring paused</strong>
+              <span className="block text-[var(--muted)]">
+                Keep this role off the careers page and block new interviews until you resume
+                hiring.
+              </span>
+            </span>
+          </label>
+        )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <QuestionCount value={maxQuestions} onChange={setMaxQuestions} />

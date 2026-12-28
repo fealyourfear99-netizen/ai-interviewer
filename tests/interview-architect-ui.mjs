@@ -23,7 +23,7 @@ const vite = await createServer({
           import {RoleWizardModal} from '/frontend/src/components/app/interviews/RoleWizardModal.tsx';
           import '/frontend/src/styles/index.css';
           const job={id:'demo',title:'Backend engineer',skills:'SQL, Node.js',jd_text:'Track parcel deliveries.',max_questions:2,custom_questions:'Old question?',leetcode_problem:'42'};
-          createRoot(document.getElementById('root')).render(React.createElement(RoleWizardModal,{open:true,editingJob:job,onClose(){},onSaved(){}}));
+          createRoot(document.getElementById('root')).render(React.createElement(RoleWizardModal,{open:true,editingJob:location.search ? null : job,onClose(){},onSaved(){document.title='Saved'}}));
         </script></body></html>`,
             ),
           );
@@ -78,7 +78,7 @@ try {
           decisions.push(route.request().postDataJSON().decision);
           return route.fulfill({ json: { ok: true } });
         }
-        if (url.pathname === '/jobs/demo') {
+        if (url.pathname === (automatic ? '/jobs' : '/jobs/demo')) {
           saved = route.request().postDataJSON();
           return route.fulfill({ json: { id: 'demo' } });
         }
@@ -99,12 +99,21 @@ try {
         return route.continue();
       });
       const button = (name) => page.getByRole('button', { name, exact: true });
-      await page.goto(base + '/check-wizard');
+      await page.goto(base + '/check-wizard' + (automatic ? '?new' : ''));
       for (let step = 1; step <= 5; step++) {
         await page
           .locator('[aria-current="step"][aria-label^="Step ' + step + ':"]')
           .first()
           .waitFor({ state: 'attached' });
+        if (step === 3 && automatic) {
+          await page.getByLabel('Enter your own role title').fill('Backend engineer');
+          await page
+            .getByPlaceholder('Node.js, PostgreSQL, Redis, System Design')
+            .fill('SQL, Node.js');
+          await page
+            .getByPlaceholder('Describe technical responsibilities and depth expected...')
+            .fill('Track parcel deliveries.');
+        }
         await button('Continue').click();
       }
       await page.getByText('Use Interview Architect in n8n').click();
@@ -168,17 +177,20 @@ try {
       await page.getByText('Selected spoken questions').waitFor();
       for (const question of questions)
         await page.getByText(question, { exact: false }).first().waitFor();
+      if (automatic) await page.getByLabel(/Save with hiring paused/).check();
       await Promise.all([
-        page.waitForResponse((res) => res.url().endsWith('/jobs/demo')),
-        button('Save changes').click(),
+        page.waitForResponse((res) => res.url().endsWith(automatic ? '/jobs' : '/jobs/demo')),
+        button(automatic ? 'Save paused interview' : 'Save changes').click(),
       ]);
+      await page.waitForFunction(() => document.title === 'Saved');
+      assert.equal(saved.hiring_closed, automatic ? true : undefined);
       assert.doesNotMatch(
         JSON.stringify(saved),
         /Reference for|Alternative tracking|Wrong tracking/,
       );
       assert.equal(saved?.question_mode, 'custom_questions');
       assert.equal(saved.max_questions, 6);
-      assert.equal(saved.leetcode_problem, '42');
+      assert.equal(saved.leetcode_problem, automatic ? '' : '42');
       assert.deepEqual(saved.custom_questions.split('\n'), questions);
       assert.deepEqual(errors, []);
       assert.deepEqual(external, []);

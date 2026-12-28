@@ -814,6 +814,22 @@
         "stage": "Pending"
       },
       {
+        "id": "N10",
+        "title": "Private interview setup",
+        "how": "On the final wizard step select Save with hiring paused. Check the six spoken prompts and resume only when the recruiter is ready.",
+        "check": "Test the new-role wizard at desktop and mobile widths. Verify the six questions after reload on SQLite and PostgreSQL, exclude guides and check careers visibility, pause, resume and tenant isolation.",
+        "dependsOn": ["N7"],
+        "stage": "Pending"
+      },
+      {
+        "id": "N11",
+        "title": "Recruiter preview walkthrough",
+        "how": "Use the exact authorized preview address and a real recruiter login. Generate a fictional six-question set through Question Studio. Inspect the guides, approve and save with hiring paused. Do not send invitations.",
+        "check": "Record the preview revision, real provider and approval result. Refresh and compare six saved prompts in order. Confirm the test role is paused. Never record credentials or candidate data.",
+        "dependsOn": ["N10", "8.3"],
+        "stage": "Pending"
+      },
+      {
         "id": "P01",
         "title": "Prompt-to-interview",
         "how": "Recruiter ke prompt se role, experience level, duration, must-have skills aur preferred formats nikalo. Missing duration ya unclear role ko confirmation ke liye form mein highlight karo.",

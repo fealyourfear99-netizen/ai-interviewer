@@ -112,7 +112,13 @@ export function RoleWizardModal(props: RoleWizardModalProps) {
             backButtonText="Back"
             nextButtonText="Continue"
             completeButtonText={
-              submitting ? 'Saving...' : editingJob ? 'Save changes' : 'Create interview'
+              submitting
+                ? 'Saving...'
+                : editingJob
+                  ? 'Save changes'
+                  : model.startPaused
+                    ? 'Save paused interview'
+                    : 'Create interview'
             }
             nextButtonProps={{ disabled: submitting }}
           >

@@ -27,6 +27,7 @@ export function useRoleWizard({
   onSaved,
   showCreatedSummary = true,
 }: RoleWizardModalProps) {
+  const [startPaused, setStartPaused] = useState(false);
   const [step, setStep] = useState(1);
 
   // Step 1: Purpose & Duration & Timer
@@ -131,6 +132,7 @@ export function useRoleWizard({
   useEffect(() => {
     if (!open) return;
     setStep(1);
+    setStartPaused(false);
     setRoleDraft(null);
     setError('');
     setPreviewQs([]);
@@ -584,6 +586,7 @@ export function useRoleWizard({
       const effectiveDsaEnabled = dsaEnabled || effectiveDsaIds.length > 0;
 
       const payload = {
+        ...(!editingJob && startPaused ? { hiring_closed: true } : {}),
         title: title.trim(),
         jd_text: jdText.trim(),
         skills: skills.trim() || undefined,
@@ -631,7 +634,7 @@ export function useRoleWizard({
       if (!savedJob?.id)
         throw new Error('The role could not be opened. Check your interviews before trying again.');
       if (draftKey) sessionStorage.removeItem(draftKey);
-      if (!editingJob && showCreatedSummary) {
+      if (!editingJob && showCreatedSummary && !startPaused) {
         setCreatedJob(savedJob);
       } else {
         onClose();
@@ -663,6 +666,8 @@ export function useRoleWizard({
     step,
     error,
     handleFinalSubmit,
+    startPaused,
+    setStartPaused,
     goToStep,
     submitWizard,
     purpose,

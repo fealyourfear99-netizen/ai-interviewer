@@ -51,6 +51,14 @@ async function check({ data } = {}) {
     const { ready, subject } = await import('../backend/src/privacy/store.js');
     ready();
     const { registerStudio, studioStats } = await import('../backend/src/routes/questionStudio.js');
+    const { registerJobsRoutes } = await import('../backend/src/routes/jobs.js');
+    const { registerJobManagementRoutes } = await import('../backend/src/routes/jobManagement.js');
+    const { registerCareersRoutes } = await import('../backend/src/routes/careers.js');
+    const { registerPublicJobsRoutes } = await import('../backend/src/routes/publicJobs.js');
+    registerJobsRoutes(app);
+    registerJobManagementRoutes(app, await import('../backend/src/interview/results.js'));
+    registerCareersRoutes(app);
+    registerPublicJobsRoutes(app);
     let calls = 0;
     registerStudio(app, async (brief) => {
       calls++;
@@ -132,6 +140,51 @@ async function check({ data } = {}) {
         .sort(),
       [200, 409],
     );
+    // Exercise actual persisted jobs separately from the generation and feedback responses.
+    const call = async (path, org, method = 'GET', body, status = 200) => {
+      const res = await fetch('http://127.0.0.1:' + server.address().port + path, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(org ? { Authorization: 'Bearer ' + tokens[org] } : {}),
+        },
+        body: JSON.stringify(body),
+      });
+      assert.equal(res.status, status, method + ' ' + path + ' returned ' + res.status);
+      return res.json();
+    };
+    const spoken = plan.questions.map((q) => q.question);
+    const created = await call('/jobs', 'blue', 'POST', {
+      title: sample.role,
+      jd_text: sample.duties,
+      skills: sample.skills,
+      question_mode: 'custom_questions',
+      custom_questions: spoken.join('\n'),
+      max_questions: 6,
+      hiring_closed: true,
+    });
+    const path = '/jobs/' + created.id;
+    assert.equal(created.hiring_closed, 1);
+    const reloaded = await call(path, 'blue');
+    assert.equal(reloaded.hiring_closed, 1);
+    assert.equal(reloaded.question_mode, 'custom_questions');
+    assert.equal(reloaded.max_questions, 6);
+    assert.deepEqual(reloaded.custom_questions.split('\n'), spoken);
+    assert.doesNotMatch(
+      JSON.stringify(reloaded),
+      /Reference for|Alternative tracking|Wrong tracking/,
+    );
+    await call(path, 'gold', 'GET', undefined, 404);
+    const listed = async () =>
+      (await call('/public/careers/blue')).jobs.some((job) => job.id === created.id);
+    assert.equal(await listed(), false);
+    await call('/public' + path, null, 'GET', undefined, 410);
+    await call(path + '/hiring', 'blue', 'PATCH', { closed: false });
+    assert.equal(await listed(), true);
+    assert.equal((await call('/public' + path)).custom_questions, undefined);
+    await call(path + '/hiring', 'blue', 'PATCH', { closed: true });
+    assert.equal(await listed(), false);
+    console.log('Passed six approved questions, reload, privacy, pause and resume');
     const held = await (await request('blue', { ...sample, role: 'hold' })).json();
     assert.equal(held.status, 'needs_review');
     assert.equal((await feedback('blue', held.id, 'use')).status, 409);

@@ -105,9 +105,9 @@ export function registerJobsRoutes(app) {
         id, org_id, title, jd_text, skills, qualifications, level, max_minutes, max_questions,
         interview_type, question_mode, custom_questions, terminal_required, word_editor_required, resume_required,
         purpose, experience_required, assessment_rules, leetcode_problem, compiler_languages, category,
-        show_timer, auto_submit_timer, dsa_time_limit_ms, dsa_memory_limit_mb, dsa_question_mode, dsa_questions_count, dsa_blind_mode
+        show_timer, auto_submit_timer, dsa_time_limit_ms, dsa_memory_limit_mb, dsa_question_mode, dsa_questions_count, dsa_blind_mode, hiring_closed
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
       ).run(
         jobId,
@@ -140,6 +140,7 @@ export function registerJobsRoutes(app) {
         dsa_question_mode === 'fix_bug' ? 'fix_bug' : 'solve',
         Math.min(20, Math.max(1, parseInt(dsa_questions_count, 10) || 1)),
         dsa_blind_mode === 0 || dsa_blind_mode === false ? 0 : 1,
+        req.body.hiring_closed === true ? 1 : 0,
       );
 
       const created = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);

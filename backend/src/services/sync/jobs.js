@@ -21,6 +21,7 @@ export async function ensurePgJobsAndQBankSchema(pool) {
   try {
     await pool.query(`
       ALTER TABLE jobs
+        ADD COLUMN IF NOT EXISTS hiring_closed INTEGER NOT NULL DEFAULT 0,
         ADD COLUMN IF NOT EXISTS qualifications TEXT,
         ADD COLUMN IF NOT EXISTS interview_type TEXT DEFAULT 'technical',
         ADD COLUMN IF NOT EXISTS question_mode TEXT DEFAULT 'ai_adaptive',
@@ -91,13 +92,13 @@ export async function persistJobToPostgres(job) {
           interview_type, question_mode, custom_questions, terminal_required, word_editor_required, resume_required,
           purpose, experience_required, assessment_rules, leetcode_problem, compiler_languages, category,
           show_timer, auto_submit_timer, dsa_time_limit_ms, dsa_memory_limit_mb, dsa_question_mode,
-          dsa_questions_count, dsa_blind_mode, selected_threshold, borderline_threshold, results_config
+          dsa_questions_count, dsa_blind_mode, selected_threshold, borderline_threshold, results_config, hiring_closed
         ) VALUES (
           $1, $2, $3, $4, $5, $6, $7, $8, $9,
           $10, $11, $12, $13, $14, $15,
           $16, $17, $18, $19, $20, $21,
           $22, $23, $24, $25, $26,
-          $27, $28, $29, $30, $31
+          $27, $28, $29, $30, $31, $32
         )
         ON CONFLICT (id) DO UPDATE SET
           title = EXCLUDED.title,
@@ -163,6 +164,8 @@ export async function persistJobToPostgres(job) {
             job.selected_threshold ?? 70,
             job.borderline_threshold ?? 50,
             job.results_config || null,
+            // Initial visibility is part of the insert. Only the hiring route may change it later.
+            Number(job.hiring_closed) === 1 ? 1 : 0,
           ],
         );
         return inserted.rowCount === 1;

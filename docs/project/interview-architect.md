@@ -1,4 +1,4 @@
-# Question Studio · N2–N9
+# Question Studio · N2–N11
 
 [See two generated sets with answer guides and separate review notes](studio-examples.md). They came from the signed workflow using fictional roles.
 
@@ -7,7 +7,7 @@
 1. On the branch preview, open **Interviews → Create interview**. Enter a job description, level and one to six skills. Under **Questions and coding**, expand **Use Interview Architect in n8n**.
 2. Add company context. Optionally select up to four matching examples from the current workspace. Read the brief. Use synthetic or approved non-confidential text only. Remove names, resumes, emails, candidate responses and credentials. The contact and secret checks are limited.
 3. Click **Generate and review 6 questions**. This sends the reviewed job details and selected example text to n8n Gateway. Keep the step open until the review arrives. The six spoken questions appear inline. Expand **Private answer guide** for each expected answer, alternative, mistake and scoring examples.
-4. Verify correctness, assumptions, job relevance and fairness. Use **Download private review** before leaving if you need a local copy. Keep the file private. **Revise brief** and **Discard draft** leave the role untouched. **Approve and use 6 questions** sends only the spoken text to the role editor. Review any edits and save the role. Existing coding tasks remain. No automatic candidate grading or hiring decisions change.
+4. Verify correctness, assumptions, job relevance and fairness. Use **Download private review** before leaving if you need a local copy. Keep the file private. **Revise brief** and **Discard draft** leave the role untouched. **Approve and use 6 questions** sends only the spoken text to the role editor. Review any edits. For a new test role, select **Save with hiring paused → Save paused interview** on the final step. Refresh Interviews, find the paused role and open its question preview to check the same six prompts in order. Resume hiring only when ready for candidates. Existing coding tasks remain. No automatic candidate grading or hiring decisions change.
 5. The owner can see aggregate counts in **Admin → Overview → Question Studio**. Approval counts the review decision, even when the recruiter later leaves without saving a role. A new draft does not train a model. Private guides expire from the UI when the brief changes or the step closes.
 
 ## How generation works
