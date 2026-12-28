@@ -439,5 +439,32 @@
     "commit": "635f41ecd77d77c986eaf08cdae8390895c84291",
     "definition": "3e2eaac0b29aace93ba8acafe6b98ef79dcd61c442d7e02e5481727570d22ff3",
     "evidence": "tests/project-tree-ui.mjs verified owner overview estimate and overflow at 1280, 768 and 390 with mock HTTP. Disposable PostgreSQL and SQLite studioStats passed aggregate checks. Owner only for GET /stats verified locally."
+  },
+  {
+    "id": "8.3",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-28T11:53:15.412Z",
+    "commit": "ec09761f215cd1342e4389163903db402f23cdee",
+    "definition": "c1ecfa09ecb04e2d445362ca436a966ba0938d01e7c9f6b174f9510d9ae1e56d",
+    "evidence": "Vercel preview https://ai-interviewer-kdlt8955c-fealyourfear99-2639s-projects.vercel.app (dpl_3q3JsWgtf2hiDuxi6wpzsiBayHDT) built GitHub ec09761f215cd1342e4389163903db402f23cdee from codex/current-tree-task. Deployed wizard asset returned 200 with live coding controls, Question Studio generation, approval and paused-save UI. Access to the bundle does not verify recruiter login."
+  },
+  {
+    "id": "N10",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-28T11:53:15.462Z",
+    "commit": "ec09761f215cd1342e4389163903db402f23cdee",
+    "definition": "4ac295d35a4a46ea9807455dba2ab9ab96057d2bb564bdf01d93f7153ec18c56",
+    "evidence": "tests/question-studio.mjs passed new saved job API, six prompts in order after fresh fetch, no private guides, cross-workspace denial, paused careers exclusion and restart on SQLite and PostgreSQL 16. tests/interview-architect-ui.mjs passed 1280 and 390 with simulated n8n, approval and paused POST. test_hiring.js, npm test, typecheck, vercel-build and project tree UI at 1280, 768 and 390 passed."
+  },
+  {
+    "id": "N11",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-28T11:53:15.518Z",
+    "commit": "ec09761f215cd1342e4389163903db402f23cdee",
+    "definition": "755d54062b0f3b82ee9e7be3aa7a8d6b988362838c4049c6a4a8229df3802daf",
+    "evidence": "Google from the Vercel preview returned to the live site instead of the preview. Supabase redirect settings lack the exact branch callback. Waiting for authorization to add it or for a recruiter email sign-in on preview. No live recruiter approval or saved role verified. Use the stable branch alias, then approve six and save paused."
   }
 ]
