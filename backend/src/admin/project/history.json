@@ -475,5 +475,14 @@
     "commit": "1b58e97443657946587075413652ec2e9767e93d",
     "definition": "755d54062b0f3b82ee9e7be3aa7a8d6b988362838c4049c6a4a8229df3802daf",
     "evidence": "Vercel preview dpl_abRJ1Mo1zqZQdwAABafrm6YgS6AY at 1b58e97. Added only the exact branch callback in Supabase. Real recruiter Google login returned to preview Interviews. Two live n8n runs via Gemini and GPT. Revised the 99/100 draft for ambiguous refund guidance. Reviewed all six guides and rubrics in the 94/100 replacement. These are model estimates. Approve transferred all six prompts in order, then Q2 and Q4 were clarified. Saved one paused parcel support test. After reload, one matching role, Hiring closed, sharing disabled, zero invited. Questions showed each of the six final prompts exactly once, in order, with no guide text."
+  },
+  {
+    "id": "N12",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-28T17:47:49.450Z",
+    "commit": "6642474df29bcb4319633a53fc8d81ca0788d813",
+    "definition": "2ddb6fc77f350648b90514163a34f681e1072b2a549176d01895ebc443d9369d",
+    "evidence": "Preview 6642474, Chrome. Six saved n8n prompts confirmed. Registration, required resume by text and consent passed. Fullscreen entry failed under automation. After manual handoff recruiter results showed disqualified on Escape, one invited and none scored. Hiring closed again, sharing disabled, credit balance unchanged. No live answer or score verification. Keep integrity controls intact. Retry with a fresh approved test session and compare all six answers after reload. Local resume retry, audio recovery, report and source-reference tests passed."
   }
 ]
