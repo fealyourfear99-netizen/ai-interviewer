@@ -341,7 +341,8 @@ export function TreeView({
               <Focus size={15} /> {map ? 'Show in tree' : 'Show in list'}
             </button>
             <p className="tr-origin">
-              {branch.source} · Baseline: {task.stage}
+              {branch.source}
+              {!task.verified && task.stage !== 'Pending' && ' · Original stage · ' + task.stage}
             </p>
             {controls.message && (
               <p role="status" className="ho-message">

@@ -97,6 +97,16 @@ try {
       assert.equal(await page.locator('.tm-person').count(), 1);
       await click('Expand all');
       assert.equal(await page.locator('.tr-task').count(), myTasks.length);
+      const completed = myTasks.filter((t) => /^D[1-8]$/.test(t.id) && t.verified);
+      for (const task of completed) {
+        const node = page.locator('#tr-' + task.id);
+        assert.equal(await node.locator('.tr-dot.Verified').count(), 1);
+      }
+      if (completed.length) {
+        await page.locator('#tr-' + completed.at(-1).id).click();
+        assert.doesNotMatch(await page.locator('#tr-detail .tr-origin').innerText(), /Pending/);
+        await click('Back to tree');
+      }
       await page.locator('#tr-A03').click();
       const required = page.getByRole('region', { name: 'Prerequisites' });
       const downstream = page.getByRole('region', { name: 'Unlocks' });
