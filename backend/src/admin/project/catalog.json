@@ -830,6 +830,14 @@
         "stage": "Pending"
       },
       {
+        "id": "N12",
+        "title": "Candidate walkthrough and scoring",
+        "how": "Use an approved test workspace and a fictional adult candidate on preview. Answer the six saved questions. Restore paused hiring after the test.",
+        "check": "Compare all six questions and answers with the reloaded report. Check the marks against the actual answers, recalculate the average, verify recruiter results and confirm hiring is closed. Record any gaps without personal information.",
+        "dependsOn": ["N11"],
+        "stage": "Verify"
+      },
+      {
         "id": "P01",
         "title": "Prompt-to-interview",
         "how": "Recruiter ke prompt se role, experience level, duration, must-have skills aur preferred formats nikalo. Missing duration ya unclear role ko confirmation ke liye form mein highlight karo.",

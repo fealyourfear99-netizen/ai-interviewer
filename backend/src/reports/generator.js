@@ -31,11 +31,31 @@ export function validateEvidenceQuotes(reportJson, transcriptTurns) {
 
   if (!reportJson.skills || !Array.isArray(reportJson.skills)) return reportJson;
 
+  // Skill references use the same sentence IDs as question scoring. Resolve
+  // against the original turn, even if another answer contains identical text.
+  const sources = new Map();
+  for (const pair of pairQuestions(transcriptTurns)) {
+    for (const [id, quote] of Object.entries(evidenceFor(pair))) {
+      sources.set(id, { quote, turn: pair.answer_turn });
+    }
+  }
+
   reportJson.skills = reportJson.skills.map((skill) => {
     let verifiedEvidence = [];
     if (skill.evidence && Array.isArray(skill.evidence)) {
       verifiedEvidence = skill.evidence.map((ev) => {
-        const quote = typeof ev.quote === 'string' ? ev.quote.trim().toLowerCase() : '';
+        if (ev?.source != null) {
+          const cited = sources.get(ev.source);
+          if (
+            cited &&
+            cited.turn === Number(ev.turn) &&
+            (ev.quote == null || ev.quote === cited.quote)
+          ) {
+            return { ...cited, verified_in_transcript: true };
+          }
+          return { quote: '', turn: null, verified_in_transcript: false };
+        }
+        const quote = typeof ev?.quote === 'string' ? ev.quote.trim().toLowerCase() : '';
         // Check if substring exists in candidate answers
         const match =
           quote &&
@@ -44,7 +64,7 @@ export function validateEvidenceQuotes(reportJson, transcriptTurns) {
               c.text.includes(quote) && (ev.turn == null || Number(ev.turn) === Number(c.turn)),
           );
         return {
-          quote: ev.quote,
+          quote: ev?.quote,
           turn: match ? match.turn : null,
           verified_in_transcript: Boolean(match),
         };
@@ -103,6 +123,7 @@ export async function prepareReport(
   }
   const promptInput = JSON.stringify({
     title: job.title,
+    job_description: (job.jd_text || '').slice(0, 12000),
     skills: job.skills,
     level: job.level,
     resume_claims: candidate?.resume_text || '',

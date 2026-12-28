@@ -238,7 +238,38 @@ assert.equal(legacy.scoring, undefined);
 
 // Exercise prompt construction, evidence IDs, the final skip deduction and saved candidate view.
 const { commitCompletion } = await import('../backend/src/interview/completion.js');
-const { prepareReport } = await import('../backend/src/reports/generator.js');
+const { prepareReport, validateEvidenceQuotes } =
+  await import('../backend/src/reports/generator.js');
+const sample = [
+  { idx: 1, role: 'ai', text: 'Can you authorize a refund?' },
+  { idx: 2, role: 'candidate', text: 'No. I refer it to a manager.' },
+  { idx: 3, role: 'ai', text: 'Can you promise a time?' },
+  { idx: 4, role: 'candidate', text: 'No.' },
+];
+const [verified, invalid] = validateEvidenceQuotes(
+  {
+    skills: [
+      { skill: 'Communication', confidence: 'high', evidence: [{ turn: 2, source: '1.2' }] },
+      {
+        skill: 'Triage',
+        evidence: [
+          { turn: 4, source: '1.1', quote: 'No.' },
+          { turn: 2, source: '1.9' },
+          { turn: 2, source: '1.2', quote: 'I issue a refund.' },
+          { turn: 2, source: 'constructor' },
+        ],
+      },
+    ],
+  },
+  sample,
+).skills;
+assert.deepEqual(verified.evidence, [
+  { quote: 'I refer it to a manager.', turn: 2, verified_in_transcript: true },
+]);
+assert.equal(verified.confidence, 'high');
+assert.ok(invalid.evidence.every((e) => !e.verified_in_transcript));
+assert.equal(invalid.confidence, 'low');
+
 const { GeminiProvider } = await import('../backend/src/ai/gemini.js');
 const answers = ['No', 'No, it cannot', 'Skip', 'Yes', 'No.', 'Nope'];
 const transcript = answers.flatMap((text, i) => [
@@ -264,7 +295,12 @@ try {
   );
   const [{ messages, systemPrompt }] = provider.mock.calls[0].arguments;
   assert.match(systemPrompt, /one criterion/i);
-  const { questions } = JSON.parse(messages[0].text);
+  const { questions, job_description } = JSON.parse(messages[0].text);
+  assert.ok(job_description);
+  assert.equal(
+    job_description,
+    db.prepare("SELECT jd_text FROM jobs WHERE id='job_python_starter'").get().jd_text,
+  );
   assert.deepEqual(
     questions.map((q) => q.answer_sources[q.question_turn + '.1']),
     answers,
