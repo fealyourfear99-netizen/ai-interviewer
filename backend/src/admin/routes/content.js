@@ -134,11 +134,9 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
       );
 
       if (!inserted.changes)
-        return res
-          .status(409)
-          .json({
-            error: 'That slug already exists. Choose a different slug or edit the existing item.',
-          });
+        return res.status(409).json({
+          error: 'That slug already exists. Choose a different slug or edit the existing item.',
+        });
       const saved = await adminStore.get('SELECT * FROM site_pages WHERE slug = ?', slug);
       await refreshSettings();
       await logActivity({
@@ -379,11 +377,9 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
       );
 
       if (!inserted.changes)
-        return res
-          .status(409)
-          .json({
-            error: 'That slug already exists. Choose a different slug or edit the existing item.',
-          });
+        return res.status(409).json({
+          error: 'That slug already exists. Choose a different slug or edit the existing item.',
+        });
       const saved = await adminStore.get('SELECT * FROM resources WHERE slug = ?', slug);
       await logActivity({
         action: 'RESOURCE_ARTICLE_SAVED',
