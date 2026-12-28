@@ -367,5 +367,77 @@
     "commit": "fe16bb24ecc1e9950b4e89004bc3344852e65594",
     "definition": "c2f3bfa65b9d0277f84a369877c7aa306c4cab49b93b90fb59661d740752b119",
     "evidence": "Private n8n Gateway Gemini test with two synthetic roles. Missing context prompted clarification, two approved examples used and unrelated entry ignored. Edited only Q3 and verified the exported JSON matched six approved strings exactly. Fresh support session used the wizard format and E1 only. Three local import tests passed. Isolated Chromium wizard at 1280 and 390 passed copy, invalid input, edit, six-item preview and mock save with coding task retained. Typecheck, Prettier, npm test, vercel-build and tree UI 1280/768/390 passed. Manual transfer only. Human quality benchmark Q7 still open."
+  },
+  {
+    "id": "N2",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-28T11:39:54.863Z",
+    "commit": "635f41ecd77d77c986eaf08cdae8390895c84291",
+    "definition": "607c34d54aee8682f090ab72118750597a14035435493bcf55666baa3965a58d",
+    "evidence": "Live signed n8n preview generated two fictional sets of six with answer guides. Gemini 3 Flash Preview wrote and GPT-5.4 mini reviewed. Both estimates were 97. See docs/project/studio-examples.md for actual outputs and review caveats. Local validation blocks issues independently. This does not certify accuracy."
+  },
+  {
+    "id": "N3",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-28T11:39:54.961Z",
+    "commit": "635f41ecd77d77c986eaf08cdae8390895c84291",
+    "definition": "7c6a3a4f398b60824b1f518b80a66f63b24997f6bf56ca750bb4e89c176065e2",
+    "evidence": "node tests/question-studio.mjs on isolated SQLite and --postgres on PostgreSQL 16 passed cross-workspace denial, skill mismatch, removal of answer keys and org IDs. One live synthetic API run included a selected support example."
+  },
+  {
+    "id": "N4",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-28T11:39:55.051Z",
+    "commit": "635f41ecd77d77c986eaf08cdae8390895c84291",
+    "definition": "6c7ae703afdd63a2c2a567d821e80e2d8b0a752494d0893809816cf807a06755",
+    "evidence": "Both database suites verified studio event counts, no guides or briefs in event details, concurrent daily cap and one feedback record per actor and review. Built-in metrics only."
+  },
+  {
+    "id": "N5",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-28T11:39:55.138Z",
+    "commit": "635f41ecd77d77c986eaf08cdae8390895c84291",
+    "definition": "dc28a358d129a63a3566ce7bdcd2d10dea3ff0428c5797dc214d96b722a05db3",
+    "evidence": "Promptfoo 0.128.0 eval -c tests/studio-eval.mjs --no-write --no-cache passed 200 deterministic contract cases with no model calls. These do not satisfy N8."
+  },
+  {
+    "id": "N6",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-28T11:39:55.224Z",
+    "commit": "635f41ecd77d77c986eaf08cdae8390895c84291",
+    "definition": "b524384efa33427761a8b4898cb3a0696d13d08e1d2fa53e40cfdcd46a0ebec4",
+    "evidence": "Published preview webhook returned 401 unsigned and 200 signed. Isolated recruiter API with live n8n returned six support questions in 29.9 seconds. Verified preview branch gating in both database tests. Browser wizard used mocked HTTP at 1280 and 390. No real customer login or production change."
+  },
+  {
+    "id": "N7",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-28T11:39:55.329Z",
+    "commit": "635f41ecd77d77c986eaf08cdae8390895c84291",
+    "definition": "4fc73ea525ad595aab239fc0ab7cbabae78e612f0eb86ffdb01dcbb3d75f675b",
+    "evidence": "tests/interview-architect-ui.mjs passed 1280 and 390, manual and generated plans, blocked approval, revise, private JSON download, text-only save and coding preservation. SQLite and PostgreSQL rejected cross-tenant feedback and concurrent duplicate approval."
+  },
+  {
+    "id": "N8",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-28T11:39:55.413Z",
+    "commit": "635f41ecd77d77c986eaf08cdae8390895c84291",
+    "definition": "aa6ae26eea7d0723de12fb2c2846c540e1914b9c580550a76dc43f255f28ab49",
+    "evidence": "Zero of 200 held-out expert ratings received. scripts/studio-benchmark.mjs passed empty, synthetic complete, duplicate and disputed worksheet checks. Collect two independent ratings per question per docs/project/interview-architect.md before passing."
+  },
+  {
+    "id": "N9",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-28T11:39:55.516Z",
+    "commit": "635f41ecd77d77c986eaf08cdae8390895c84291",
+    "definition": "3e2eaac0b29aace93ba8acafe6b98ef79dcd61c442d7e02e5481727570d22ff3",
+    "evidence": "tests/project-tree-ui.mjs verified owner overview estimate and overflow at 1280, 768 and 390 with mock HTTP. Disposable PostgreSQL and SQLite studioStats passed aggregate checks. Owner only for GET /stats verified locally."
   }
 ]
