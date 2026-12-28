@@ -1,6 +1,11 @@
+import { authOrigins } from './authOrigins.js';
 import { isPostgresConfigured, pgQueryOne } from '../../db/database.js';
 import { createRateLimiter } from '../../middleware/rateLimit.js';
-import { getEmailConfig, sendSignInEmail } from '../notifications/emailService.js';
+import {
+  getEmailConfig,
+  recipientAllowed,
+  sendSignInEmail,
+} from '../notifications/emailService.js';
 import { recordServerEvent } from '../platform/serverMonitorService.js';
 import {
   getSupabaseAdmin,
@@ -41,26 +46,32 @@ async function findRecipient(email, admin) {
   );
 }
 
-function publicOrigin() {
-  const base =
-    process.env.PUBLIC_APP_URL ||
-    process.env.APP_URL ||
-    (process.env.VERCEL || process.env.NODE_ENV === 'production'
-      ? 'https://www.flexhire.live'
-      : 'http://localhost:5173');
-  const url = new URL(base);
-  if (url.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(url.hostname)) {
-    throw new Error('HTTPS is required for sign-in links');
+// Coalesce simultaneous clicks in this worker. Supabase tracks the cross-request cooldown.
+const pending = new Map();
+async function deliverOnce(email, admin, captchaToken) {
+  if (!recipientAllowed(email)) {
+    if (!process.env.EMAIL_TEST_RECIPIENTS?.trim()) throw new Error('Preview mail disabled');
+    return;
   }
-  return url.origin;
+  const key = (admin ? 'admin:' : 'workspace:') + email;
+  if (pending.has(key)) return pending.get(key);
+  const delivery = deliver(email, admin, captchaToken);
+  pending.set(key, delivery);
+  try {
+    await delivery;
+  } finally {
+    pending.delete(key);
+  }
 }
 
 async function deliver(email, admin, captchaToken) {
-  const origin = publicOrigin();
+  const [origin] = authOrigins();
+  const { provider } = getEmailConfig();
+  if (!origin || provider === 'none') throw new Error('Sign-in unavailable');
   const settings = await getSupabaseAuthSettings();
-  if (settings.external?.email === false) throw new Error('Email sign-in disabled');
+  if (settings.external?.email !== true) throw new Error('Email sign-in disabled');
   const { serviceRoleKey } = getSupabaseCredentials();
-  const customMail = ['smtp', 'resend'].includes(getEmailConfig().provider);
+  const customMail = ['smtp', 'resend'].includes(provider);
   if (
     !customMail ||
     !serviceRoleKey ||
@@ -104,36 +115,47 @@ async function deliver(email, admin, captchaToken) {
     destination: admin ? 'admin' : 'workspace',
   }).toString();
   const delivery = await sendSignInEmail(email, link.href, admin);
-  if (!delivery.sent) throw new Error('Sign-in mail unavailable');
+  if (!delivery.sent)
+    throw Object.assign(new Error('Sign-in mail unavailable'), { status: delivery.status });
 }
 
 export function registerSignInLink(router, path, { admin = false, verifyCaptcha } = {}) {
-  router.post(path, limitByIp, limitByAddress, async (req, res) => {
-    res.set('Cache-Control', 'no-store');
-    try {
-      if (!admin) {
-        const check = await verifyCaptcha(req);
-        if (!check.valid) return res.status(400).json({ error: check.error, captchaFailed: true });
+  router.post(
+    path,
+    (req, res, next) => {
+      res.set('Cache-Control', 'no-store');
+      next();
+    },
+    limitByIp,
+    limitByAddress,
+    async (req, res) => {
+      try {
+        if (!admin) {
+          const check = await verifyCaptcha(req);
+          if (!check.valid)
+            return res.status(400).json({ error: check.error, captchaFailed: true });
+        }
+        const email = normalize(req.body?.email);
+        if (email.length > 254 || !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(email)) {
+          return res.status(400).json({ error: 'Enter a valid email address.' });
+        }
+        await deliverOnce(email, admin, req.body?.captchaToken);
+        res.json({ success: true, message: notice });
+      } catch (error) {
+        const rateLimited = error?.status === 429;
+        // Do not expose provider details, tokens or recipient addresses in errors.
+        recordServerEvent({
+          source: 'auth.email-link',
+          message: 'Could not send sign-in link',
+          details: { status: rateLimited ? 429 : 503 },
+        });
+        if (rateLimited) res.set('Retry-After', '60');
+        res.status(rateLimited ? 429 : 503).json({
+          error: rateLimited
+            ? 'Please wait before requesting another sign-in link.'
+            : 'Email links are unavailable right now. Please use another sign-in method.',
+        });
       }
-      const email = normalize(req.body?.email);
-      if (email.length > 254 || !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(email)) {
-        return res.status(400).json({ error: 'Enter a valid email address.' });
-      }
-      await deliver(email, admin, req.body?.captchaToken);
-      res.json({ success: true, message: notice });
-    } catch (error) {
-      const rateLimited = error?.status === 429;
-      // Do not expose provider details, tokens or recipient addresses in errors.
-      recordServerEvent({
-        source: 'auth.email-link',
-        message: 'Could not send sign-in link',
-        details: { status: error?.status, code: error?.code },
-      });
-      res.status(rateLimited ? 429 : 503).json({
-        error: rateLimited
-          ? 'Please wait before requesting another sign-in link.'
-          : 'Email links are unavailable right now. Please use another sign-in method.',
-      });
-    }
-  });
+    },
+  );
 }

@@ -11,7 +11,7 @@
     "build": "node scripts/build-frontend.mjs",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "vercel-build": "node scripts/build-vercel.mjs",
-    "test": "node tests/project-tree.mjs && node tests/run_tests.js && node tests/test_interview_turns.js && node tests/test_room_events.mjs && node tests/test_coding_verdicts.mjs && node tests/test_security.mjs && node tests/test_tenants.mjs && node tests/test_atomic_finish.mjs",
+    "test": "node tests/project-tree.mjs && node tests/run_tests.js && node tests/test_interview_turns.js && node tests/test_room_events.mjs && node tests/test_coding_verdicts.mjs && node tests/test_security.mjs && node tests/test_sign_in_links.mjs && node tests/test_tenants.mjs && node tests/test_atomic_finish.mjs",
     "mcp": "node mcp/server.js",
     "mcp:http": "node mcp/server.js --http",
     "mcp:test": "node tests/test_mcp_server.js",
@@ -23,6 +23,7 @@
     "format:check": "prettier --check \"{frontend/src,backend/src,mcp,api,tests,scripts}/**/*.{js,jsx,mjs,cjs,ts,tsx,css,html,json,md}\" \"frontend/public/{css,js}/**/*.{css,js}\" \"docs/**/*.md\" \"*.{json,ts,html,yaml}\" .prettierrc.json README.md .github/workflows/ci.yml",
     "source:tree": "node scripts/source-tree.mjs",
     "test:durable": "node tests/test_durable_session.mjs",
+    "test:identity": "node tests/test_sign_in_links.mjs",
     "test:hosting": "node tests/test_hosting.mjs",
     "test:atomic": "node tests/test_atomic_finish.mjs && node tests/test_atomic_finish.mjs --postgres"
   },

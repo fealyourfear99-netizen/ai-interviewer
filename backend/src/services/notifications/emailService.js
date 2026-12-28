@@ -17,6 +17,13 @@ import { isSupabaseConfigured } from '../supabaseService.js';
  * - Test delivery handshakes
  */
 
+// Restrict both hosted sign-in requests and custom mail before contacting any sender.
+export function recipientAllowed(email) {
+  const list = process.env.EMAIL_TEST_RECIPIENTS?.trim().toLowerCase();
+  if (!list) return process.env.VERCEL_ENV !== 'preview';
+  return list.split(',').some((entry) => entry.trim() === email && Boolean(email));
+}
+
 export function getEmailConfig() {
   const map = getPlatformSettingsMap();
   const preferredProvider = (map.email_provider || process.env.EMAIL_PROVIDER || 'auto')
@@ -39,18 +46,16 @@ export function getEmailConfig() {
   const isSupabase = isSupabaseConfigured();
 
   let provider = 'none';
-  if (preferredProvider === 'supabase' && isSupabase) {
-    provider = 'supabase';
+  if (preferredProvider === 'supabase') {
+    provider = isSupabase ? 'supabase' : 'none';
   } else if (preferredProvider === 'smtp') {
     provider = isSmtpConfigured ? 'smtp' : 'none';
   } else if (preferredProvider === 'resend') {
     provider = isResendConfigured ? 'resend' : 'none';
-  } else if (isResendConfigured) {
-    provider = 'resend';
-  } else if (isSmtpConfigured) {
-    provider = 'smtp';
-  } else if (isSupabase) {
-    provider = 'supabase';
+  } else if (preferredProvider === 'auto') {
+    if (isResendConfigured) provider = 'resend';
+    else if (isSmtpConfigured) provider = 'smtp';
+    else if (isSupabase) provider = 'supabase';
   }
 
   return {
@@ -108,6 +113,9 @@ export async function sendPlatformEmail({
   const config = getEmailConfig();
   const cleanEmail = (to || '').toLowerCase().trim();
 
+  if (!recipientAllowed(cleanEmail)) {
+    return { sent: false, provider: 'suppressed', error: 'Test delivery is restricted.' };
+  }
   let link;
   try {
     if (optional && (await optedOut(cleanEmail)))
@@ -176,16 +184,19 @@ export async function sendPlatformEmail({
           html,
         }),
       });
-      const data = await res.json();
       if (!res.ok) {
-        throw new Error(
-          data.message ||
-            (data.name ? `${data.name}: ${data.message}` : 'Resend API delivery error'),
-        );
+        return {
+          sent: false,
+          provider: 'resend',
+          status: res.status,
+          error: 'Email delivery failed.',
+        };
       }
+      const data = await res.json();
+      if (!data?.id) return { sent: false, provider: 'resend', error: 'Email delivery failed.' };
       return { sent: true, provider: 'resend', messageId: data.id };
-    } catch (err) {
-      return { sent: false, provider: 'resend', error: err.message };
+    } catch {
+      return { sent: false, provider: 'resend', error: 'Email delivery failed.' };
     }
   }
 
@@ -215,7 +226,14 @@ export async function sendPlatformEmail({
         ? ' — Gmail requires 2-Step Verification ON and a 16-character Google App Password (myaccount.google.com/apppasswords), NOT your regular Gmail password.'
         : '';
       console.error('SMTP delivery failed');
-      return { sent: false, provider: 'smtp', error: err.message + authHint };
+      return {
+        sent: false,
+        provider: 'smtp',
+        error:
+          (/5\.1\.1|no such user|user unknown/i.test(err.message || '')
+            ? 'No such user.'
+            : 'SMTP delivery failed.') + authHint,
+      };
     }
   }
 

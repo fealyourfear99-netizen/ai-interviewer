@@ -141,10 +141,12 @@ export function registerIdentityRoutes(
         },
       });
     } catch (err) {
-      recordServerEvent({ level: 'error', source: 'admin', message: err.message });
-      res.status(500).json({
-        error: process.env.NODE_ENV === 'production' ? 'Admin operation failed.' : err.message,
+      recordServerEvent({
+        level: 'error',
+        source: 'admin',
+        message: 'Admin session exchange failed',
       });
+      res.status(500).json({ error: 'Could not complete admin sign-in. Please try again.' });
     }
   });
 

@@ -55,7 +55,9 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
     handleResetRequest,
     handleResetVerify,
   } = model;
-  const [passwordMode, setPasswordMode] = useState(false);
+  const [passwordSelected, setPasswordMode] = useState(false);
+  const linksEnabled = supabaseRuntime?.emailLinksEnabled !== false;
+  const passwordMode = passwordSelected || !linksEnabled;
   const busy = providerBusy || authBusy;
   const hasProvider = supabaseRuntime?.isConfigured !== false;
   const homeMode = hasProvider ? 'provider' : 'login';
@@ -197,7 +199,12 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                 >
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={busy || !linksEnabled}
+                    title={
+                      linksEnabled
+                        ? undefined
+                        : 'Email links are unavailable. Use Password or Admin ID.'
+                    }
                     aria-pressed={authMode === 'provider' && !passwordMode}
                     onClick={() => switchMode('provider')}
                   >

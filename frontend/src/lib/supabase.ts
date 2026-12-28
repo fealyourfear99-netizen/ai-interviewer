@@ -5,6 +5,8 @@ export interface SupabaseRuntimeConfig {
   supabaseUrl: string;
   supabaseAnonKey: string;
   publicAppUrl?: string;
+  authOrigins?: string[];
+  emailLinksEnabled?: boolean;
   enabledProviders?: Record<string, boolean>;
   verifiedOAuthProviders?: Record<string, boolean>;
   misconfiguredOAuthProviders?: string[];
@@ -105,14 +107,16 @@ export function getCanonicalRedirectUrl(
   config?: SupabaseRuntimeConfig | null,
 ): string {
   if (typeof window === 'undefined') return path;
-  const origin = window.location.origin;
-  const isLocal =
-    origin.includes('localhost') || origin.includes('127.0.0.1') || origin.includes('0.0.0.0');
-  const isVercelPreview = window.location.hostname.includes(
-    'fealyourfear99-2639s-projects.vercel.app',
-  );
-  if (!isLocal && isVercelPreview && config?.publicAppUrl) {
-    return `${config.publicAppUrl.replace(/\/$/, '')}${path}`;
+  const { origin, hostname, protocol } = window.location;
+  const local =
+    ['localhost', '127.0.0.1', '[::1]'].includes(hostname) &&
+    ['http:', 'https:'].includes(protocol);
+  // PKCE verifiers are origin-bound. Never send a preview session to production.
+  if (
+    !['/auth/callback', '/admin'].includes(path) ||
+    (!local && (protocol !== 'https:' || !config?.authOrigins?.includes(origin)))
+  ) {
+    throw new Error('This site is not configured for sign-in. Open the original FlexHire link.');
   }
-  return `${origin}${path}`;
+  return origin + path;
 }

@@ -121,7 +121,7 @@ function ProviderCallback() {
       try {
         const errDesc = searchParams.get('error_description') || searchParams.get('error');
         if (errDesc) {
-          throw new Error(errDesc);
+          throw new Error('Sign-in was cancelled or the link expired. Please try again.');
         }
 
         const { client } = await getSupabaseBrowserClient();
@@ -166,7 +166,7 @@ function ProviderCallback() {
         }
       } catch (err) {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Unable to complete sign-in.');
+          setError('We couldn’t verify this sign-in. Request a new link or try another method.');
         }
       }
     }

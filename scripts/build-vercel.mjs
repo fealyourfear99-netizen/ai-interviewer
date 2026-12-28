@@ -36,6 +36,8 @@ const privateMarkers = [
     'ENCRYPTION_MASTER_KEY',
     'ADMIN_EMAIL',
     'SMTP_PASS',
+    'RESEND_API_KEY',
+    'EMAIL_TEST_RECIPIENTS',
     'VERCEL_AUTOMATION_BYPASS_SECRET',
   ].map((key) => process.env[key]),
 ].filter((value) => typeof value === 'string' && value.length >= 8);

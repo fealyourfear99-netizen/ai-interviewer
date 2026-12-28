@@ -64,8 +64,12 @@ export function AuthPage() {
   } = useAuth();
 
   const mode: AuthMode = location.pathname.includes('signup') ? 'signup' : 'signin';
+  const linksEnabled = supabaseConfig?.emailLinksEnabled !== false;
   const defaultMethod =
-    mode === 'signup' || searchParams.has('inviteToken') || searchParams.has('next')
+    !linksEnabled ||
+    mode === 'signup' ||
+    searchParams.has('inviteToken') ||
+    searchParams.has('next')
       ? 'password'
       : 'magic';
   const [method, setMethod] = useState<MethodTab>(defaultMethod);
@@ -140,13 +144,9 @@ export function AuthPage() {
   }
 
   const googleEnabled =
-    !supabaseConfig ||
-    (supabaseConfig.enabledProviders?.google !== false &&
-      supabaseConfig.verifiedOAuthProviders?.google !== false);
+    supabaseConfig?.enabledProviders?.google && supabaseConfig.verifiedOAuthProviders?.google;
   const githubEnabled =
-    !supabaseConfig ||
-    (supabaseConfig.enabledProviders?.github !== false &&
-      supabaseConfig.verifiedOAuthProviders?.github !== false);
+    supabaseConfig?.enabledProviders?.github && supabaseConfig.verifiedOAuthProviders?.github;
 
   const handleOAuth = async (provider: 'google' | 'github') => {
     setErrorMsg('');
@@ -693,7 +693,7 @@ export function AuthPage() {
                 </form>
               ) : (
                 <>
-                  {mode === 'signin' && method !== 'reset' && (
+                  {linksEnabled && mode === 'signin' && method !== 'reset' && (
                     <div role="group" aria-label="Email sign-in method" className="fh-email-method">
                       <button
                         type="button"
