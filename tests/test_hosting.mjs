@@ -96,9 +96,10 @@ async function check(base, headers, fixture = false) {
       redirect: 'manual',
       signal: AbortSignal.timeout(30000),
     });
-    if (path === '/admin/' && [307, 308].includes(res.status)) {
-      assert.equal(new URL(res.headers.get('location'), base).href, base + '/admin');
-      return get('/admin', status, type);
+    if (path.length > 1 && path.endsWith('/') && [307, 308].includes(res.status)) {
+      const canonical = path.slice(0, -1);
+      assert.equal(new URL(res.headers.get('location'), base).href, base + canonical);
+      return get(canonical, status, type);
     }
     assert.equal(res.status, status, path);
     assert.ok(res.headers.get('content-type')?.startsWith(type), path + ' content type');
@@ -106,12 +107,15 @@ async function check(base, headers, fixture = false) {
   }
   for (const path of [
     '/api',
+    '/api/',
     '/i',
+    '/i/',
     '/api/d5-missing',
     '/i/d5-invalid-invitation',
     '/i/d5-invalid-invitation/unknown',
     '/jobs/d5/unknown',
     '/jobs',
+    '/jobs/',
     '/jobs/d5',
     '/api/admin/auth/me',
     '/api/admin/stats',
@@ -119,7 +123,7 @@ async function check(base, headers, fixture = false) {
     '/api/admin/login-history',
   ]) {
     const status =
-      ['/jobs', '/jobs/d5'].includes(path) || path.startsWith('/api/admin/') ? 401 : 404;
+      ['/jobs', '/jobs/', '/jobs/d5'].includes(path) || path.startsWith('/api/admin/') ? 401 : 404;
     const r = await get(path, status, 'application/json');
     assert.match(r.headers.get('cache-control') || '', /no-store/, path);
     const error = await r.json();
@@ -154,6 +158,7 @@ async function check(base, headers, fixture = false) {
   }
   for (const path of [
     '/',
+    '/app/',
     '/app/interviews/d5/results',
     '/app/profile',
     '/signin',
