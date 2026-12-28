@@ -340,5 +340,23 @@
     "commit": "4fc276c573875086ec66dd975540c8fd8b8f6d9a",
     "definition": "c40bd3734837eb444cb7be83f3bb2a7fea589553dbce7f12930ddde9fa1358d3",
     "evidence": "Local npm run test:identity -- --smtp --browser passed 11/11. One STARTTLS mailbox delivery for simultaneous clicks, unlisted recipient suppressed. Simulated Supabase, PostgreSQL lookup and Resend verified fixed callbacks, disabled providers, unconfirmed identity rejection, rate limits, sender failures and clean logs. Chromium 1280 and 390 verified fresh, expired and reused admin and recruiter links. npm test, admin system, age preferences, hosting, Prettier, typecheck and vercel-build passed. No live mailbox, provider or production changes. See docs/project/identity-mail.md."
+  },
+  {
+    "id": "D7",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-28T09:12:06.543Z",
+    "commit": "d3d8277be6e9b04b3e4859b9219cf10fd391af1e",
+    "definition": "4b2130923abab11254e79c6c6dd0ed55f8c94d2d00aa35740bd49f060e1fbd44",
+    "evidence": "Restored a clean, synthetic PostgreSQL 16.16 snapshot into a second isolated cluster. Full row comparison passed in 151 ms including startup. One user, job, candidate, interview, report, usage event and incident each, plus 12 turns. Session d3 HTTP 503 traced to 3203c4a7-23ee-4672-aea5-e2422c5b5f49. One simulated email alert accepted by test inbox. No raw audio, bearer value or interview token in the stored incident or alert. Local incident tests passed 12/12. No live database or email."
+  },
+  {
+    "id": "D8",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-28T09:12:31.969Z",
+    "commit": "d3d8277be6e9b04b3e4859b9219cf10fd391af1e",
+    "definition": "5a86ff47fb825300490601fb3a55534695359dc04ba71661965346e6f159ffab",
+    "evidence": "Private local branch codex/private-release-check passed Prettier, typecheck, Vercel build, npm test, hosting and incident checks. Vercel Git preview dpl_7mcGg7xpaWf2jqGDs1YTni9uqqfy ready at d3d8277. Rehearsed rollback locally with isolated backend snapshots to 0dd2884 (ready preview dpl_4aFUhUy6rZKxppvA4n6sHNE5BoQU) against the same disposable PostgreSQL database. Fresh login and previous session worked, question four and draft resumed, six answers and final report survived with one receipt and debit. Drill budget USD 0 paid services. No GitHub Actions run or hosted rollback. Production requires owner approval."
   }
 ]
