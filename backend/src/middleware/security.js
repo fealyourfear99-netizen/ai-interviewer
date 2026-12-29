@@ -1,3 +1,4 @@
+import { authOrigins, configuredCorsOrigins } from '../services/security/authOrigins.js';
 import cors from 'cors';
 const headers = {
   'X-Content-Type-Options': 'nosniff',
@@ -25,9 +26,8 @@ export function installSecurity(app) {
       .filter(Boolean)
       .map((host) => 'https://' + host),
   );
-  for (const value of (process.env.CORS_ALLOWED_ORIGINS || '').split(',')) {
-    if (value.trim().startsWith('https://')) origins.add(new URL(value.trim()).origin);
-  }
+  for (const origin of authOrigins()) origins.add(origin);
+  for (const origin of configuredCorsOrigins()) origins.add(origin);
   app.use((req, res, next) => {
     res.set(headers);
     if (

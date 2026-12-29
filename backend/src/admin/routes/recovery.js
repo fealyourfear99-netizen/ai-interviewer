@@ -52,9 +52,13 @@ export function registerRecoveryRoutes(
         emailSent: otpResult.emailSent,
       });
     } catch (err) {
-      recordServerEvent({ level: 'error', source: 'admin', message: err.message });
+      recordServerEvent({
+        level: 'error',
+        source: 'admin.recovery',
+        message: 'Admin recovery failed',
+      });
       res.status(500).json({
-        error: process.env.NODE_ENV === 'production' ? 'Admin operation failed.' : err.message,
+        error: 'Admin operation failed.',
       });
     }
   });
@@ -122,9 +126,13 @@ export function registerRecoveryRoutes(
         message: 'Password reset successfully! You can now log in with your new password.',
       });
     } catch (err) {
-      recordServerEvent({ level: 'error', source: 'admin', message: err.message });
+      recordServerEvent({
+        level: 'error',
+        source: 'admin.recovery',
+        message: 'Admin recovery failed',
+      });
       res.status(500).json({
-        error: process.env.NODE_ENV === 'production' ? 'Admin operation failed.' : err.message,
+        error: 'Admin operation failed.',
       });
     }
   });

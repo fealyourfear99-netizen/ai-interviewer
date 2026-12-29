@@ -24,6 +24,9 @@ if (process.env.VERCEL_ENV === 'preview') {
     'test_tenants.mjs',
     'test_atomic_finish.mjs',
     'test_hosting.mjs',
+    'test_security.mjs',
+    'test_sign_in_links.mjs',
+    'identity_firewall.mjs',
   ]) {
     execFileSync(process.execPath, [path.join(root, 'tests', file)], {
       cwd: root,
@@ -52,6 +55,7 @@ const history = JSON.parse(
   fs.readFileSync(path.join(root, 'backend/src/admin/project/history.json'), 'utf8'),
 );
 const privateMarkers = [
+  ...(process.env.EMAIL_TEST_RECIPIENTS || '').split(',').map((s) => s.trim()),
   ...history.map((entry) => entry.evidence),
   ...[
     'JWT_SECRET',

@@ -30,8 +30,6 @@ export function registerIdentityRoutes(
         return res.status(401).json({ error: 'Invalid or expired Supabase session.' });
       }
 
-      if (!sbUser.email_confirmed_at)
-        return res.status(403).json({ error: 'Verify your email first.' });
       const cleanEmail = sbUser.email.toLowerCase().trim();
       const displayName = (
         sbUser.user_metadata?.full_name ||
@@ -141,10 +139,12 @@ export function registerIdentityRoutes(
         },
       });
     } catch (err) {
-      recordServerEvent({ level: 'error', source: 'admin', message: err.message });
-      res.status(500).json({
-        error: process.env.NODE_ENV === 'production' ? 'Admin operation failed.' : err.message,
+      recordServerEvent({
+        level: 'error',
+        source: 'admin',
+        message: 'Admin session exchange failed',
       });
+      res.status(500).json({ error: 'Could not complete admin sign-in. Please try again.' });
     }
   });
 

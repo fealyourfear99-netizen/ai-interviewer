@@ -96,7 +96,11 @@ function handle(action) {
     try {
       await action(req, res);
     } catch (error) {
-      recordServerEvent({ level: 'error', source: 'admin.access', message: error.message });
+      recordServerEvent({
+        level: 'error',
+        source: 'admin.access',
+        message: 'Access verification failed',
+      });
       res.status(503).json({ error: 'Admin verification unavailable. Try again shortly.' });
     }
   };

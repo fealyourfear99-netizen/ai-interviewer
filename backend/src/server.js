@@ -7,7 +7,7 @@ import { adminStore } from './db/adminStore.js';
 import { refreshSettings } from './services/platform/platformConfigService.js';
 import express from 'express';
 import { publicFile } from './publicFiles.js';
-import { installSecurity, validateAuthBody, production } from './middleware/security.js';
+import { installSecurity, production } from './middleware/security.js';
 import { candidateRouter } from './candidate/candidateRoutes.js';
 import crypto from 'crypto';
 import path from 'path';
@@ -16,6 +16,7 @@ import { fileURLToPath } from 'url';
 import { db, initDatabase, isPostgresConfigured, checkPostgresConnection } from './db/database.js';
 import { validateJwtSecret } from './auth/auth.js';
 import { validateVaultSecret } from './keys/vault.js';
+import { identityFirewall } from './middleware/identityFirewall.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
 import multer from 'multer';
 import { billingRouter } from './billing/billingRoutes.js';
@@ -106,6 +107,7 @@ app.use((req, res, next) => {
 });
 
 installSecurity(app);
+app.use(identityFirewall);
 
 app.use(
   express.json({
@@ -133,13 +135,6 @@ app.use('/api/devices', devices);
 app.use('/api/candidate', candidateRouter);
 
 // Sliding-window rate limiters on sensitive auth, public, compiler & TTS routes
-const authLimiter = createRateLimiter({
-  windowMs: 15 * 60_000,
-  max: 30,
-  keyPrefix: 'auth',
-  message: 'Too many authentication attempts. Please wait a few minutes.',
-});
-
 const publicStartLimiter = createRateLimiter({
   windowMs: 10 * 60_000,
   max: 25,
@@ -160,23 +155,6 @@ const ttsLimiter = createRateLimiter({
   keyPrefix: 'tts',
   message: 'Voice synthesis rate limit reached.',
 });
-
-[
-  '/api/admin/auth/request-code',
-  '/api/admin/auth/verify-code',
-  '/api/admin/auth/register-request',
-  '/api/admin/auth/register-verify',
-  '/api/admin/auth/login-request',
-  '/api/admin/auth/login-verify',
-  '/api/auth/supabase/magic-link',
-  '/auth/resend-code',
-  '/auth/verify',
-  '/auth/signup',
-  '/auth/login',
-  '/auth/login-otp-verify',
-  '/auth/reset-password',
-  '/auth/reset-password-verify',
-].forEach((p) => app.use(p, authLimiter, validateAuthBody));
 
 app.use('/public/jobs/:id/start', publicStartLimiter);
 
@@ -451,7 +429,8 @@ app.use((err, req, res, next) => {
   recordServerEvent({
     level: 'error',
     source: 'http:' + req.method + ' ' + (req.route?.path || '[middleware]'),
-    message: err?.message || 'Unhandled Express error',
+    message: 'HTTP request failed',
+    details: { status: err?.status || 500 },
   });
   if (res.headersSent) return next(err);
   res.status(err?.status || 500).json({

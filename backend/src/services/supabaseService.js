@@ -1,3 +1,4 @@
+import { authOrigins } from './security/authOrigins.js';
 import { getPlatformSettingsMap } from './platform/platformConfigService.js';
 /**
  * Supabase Unified Service
@@ -17,6 +18,19 @@ let cachedAdmin = null;
 let cachedUrl = null;
 let cachedAnonKey = null;
 let cachedServiceKey = null;
+let cachedAdminUrl = null;
+
+// This is a configuration check, never a way to verify a user's identity.
+function isPublicKey(key) {
+  if (/^sb_publishable_[a-zA-Z0-9_-]+$/.test(key)) return true;
+  const parts = key.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    return JSON.parse(Buffer.from(parts[1], 'base64url').toString()).role === 'anon';
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Retrieve Supabase credentials with environment fallback and dynamic db settings lookup
@@ -36,10 +50,27 @@ export function getSupabaseCredentials() {
   anonKey = settings.supabase_anon_key || anonKey;
   serviceRoleKey = settings.supabase_service_role_key || serviceRoleKey;
 
+  anonKey = anonKey.trim();
+  serviceRoleKey = serviceRoleKey.trim();
+  if (!isPublicKey(anonKey) || anonKey === serviceRoleKey) anonKey = '';
+  try {
+    const project = new URL(url);
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(project.hostname);
+    url =
+      project.username ||
+      project.password ||
+      project.search ||
+      project.hash ||
+      (project.protocol !== 'https:' && !(local && project.protocol === 'http:'))
+        ? ''
+        : project.href.replace(/\/$/, '');
+  } catch {
+    url = '';
+  }
   return {
-    url: (url || '').trim(),
-    anonKey: (anonKey || '').trim(),
-    serviceRoleKey: (serviceRoleKey || '').trim(),
+    url,
+    anonKey,
+    serviceRoleKey,
     isConfigured: Boolean(url && anonKey),
   };
 }
@@ -57,16 +88,14 @@ export function isSupabaseConfigured() {
  * NEVER returns the service_role key.
  */
 export function getSupabasePublicConfig() {
+  const origins = authOrigins();
   const creds = getSupabaseCredentials();
   return {
     isConfigured: creds.isConfigured,
     supabaseUrl: creds.url,
     supabaseAnonKey: creds.anonKey,
-    publicAppUrl: (
-      process.env.PUBLIC_APP_URL ||
-      process.env.APP_URL ||
-      'https://ai-interviewer-omega-topaz.vercel.app'
-    ).replace(/\/$/, ''),
+    publicAppUrl: origins[0] || '',
+    authOrigins: origins,
   };
 }
 
@@ -170,13 +199,10 @@ export async function getSupabaseAuthSettings({ forceRefresh = false } = {}) {
   }
 
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
     const res = await fetch(`${creds.url}/auth/v1/settings`, {
       headers: { apikey: creds.anonKey },
-      signal: controller.signal,
+      signal: AbortSignal.timeout(8000),
     });
-    clearTimeout(timer);
 
     if (res.ok) {
       const data = await res.json();
@@ -192,14 +218,13 @@ export async function getSupabaseAuthSettings({ forceRefresh = false } = {}) {
       cachedAuthSettingsUrl = creds.url;
       return parsed;
     }
-  } catch (err) {
-    if (cachedAuthSettings && cachedAuthSettingsUrl === creds.url) {
-      return cachedAuthSettings;
-    }
+  } catch {
+    // An unavailable settings service cannot authorize an email send.
   }
 
+  cachedAuthSettings = null;
   return {
-    external: { email: true },
+    external: {},
     passkeysEnabled: false,
     disableSignup: false,
     supabaseCaptchaEnabled: false,
@@ -276,10 +301,11 @@ export function getSupabaseAdmin() {
   const keyToUse = creds.serviceRoleKey || creds.anonKey;
   if (!keyToUse) return null;
 
-  if (cachedAdmin && cachedUrl === creds.url && cachedServiceKey === keyToUse) {
+  if (cachedAdmin && cachedAdminUrl === creds.url && cachedServiceKey === keyToUse) {
     return cachedAdmin;
   }
 
+  cachedAdminUrl = creds.url;
   cachedServiceKey = keyToUse;
   cachedAdmin = createClient(creds.url, keyToUse, {
     auth: {
@@ -302,12 +328,12 @@ export async function verifySupabaseToken(token) {
 
   try {
     const { data, error } = await client.auth.getUser(token);
-    if (error || !data?.user) {
+    if (error || !data?.user?.id || !data.user.email || !data.user.email_confirmed_at) {
       return null;
     }
     return data.user;
   } catch (err) {
-    console.error('Supabase token verification error:', err.message);
+    console.error('Supabase token verification failed');
     return null;
   }
 }
@@ -511,31 +537,4 @@ export async function uploadProctorSnapshot({
     path: filePath,
     signedUrl: signedData?.signedUrl || null,
   };
-}
-
-/**
- * Supabase Auth: Send password reset or Magic Link email via native Supabase Auth
- */
-export async function sendSupabaseMagicLink(email, redirectTo = null, captchaToken = null) {
-  const client = getSupabaseClient() || getSupabaseAdmin();
-  if (!client) return { sent: false, error: 'Supabase client not configured' };
-
-  try {
-    const options = {
-      emailRedirectTo: redirectTo || undefined,
-    };
-    if (captchaToken) options.captchaToken = captchaToken;
-
-    const { data, error } = await client.auth.signInWithOtp({
-      email: email.trim().toLowerCase(),
-      options,
-    });
-
-    if (error) {
-      return { sent: false, error: error.message };
-    }
-    return { sent: true };
-  } catch (err) {
-    return { sent: false, error: err.message };
-  }
 }

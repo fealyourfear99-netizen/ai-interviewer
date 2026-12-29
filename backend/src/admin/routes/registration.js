@@ -41,9 +41,13 @@ export function registerRegistrationRoutes(
         invitationRequired: true,
       });
     } catch (err) {
-      recordServerEvent({ level: 'error', source: 'admin', message: err.message });
+      recordServerEvent({
+        level: 'error',
+        source: 'admin.registration',
+        message: 'Admin registration failed',
+      });
       res.status(500).json({
-        error: process.env.NODE_ENV === 'production' ? 'Admin operation failed.' : err.message,
+        error: 'Admin operation failed.',
       });
     }
   });
@@ -151,9 +155,13 @@ export function registerRegistrationRoutes(
         },
       });
     } catch (err) {
-      recordServerEvent({ level: 'error', source: 'admin', message: err.message });
+      recordServerEvent({
+        level: 'error',
+        source: 'admin.registration',
+        message: 'Admin registration failed',
+      });
       res.status(500).json({
-        error: process.env.NODE_ENV === 'production' ? 'Admin operation failed.' : err.message,
+        error: 'Admin operation failed.',
       });
     }
   });
@@ -219,9 +227,13 @@ export function registerRegistrationRoutes(
         });
       res.json({ success: true, message: 'Check your inbox for your verification code.' });
     } catch (err) {
-      recordServerEvent({ level: 'error', source: 'admin', message: err.message });
+      recordServerEvent({
+        level: 'error',
+        source: 'admin.registration',
+        message: 'Admin registration failed',
+      });
       res.status(500).json({
-        error: process.env.NODE_ENV === 'production' ? 'Admin operation failed.' : err.message,
+        error: 'Admin operation failed.',
       });
     }
   });
@@ -312,7 +324,7 @@ export function registerRegistrationRoutes(
         `,
         });
       } catch (emailErr) {
-        console.warn('Welcome email notice:', emailErr.message);
+        console.warn('Welcome email failed');
       }
 
       const adminProfilePayload = {
@@ -341,9 +353,13 @@ export function registerRegistrationRoutes(
         },
       });
     } catch (err) {
-      recordServerEvent({ level: 'error', source: 'admin', message: err.message });
+      recordServerEvent({
+        level: 'error',
+        source: 'admin.registration',
+        message: 'Admin registration failed',
+      });
       res.status(500).json({
-        error: process.env.NODE_ENV === 'production' ? 'Admin operation failed.' : err.message,
+        error: 'Admin operation failed.',
       });
     }
   });

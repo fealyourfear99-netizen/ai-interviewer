@@ -1,3 +1,4 @@
+import { authOrigins } from '../services/security/authOrigins.js';
 import { recordLogin } from '../services/security/loginHistory.js';
 import { Router } from 'express';
 import { requireAuth } from '../auth/auth.js';
@@ -35,12 +36,8 @@ candidateRouter.post('/sign-in', mailLimit, mailboxLimit, async (req, res) => {
     return res.status(400).json({ error: 'Enter your interview invitation email.' });
   }
   try {
-    const origin =
-      process.env.PUBLIC_APP_URL ||
-      process.env.APP_URL ||
-      (process.env.NODE_ENV === 'production' || process.env.VERCEL
-        ? 'https://flexhire.live'
-        : 'http://localhost:5173');
+    const [origin] = authOrigins();
+    if (!origin) throw new Error('Missing candidate callback');
     const link = new URL('/portal/profile', origin);
     link.hash = new URLSearchParams({ session: issueCandidateSession(email) }).toString();
     const delivery = await sendPlatformEmail({
@@ -53,7 +50,11 @@ candidateRouter.post('/sign-in', mailLimit, mailboxLimit, async (req, res) => {
     if (!delivery.sent) throw new Error('Candidate sign-in email delivery unavailable');
     return res.json({ sent: true });
   } catch (error) {
-    recordServerEvent({ level: 'error', source: 'candidate.signin', message: error.message });
+    recordServerEvent({
+      level: 'error',
+      source: 'candidate.signin',
+      message: 'Sign-in delivery failed',
+    });
     return res.status(503).json({
       error: 'We could not send your sign-in email. Please try again or contact the hiring team.',
     });
@@ -72,7 +73,11 @@ candidateRouter.get('/profile', async (req, res) => {
     await recordLogin(req, result.profile, 'Candidate', bearer);
     res.json(result);
   } catch (error) {
-    recordServerEvent({ level: 'error', source: 'candidate.profile', message: error.message });
+    recordServerEvent({
+      level: 'error',
+      source: 'candidate.profile',
+      message: 'Candidate session failed',
+    });
     res
       .status(503)
       .json({ error: 'Your interview history could not be loaded. Please try again.' });

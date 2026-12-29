@@ -1,3 +1,4 @@
+import { getEmailConfig } from '../services/notifications/emailService.js';
 import { recordLogin } from '../services/security/loginHistory.js';
 import jwt from 'jsonwebtoken';
 import { registerSignInLink } from '../services/security/signInLinks.js';
@@ -100,9 +101,15 @@ export function registerIdentityRoutes(app, { verifyAuthCaptchaIfApplicable }) {
       const config = await getSupabaseRuntimeConfig({ forceRefresh });
       const captchaCfg = getEffectiveCaptchaConfig();
 
-      res.json({
+      res.set('Cache-Control', 'no-store').json({
         success: true,
         ...config,
+        emailLinksEnabled: Boolean(
+          config.publicAppUrl &&
+          config.enabledProviders.email === true &&
+          getEmailConfig().isConfigured &&
+          (process.env.VERCEL_ENV !== 'preview' || process.env.EMAIL_TEST_RECIPIENTS?.trim()),
+        ),
         captcha: {
           enabled: captchaCfg.enabled || Boolean(config.supabaseCaptchaEnabled),
           provider: captchaCfg.provider,
@@ -111,7 +118,7 @@ export function registerIdentityRoutes(app, { verifyAuthCaptchaIfApplicable }) {
         },
       });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      res.status(503).json({ error: 'Sign-in settings unavailable.' });
     }
   });
 
@@ -185,8 +192,8 @@ export function registerIdentityRoutes(app, { verifyAuthCaptchaIfApplicable }) {
         },
       });
     } catch (err) {
-      console.error('Supabase user sync error:', err.message);
-      res.status(500).json({ error: err.message });
+      console.error('Supabase user sync failed');
+      res.status(500).json({ error: 'Could not complete sign-in. Please try again.' });
     }
   });
 

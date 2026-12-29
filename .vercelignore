@@ -17,6 +17,11 @@ tests/*
 !tests/test_tenants.mjs
 !tests/test_atomic_finish.mjs
 !tests/test_hosting.mjs
+!tests/test_security.mjs
+!tests/browser_devices.mjs
+!tests/login_history.mjs
+!tests/test_sign_in_links.mjs
+!tests/identity_firewall.mjs
 !tests/disposable_postgres.mjs
 docs
 legacy_manual_system_backup

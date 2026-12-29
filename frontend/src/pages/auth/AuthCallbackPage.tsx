@@ -1,6 +1,6 @@
 import { PrivacyLink, TermsLink, CookieSettings } from '@/components/layout/PrivacyLink';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { PageShell } from '@/components/layout/PageShell';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
@@ -10,13 +10,17 @@ import { workspaceDestination } from '@/lib/recruiterSetup';
 import { useDocumentHead } from '@/lib/seo';
 
 export function AuthCallbackPage() {
-  const [emailLink] = useState(() => {
-    const fragment = new URLSearchParams(window.location.hash.slice(1));
-    const token = fragment.get('sign_in');
-    return token ? { token, admin: fragment.get('destination') === 'admin' } : null;
-  });
-  if (emailLink) return <ConfirmEmailLink {...emailLink} />;
-  return <ProviderCallback />;
+  // A second email link can change only the fragment in an already open tab.
+  const { hash, search } = useLocation();
+  const fragment = new URLSearchParams(hash.slice(1));
+  const query = new URLSearchParams(search);
+  const failed = ['error', 'error_code', 'error_description'].some(
+    (key) => query.has(key) || fragment.has(key),
+  );
+  const token = fragment.get('sign_in');
+  if (token && !failed)
+    return <ConfirmEmailLink token={token} admin={fragment.get('destination') === 'admin'} />;
+  return <ProviderCallback failed={failed} />;
 }
 
 // A mail scanner opening the URL must not consume the one-time link.
@@ -29,8 +33,9 @@ function ConfirmEmailLink({ token, admin }: { token: string; admin: boolean }) {
     description: 'Confirm your one-time email link.',
   });
   useEffect(() => {
+    setError('');
     window.history.replaceState(window.history.state, '', window.location.pathname);
-  }, []);
+  }, [token]);
 
   async function confirm() {
     if (pending) return;
@@ -102,7 +107,7 @@ function ConfirmEmailLink({ token, admin }: { token: string; admin: boolean }) {
   );
 }
 
-function ProviderCallback() {
+function ProviderCallback({ failed }: { failed: boolean }) {
   useDocumentHead({
     title: 'Completing Sign-In | FlexHire',
     description: 'Verifying Supabase authentication session and syncing organization workspace.',
@@ -119,9 +124,9 @@ function ProviderCallback() {
 
     async function completeOAuth() {
       try {
-        const errDesc = searchParams.get('error_description') || searchParams.get('error');
-        if (errDesc) {
-          throw new Error(errDesc);
+        if (failed) {
+          window.history.replaceState(window.history.state, '', window.location.pathname);
+          throw new Error('Sign-in was cancelled or the link expired. Please try again.');
         }
 
         const { client } = await getSupabaseBrowserClient();
@@ -166,7 +171,7 @@ function ProviderCallback() {
         }
       } catch (err) {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Unable to complete sign-in.');
+          setError('We couldn’t verify this sign-in. Request a new link or try another method.');
         }
       }
     }
@@ -175,7 +180,7 @@ function ProviderCallback() {
     return () => {
       active = false;
     };
-  }, [navigate, searchParams, syncSupabaseAccessToken]);
+  }, [failed, navigate, searchParams, syncSupabaseAccessToken]);
 
   return (
     <PageShell>

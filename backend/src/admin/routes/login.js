@@ -87,9 +87,9 @@ export function registerLoginRoutes(
         profileToken: createSignedAdminProfileReceipt(user),
       });
     } catch (err) {
-      recordServerEvent({ level: 'error', source: 'admin', message: err.message });
+      recordServerEvent({ level: 'error', source: 'admin.login', message: 'Admin login failed' });
       res.status(500).json({
-        error: process.env.NODE_ENV === 'production' ? 'Admin operation failed.' : err.message,
+        error: 'Admin operation failed.',
       });
     }
   });
@@ -173,9 +173,9 @@ export function registerLoginRoutes(
         },
       });
     } catch (err) {
-      recordServerEvent({ level: 'error', source: 'admin', message: err.message });
+      recordServerEvent({ level: 'error', source: 'admin.login', message: 'Admin login failed' });
       res.status(500).json({
-        error: process.env.NODE_ENV === 'production' ? 'Admin operation failed.' : err.message,
+        error: 'Admin operation failed.',
       });
     }
   });
