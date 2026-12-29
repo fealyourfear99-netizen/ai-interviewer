@@ -448,5 +448,14 @@
     "commit": "6e61a6788673b4db58c7bc7c1d9309ee00ec11f7",
     "definition": "dd9cdd3b78c2863ffc74e073c50f9a18c0508c8af4e92751c038d5ddb6bead82",
     "evidence": "Vercel preview dpl_J8RAABYdCt44aqaGuhcw6mtqSqR9 https://ai-interviewer-5zsld3o9i-fealyourfear99-2639s-projects.vercel.app passed npm run test:hosting -- --browser. Chromium 1280 and 390 open and reload. Admin sign-in only, no-store and noindex. Anonymous admin data and jobs returned 401 JSON, missing API and invalid invitations 404 JSON, public config 200. Workspace sign-in kept the return path. Local SQLite and disposable PostgreSQL tested valid invitations, local owner and Developer fixtures checked handoffs and revoked session refresh. No history entries found in 136 public files. Typecheck, npm test, build and preview gates passed. No real admin login or production changes."
+  },
+  {
+    "id": "D6",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-29T08:12:43.312Z",
+    "commit": "695c682ff9fcae623cc2203860ef2e0908bb7a18",
+    "definition": "c40bd3734837eb444cb7be83f3bb2a7fea589553dbce7f12930ddde9fa1358d3",
+    "evidence": "Preview dpl_GToka1xRztbLByLW9hGYRGUi1D3a at https://ai-interviewer-r213mufk5-fealyourfear99-2639s-projects.vercel.app passed 11/11 identity checks. Deployed config and UI tested at 390 and 1280 with simulated Supabase and session exchange. One delivery to the local STARTTLS test inbox for simultaneous requests. Valid, expired, replay and same-tab retries checked. Signup, OTP, login, origin, 32 KiB, 429 and expiry tests passed with isolated fixtures. No credential patterns in final test logs or sampled runtime logs. App limits are per worker. Edge rule is a preview log-only draft. Still pending real provider completion. In the latest preview complete human verification once, verify one approved mailbox message and preview return URL, then check session and logs. No production change."
   }
 ]
