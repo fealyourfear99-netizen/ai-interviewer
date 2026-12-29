@@ -439,5 +439,14 @@
     "commit": "8256f56afda333751eae7176506d0be1d4ba9ee8",
     "definition": "25006945422f4b08af1a397b5860ffd6997538eb3ae0d1f326261db11ec41b97",
     "evidence": "Vercel preview dpl_C2ELP9JxxgisxFAQGRxMHaogGnmB UI plus isolated API, six questions, Chromium 1280 and 390. Replayed zero, one and two skips through refresh. Verified 100, 78 and 57 with v3 breakdown. PostgreSQL retry preserved two skips and 57."
+  },
+  {
+    "id": "D5",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-29T07:49:37.922Z",
+    "commit": "6e61a6788673b4db58c7bc7c1d9309ee00ec11f7",
+    "definition": "dd9cdd3b78c2863ffc74e073c50f9a18c0508c8af4e92751c038d5ddb6bead82",
+    "evidence": "Vercel preview dpl_J8RAABYdCt44aqaGuhcw6mtqSqR9 https://ai-interviewer-5zsld3o9i-fealyourfear99-2639s-projects.vercel.app passed npm run test:hosting -- --browser. Chromium 1280 and 390 open and reload. Admin sign-in only, no-store and noindex. Anonymous admin data and jobs returned 401 JSON, missing API and invalid invitations 404 JSON, public config 200. Workspace sign-in kept the return path. Local SQLite and disposable PostgreSQL tested valid invitations, local owner and Developer fixtures checked handoffs and revoked session refresh. No history entries found in 136 public files. Typecheck, npm test, build and preview gates passed. No real admin login or production changes."
   }
 ]
