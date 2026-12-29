@@ -9,6 +9,29 @@ if (process.env.VERCEL === '1') {
   validateVaultSecret();
 }
 const root = process.cwd();
+// Preview gates only use disposable fixture data. Never forward deployment secrets,
+// load .env, or apply schema changes to the configured PostgreSQL project.
+if (process.env.VERCEL_ENV === 'preview') {
+  for (const file of [
+    'test_interview_turns.js',
+    'test_room_events.mjs',
+    'test_tenants.mjs',
+    'test_atomic_finish.mjs',
+  ]) {
+    execFileSync(process.execPath, [path.join(root, 'tests', file)], {
+      cwd: root,
+      stdio: 'inherit',
+      timeout: 60000,
+      env: {
+        PATH: process.env.PATH,
+        NODE_ENV: 'test',
+        DOTENV_CONFIG_PATH: '/dev/null',
+        SQLITE_TEST_PATH: ':memory:',
+      },
+    });
+    console.log('Preview check passed:', file);
+  }
+}
 execFileSync(process.execPath, [path.join(root, 'scripts', 'build-frontend.mjs')], {
   cwd: root,
   stdio: 'inherit',

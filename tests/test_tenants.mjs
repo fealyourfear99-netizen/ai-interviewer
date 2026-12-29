@@ -178,11 +178,19 @@ async function check({ data } = {}) {
         },
         body: body ? JSON.stringify(body) : undefined,
       });
+      if (status === 200 && path.endsWith('/report'))
+        assert.match(response.headers.get('cache-control') ?? '', /no-store/);
       const text = await response.text();
       assert.equal(
         response.status,
         status,
-        method + ' ' + path + ' expected ' + status + ', got ' + response.status,
+        method +
+          ' ' +
+          path.replace(/^\/i\/[^/]+/, '/i/:invite') +
+          ' expected ' +
+          status +
+          ', got ' +
+          response.status,
       );
       checks++;
       return text;
@@ -316,6 +324,17 @@ async function check({ data } = {}) {
     );
     await call(tokens.gold, '/interviews/' + invite.interviewId + '/report', 404);
     await call(null, '/i/' + invite.token, 200);
+    await call(tokens.blue, '/candidates/' + invite.candidateId, 200, 'DELETE');
+    await call(null, '/i/' + invite.token, 404);
+    await call(null, '/i/' + invite.token + '/finish', 404, 'POST', {});
+    await call(tokens.blue, '/interviews/' + invite.interviewId + '/report', 404);
+    assert.equal(
+      await store.get(
+        "SELECT id FROM usage_events WHERE interview_id=? AND kind='interview_completed'",
+        invite.interviewId,
+      ),
+      undefined,
+    );
     assert.equal(
       (await store.get("SELECT selected_threshold FROM jobs WHERE id='j_blue'")).selected_threshold,
       79,

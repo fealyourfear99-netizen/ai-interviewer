@@ -32,6 +32,12 @@ async function checkParity({ dir, data, source }) {
     );
 
     await initPostgresSchema();
+    // A schema-only run must not open a workstation SQLite file, even if present.
+    assert.deepEqual(await runMigration({ schemaOnly: true, sqlitePath: import.meta.filename }), {
+      success: true,
+      schemaOnly: true,
+      counts: {},
+    });
     const columns = await inventory(pool);
     await pool.query(
       readFileSync(new URL('../backend/src/support/schema.sql', import.meta.url), 'utf8'),
@@ -91,6 +97,7 @@ async function checkParity({ dir, data, source }) {
       readFileSync(new URL('../scripts/schema.postgres.sql', import.meta.url), 'utf8'),
     );
     await legacy.query(`
+      ALTER TABLE candidates DROP COLUMN deleted_at;
       ALTER TABLE usage_events ALTER COLUMN id TYPE VARCHAR(64);
       INSERT INTO organizations(id,name) VALUES('old','Legacy');
       INSERT INTO jobs(id,org_id,title,jd_text,skills) VALUES('j','old','Legacy role','jd','SQL');

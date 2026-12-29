@@ -49,7 +49,7 @@ async function checkParent(client, table, row) {
   }
 }
 
-export async function runMigration({ sqlitePath = defaultPath } = {}) {
+export async function runMigration({ sqlitePath = defaultPath, schemaOnly = false } = {}) {
   console.log('======================================================');
   console.log('🚀 FlexHire: SQLite → PostgreSQL Data Migration');
   console.log('======================================================\n');
@@ -80,6 +80,8 @@ export async function runMigration({ sqlitePath = defaultPath } = {}) {
   console.log('2. Bootstrapping PostgreSQL schema from schema.postgres.sql...');
   await initPostgresSchema();
   console.log('✓ Tables, indexes, and constraints ready\n');
+
+  if (schemaOnly) return { success: true, schemaOnly: true, counts: {} };
 
   // 3. Connect to SQLite
   if (!fs.existsSync(sqlitePath)) {
@@ -642,7 +644,10 @@ export async function runMigration({ sqlitePath = defaultPath } = {}) {
 }
 
 if (process.argv[1] && process.argv[1].endsWith('migrateToPostgres.js')) {
-  runMigration()
+  const args = process.argv.slice(2);
+  if (args.length && (args.length !== 1 || args[0] !== '--schema-only'))
+    throw new Error('Expected no arguments or --schema-only');
+  runMigration({ schemaOnly: args.length === 1 })
     .then(() => process.exit(0))
     .catch((err) => {
       console.error('Fatal migration error:', err.message);

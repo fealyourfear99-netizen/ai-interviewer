@@ -227,6 +227,7 @@ async function run(width, outcome, skips = []) {
       for (const [response, issue] of [
         ['', /No speech detected/],
         ['[inaudible]', /No speech detected/],
+        ['[No speech recognized]', /No speech detected/],
         [new Error('fixture failure'), /Transcription failed/],
       ]) {
         responses.push(response);

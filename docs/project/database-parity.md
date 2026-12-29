@@ -15,6 +15,12 @@ The test creates a private cluster in /tmp with TCP disabled, checks the server 
 3. Check the SQLite import and replay with newer destination data. Confirm job thresholds, closed status, answers in turns, code drafts, history, submissions in interviews.dsa_result, reports and published feedback. Check the six-question room and scorecard readback with fixture data.
 4. Verify failure handling. Broken parent references, conflicting ownership and malformed report JSON must abort the import. Verify the admin route tests and the grants with and without the Supabase role names.
 
+## Release checks
+
+Use `npm run db:migrate:pg -- --schema-only` on an explicitly selected disposable staging database to apply the schema and all SQL migrations without importing a local SQLite file. Verify the target and backup before a release. This command writes to PostgreSQL. Keep production credentials out of the tests. Use the regular importer only for an intentional data transfer.
+
+Vercel preview builds run the six-answer scoring, room event, organization isolation and completion checks with in-memory data and no provider credentials. Run the separate PostgreSQL suites for migration replay, crash recovery and transactional billing. A passing preview build does not certify a hosted database migration.
+
 ## How the importer behaves
 
 `npm run db:migrate:pg` writes to the configured database. Do not use it for a test run. The base schema and every SQL file in backend/src/db/migrations run in filename order as one PostgreSQL batch. Each migration must be repeatable and leave transaction control to the runner.

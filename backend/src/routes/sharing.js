@@ -50,6 +50,7 @@ export function registerSharingRoutes(app) {
 
   app.get('/public/share/:shareToken', async (req, res) => {
     try {
+      res.set('Cache-Control', 'private, no-store');
       const tokenHash = crypto
         .createHash('sha256')
         .update(String(req.params.shareToken || ''))

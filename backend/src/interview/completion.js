@@ -43,7 +43,9 @@ export async function commitCompletion(
   const ready = `UPDATE interviews SET state='report_ready', answer_draft=NULL,
     ended_at=COALESCE(ended_at,CURRENT_TIMESTAMP), dsa_result=COALESCE($1,dsa_result)
     WHERE id=$2 AND state IN ('completed','in_progress')
-      AND EXISTS (SELECT 1 FROM jobs j WHERE j.id=interviews.job_id AND j.org_id=$3) RETURNING id`;
+      AND EXISTS (SELECT 1 FROM jobs j JOIN candidates c ON c.org_id=j.org_id
+        WHERE j.id=interviews.job_id AND j.org_id=$3 AND c.id=interviews.candidate_id
+          AND c.deleted_at IS NULL) RETURNING id`;
   const insert = 'INSERT INTO reports(id,interview_id,json,model) VALUES($1,$2,$3,$4)';
   const receipt = `INSERT INTO usage_events(id,org_id,interview_id,kind)
     VALUES($1,$2,$3,'interview_completed') RETURNING id,created_at`;

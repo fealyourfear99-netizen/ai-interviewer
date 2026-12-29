@@ -55,6 +55,7 @@ export function registerAnswersRoutes(app, { loadCustomProblemMeta, resumeOnFile
   });
 
   app.post('/i/:token/finish', async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
     try {
       const rawToken = req.params.token;
 

@@ -8,6 +8,7 @@ export function registerReportsRoutes(app) {
   // --- Recruiter Report View ---
   app.get('/interviews/:id/report', requireAuth, async (req, res) => {
     try {
+      res.set('Cache-Control', 'private, no-store');
       const interview = await store.get(
         `
       SELECT

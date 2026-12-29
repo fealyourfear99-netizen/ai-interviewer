@@ -80,7 +80,7 @@ function hydrateInterviewFromToken(decoded, rawToken) {
         o.name as company_name
       FROM interviews i
       JOIN jobs j ON i.job_id = j.id
-      JOIN candidates c ON i.candidate_id = c.id AND c.org_id = j.org_id
+      JOIN candidates c ON i.candidate_id = c.id AND c.org_id = j.org_id AND c.deleted_at IS NULL
       LEFT JOIN organizations o ON j.org_id = o.id
       WHERE i.id = ? AND i.token_hash = ? AND j.org_id = ?
     `,
@@ -128,7 +128,7 @@ const roomSql = `
       o.name as company_name
     FROM interviews i
     JOIN jobs j ON i.job_id = j.id
-    JOIN candidates c ON i.candidate_id = c.id AND c.org_id = j.org_id
+    JOIN candidates c ON i.candidate_id = c.id AND c.org_id = j.org_id AND c.deleted_at IS NULL
     LEFT JOIN organizations o ON j.org_id = o.id
     WHERE i.token_hash = ?
   `;

@@ -1,9 +1,12 @@
-// Only whole transcription markers count. A sentence discussing silence is still an answer.
+// Match only whole markers. Preserve answers that discuss silence or include usable speech.
 const noSpeech =
-  /^(?:inaudible|unintelligible|silence|no (?:speech|audio)(?: detected| captured)?|(?:recording|audio) (?:failed|unavailable)|missing audio)$/i;
+  /^(?:inaudible|unintelligible|silence|no (?:speech|audio)(?: detected| captured| recogni[sz]ed)?|(?:recording|audio) (?:failed|unavailable|not captured)|missing audio)$/i;
 export function missingAnswerStatus(text) {
   const value = typeof text === 'string' ? text.trim() : '';
   if (!value) return 'unanswered';
-  const marker = value.replace(/^[[(]|[\])\s.!?,।…-]+$/gu, '').trim();
-  return !marker || noSpeech.test(marker) ? 'recording_failed' : null;
+  const parts = value
+    .split(/[\[\]()]/u)
+    .map((s) => s.replace(/[\s.!?,।…-]+$/u, '').trim())
+    .filter(Boolean);
+  return parts.every((part) => noSpeech.test(part)) ? 'recording_failed' : null;
 }

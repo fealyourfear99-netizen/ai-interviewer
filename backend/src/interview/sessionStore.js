@@ -17,7 +17,7 @@ async function readSession(token, client, lock = false) {
       ? ', row_to_json(j) AS room_job, c.resume_text AS room_resume'
       : ', (SELECT json_agg(t ORDER BY t.idx,t.created_at,t.id) FROM turns t WHERE t.interview_id=i.id) AS room_turns';
   const sql = `SELECT i.*, j.org_id AS room_org_id${extra} FROM interviews i JOIN jobs j ON j.id=i.job_id
-    JOIN candidates c ON c.id=i.candidate_id AND c.org_id=j.org_id
+    JOIN candidates c ON c.id=i.candidate_id AND c.org_id=j.org_id AND c.deleted_at IS NULL
     WHERE i.token_hash = `;
   const interview = client
     ? (await client.query(sql + '$1' + (lock ? ' FOR UPDATE OF i' : ''), [hash])).rows[0]

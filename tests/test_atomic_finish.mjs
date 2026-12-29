@@ -34,7 +34,7 @@ async function serve(fault) {
     if (name === fault || fault === 'none') process.send(name);
     if (name === fault) await once(process, 'message');
   };
-  mock.method(GeminiProvider.prototype, 'generate', async () => {
+  mock.method(GeminiProvider.prototype, 'generate', async ({ messages }) => {
     await pause('generating');
     return {
       model: 'fixture',
@@ -42,7 +42,10 @@ async function serve(fault) {
       outputTokens: 2,
       text: JSON.stringify({
         skills: [{ skill: 'SQL', score: 4, evidence: [{ turn: 2, quote: 'Use an index' }] }],
-        question_evaluations: [{ question_turn: 1, criteria: [{ point: 'Index', source: '1.1' }] }],
+        question_evaluations: JSON.parse(messages[0].text).questions.map(({ question_turn }) => ({
+          question_turn,
+          criteria: [{ point: 'Index', source: question_turn + '.1' }],
+        })),
       }),
     };
   });
@@ -206,6 +209,16 @@ async function run(pg) {
       return response.json();
     }
     await seed('race');
+    for (let n = 2; n <= 6; n++) {
+      await sql(
+        "INSERT INTO turns(id,interview_id,idx,role,text) VALUES(?,'race',?,'ai','Explain indexing'),(?,'race',?,'candidate',?)",
+        'q' + n,
+        n * 2 - 1,
+        'a' + n,
+        n * 2,
+        n === 2 || n === 6 ? 'Skip' : 'Use an index',
+      );
+    }
     assert.equal((await recruiter('/interviews/race/report')).report, null);
     await check('race', 5, 0);
     const blocker = pg ? await boot('generating') : primary;
@@ -236,6 +249,17 @@ async function run(pg) {
     assert.equal(balance.creditsRemaining, 4);
     assert.equal(balance.creditsUsed, 1);
     const original = results[0];
+    assert.equal(original.finalReport.questions.length, 6);
+    if (pg) {
+      assert.equal(original.finalReport.score, 57);
+      assert.deepEqual(original.finalReport.scoring.skippedQuestions, [2, 6]);
+      // All migrations must preserve the original receipt, marks and balance.
+      await initPostgresSchema();
+      const retried = await finish(primary, 'race');
+      assert.deepEqual(retried.receipt, original.receipt);
+      assert.deepEqual(retried.finalReport, original.finalReport);
+      await check('race', 4);
+    }
     assert.equal(original.finalReport.questions[0].answer, 'Use an index');
     assert.equal(
       (await recruiter('/interviews/race/report')).report.overall_score,

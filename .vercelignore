@@ -11,7 +11,12 @@ node_modules
 .agents
 .gemini
 .github
-tests
+tests/*
+!tests/test_interview_turns.js
+!tests/test_room_events.mjs
+!tests/test_tenants.mjs
+!tests/test_atomic_finish.mjs
+!tests/disposable_postgres.mjs
 docs
 legacy_manual_system_backup
 mcp

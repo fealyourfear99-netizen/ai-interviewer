@@ -15,7 +15,7 @@ export const validNonce = (nonce) => typeof nonce === 'string' && /^[a-f0-9-]{36
 export async function interviewIdentity(token) {
   if (typeof token !== 'string' || !token) return;
   return sql.get(
-    'SELECT i.candidate_id,i.job_id,i.state,i.proctor_logs,c.email FROM interviews i JOIN jobs j ON j.id=i.job_id JOIN candidates c ON c.id=i.candidate_id AND c.org_id=j.org_id WHERE i.token_hash=?',
+    'SELECT i.candidate_id,i.job_id,i.state,i.proctor_logs,c.email FROM interviews i JOIN jobs j ON j.id=i.job_id JOIN candidates c ON c.id=i.candidate_id AND c.org_id=j.org_id AND c.deleted_at IS NULL WHERE i.token_hash=?',
     digest(token),
   );
 }
