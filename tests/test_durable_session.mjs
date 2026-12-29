@@ -10,15 +10,7 @@ if (process.argv[2] === 'worker' && process.send) {
   const { db } = await import('../backend/src/db/database.js');
   assert.equal(db.name, ':memory:');
   assert.equal(db.prepare("SELECT id FROM interviews WHERE id='d3'").get(), undefined);
-  // Serve the built SPA shell as the host would. Express sendFile on an
-  // absolute path treats a .worktrees checkout as a hidden directory.
-  const { default: express } = await import('express');
-  const host = express();
-  host.get('/interview/:token', (_req, res) =>
-    res.sendFile('index.html', { root: 'frontend/public' }),
-  );
-  host.use(app);
-  const server = host.listen(0, '127.0.0.1', () => process.send(server.address().port));
+  const server = app.listen(0, '127.0.0.1', () => process.send(server.address().port));
 } else {
   await withDisposablePostgres(run);
 }

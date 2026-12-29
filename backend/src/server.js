@@ -6,6 +6,7 @@ import { support } from './support/routes.js';
 import { adminStore } from './db/adminStore.js';
 import { refreshSettings } from './services/platform/platformConfigService.js';
 import express from 'express';
+import { publicFile } from './publicFiles.js';
 import { installSecurity, validateAuthBody, production } from './middleware/security.js';
 import { candidateRouter } from './candidate/candidateRoutes.js';
 import crypto from 'crypto';
@@ -238,11 +239,11 @@ function applyNoStoreHeaders(res) {
 
 function sendNoStoreHtml(res, filename) {
   applyNoStoreHeaders(res);
-  return res.sendFile(path.resolve(frontendPath, filename));
+  return res.sendFile(filename, { root: frontendPath });
 }
 
 // Dedicated Platform Admin Portal Web Page
-app.get('/admin', (req, res) => {
+app.get(['/admin', '/admin.html'], (req, res) => {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   return sendNoStoreHtml(res, 'admin.html');
 });
@@ -288,18 +289,22 @@ app.get('/sitemap.xml', async (req, res) => {
   return res.status(200).send(xml);
 });
 
-app.use(
-  express.static(frontendPath, {
-    dotfiles: 'deny',
-    setHeaders: (res, filePath) => {
-      if (filePath.endsWith('.html')) {
-        applyNoStoreHeaders(res);
-      } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-      }
-    },
-  }),
-);
+// Restrict static serving to the browser build. An accidental file under an
+// API prefix must never shadow its authentication or return the SPA.
+const staticFiles = express.static(frontendPath, {
+  dotfiles: 'deny',
+  index: false,
+  redirect: false,
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('.html')) applyNoStoreHeaders(res);
+    else if (filePath.includes(`${path.sep}assets${path.sep}`))
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  },
+});
+app.use((req, res, next) => {
+  if (publicFile(req.path.slice(1))) return staticFiles(req, res, next);
+  next();
+});
 
 // --- Health & Readiness Check ---
 app.get('/health', async (req, res) => {
@@ -416,17 +421,29 @@ registerCustomProblemsRoutes(app, { getUserOrgRole });
 
 registerCareersRoutes(app);
 
-// Serve candidate app or recruiter dashboard fallback for client routes
-app.use((req, res, next) => {
-  if (req.method === 'GET' || req.method === 'HEAD') {
-    return sendNoStoreHtml(res, 'index.html');
-  }
-  next();
-});
+// Match only client routes. In particular /i/:token is JSON, while
+// /interview/:token is the page which reads it.
+app.get(
+  [
+    '/',
+    '/auth/callback',
+    '/signin',
+    '/signup',
+    '/pricing',
+    '/blog',
+    '/careers',
+    '/about',
+    '/about-us',
+    '/about.html',
+    '/privacy',
+    '/terms',
+    /^\/(?:app|interview|share|portal)(?:\/.*)?$/i,
+  ],
+  (_req, res) => sendNoStoreHtml(res, 'index.html'),
+);
 
-// JSON 404 handler for missing API endpoints
-app.use((req, res) => {
-  res.status(404).json({ error: `Cannot ${req.method} ${req.path}` });
+app.use((_req, res) => {
+  res.status(404).json({ error: 'Route not found.' });
 });
 
 app.use((err, req, res, next) => {

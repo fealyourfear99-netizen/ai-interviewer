@@ -49,12 +49,9 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://127.0.0.1:3001',
-      '/auth': 'http://127.0.0.1:3001',
-      '/jobs': 'http://127.0.0.1:3001',
-      '/billing': 'http://127.0.0.1:3001',
-      '/health': 'http://127.0.0.1:3001',
-      '/img': 'http://127.0.0.1:3001',
+      '^/(api|jobs|i|interviews|candidates|billing|org|public|question-bank|usage|health|img)(?:/|[?]|$)':
+        'http://127.0.0.1:3001',
+      '^/auth/(?!callback(?:[/?]|$))': 'http://127.0.0.1:3001',
     },
   },
   build: {

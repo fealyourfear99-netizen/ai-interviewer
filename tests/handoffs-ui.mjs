@@ -1,4 +1,4 @@
-import express from 'express';
+import { projectTree } from '../backend/src/admin/project/tree.js';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -19,11 +19,7 @@ assert.equal(db.name, ':memory:');
 const { default: app } = await import('../backend/src/server.js');
 delete process.env.VERCEL;
 const { signToken } = await import('../backend/src/auth/auth.js');
-// Resolve the built shell relative to the public root even inside a hidden Git worktree.
-const site = express();
-site.get('/admin', (_req, res) => res.sendFile('admin.html', { root: 'frontend/public' }));
-site.use(app);
-const server = site.listen(0, '127.0.0.1');
+const server = app.listen(0, '127.0.0.1');
 await new Promise((ok, fail) => server.once('listening', ok).once('error', fail));
 const base = 'http://127.0.0.1:' + server.address().port;
 const browser = await chromium.launch();
@@ -83,11 +79,18 @@ try {
   // Keep both dashboards open from before linking to catch stale inboxes.
   await open(owner);
   await open(dev);
-  await owner.locator('#tr-D1').click();
+  // Completed nodes correctly have no handoff controls. Use an open assignment.
+  const task = projectTree()
+    .groups.filter((group) => group.owner === 'Aditya')
+    .flatMap((group) => group.tasks)
+    .find((task) => !task.verified && !task.held && !task.blockedBy.length);
+  assert.ok(task, 'Expected an open task for the owner');
+  const selector = '#tr-' + task.id.replaceAll('.', '\\.');
+  await owner.locator(selector).click();
   assert.equal(await owner.getByRole('radio', { disabled: true }).count(), 3);
   await owner.getByText(/Open Handoffs .* Team accounts/).waitFor();
   await click(owner, 'Back to tree');
-  await dev.locator('#tr-D1').click();
+  await dev.locator(selector).click();
   await dev.locator('#tr-detail h2').waitFor();
   assert.equal(await dev.getByRole('radio').count(), 0);
   await click(dev, 'Back to tree');
@@ -97,7 +100,7 @@ try {
   await owner.getByText('Team accounts updated.').waitFor();
   await owner.getByRole('combobox', { name: 'Harshit', exact: true }).waitFor();
   await click(owner, 'Back to tree');
-  await owner.locator('#tr-D1').click();
+  await owner.locator(selector).click();
   assert.ok(await owner.getByRole('radio', { name: /Piyush/ }).isVisible());
   assert.ok(await owner.getByRole('radio', { name: /Harshit/ }).isDisabled());
   assert.equal(await owner.getByRole('button', { name: 'Send offer' }).count(), 0);
@@ -120,20 +123,20 @@ try {
   await dev.reload();
   await click(dev, 'Only me');
   await click(dev, 'Expand all');
-  await dev.locator('#tr-D1').waitFor();
+  await dev.locator(selector).waitFor();
   await click(owner, 'Back to tree');
   await click(owner, 'Handoffs');
   await owner.getByText(/Aditya → Piyush · Accepted/).waitFor();
   await owner.reload();
   await click(owner, 'Only me');
   await click(owner, 'Expand all');
-  assert.equal(await owner.locator('#tr-D1').count(), 0);
+  assert.equal(await owner.locator(selector).count(), 0);
   await click(owner, 'Handoffs');
   await owner.getByText(/Aditya → Piyush · Accepted/).waitFor();
   // Return the task and undo the temporary link, as in a live verification.
   await click(owner, 'Back to tree');
   await click(dev, 'List');
-  await dev.locator('#tr-D1').click();
+  await dev.locator(selector).click();
   assert.ok(await dev.getByRole('radio', { name: /Aditya/ }).isVisible());
   assert.equal(await dev.getByRole('radio', { name: /Piyush/ }).count(), 0);
   await dev.getByRole('radio', { name: /Aditya/ }).check();
@@ -153,8 +156,13 @@ try {
   await owner.reload();
   await click(owner, 'Only me');
   await click(owner, 'Expand all');
-  await owner.locator('#tr-D1').waitFor();
+  await owner.locator(selector).waitFor();
+  db.prepare('DELETE FROM admin_access WHERE admin_id=?').run(id);
+  await dev.reload();
+  await dev.getByRole('heading', { name: /Admin sign in/i }).waitFor();
+  assert.equal(await dev.locator('.tr-root, .ho-inbox').count(), 0);
   assert.deepEqual(errors, []);
+  console.log('PASS revoked developer sees only sign-in on refresh');
   console.log(
     'PASS desktop owner to mobile Developer, linked identity, acceptance, reload, both queues, return and unlink',
   );
