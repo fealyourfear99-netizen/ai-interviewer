@@ -6,7 +6,9 @@ import express from 'express';
 
 export async function checkCallbacks(app, host, inbox, http) {
   app.use(express.static('frontend/public'));
-  app.get('/auth/callback', (_req, res) => res.sendFile('index.html', { root: 'frontend/public' }));
+  app.get(['/auth/callback', '/admin'], (_req, res) =>
+    res.sendFile('index.html', { root: 'frontend/public' }),
+  );
   const preview = process.argv.find((arg) => arg.startsWith('https://'));
   if (preview) {
     assert.match(
@@ -26,6 +28,7 @@ export async function checkCallbacks(app, host, inbox, http) {
     host = preview;
   }
   const browser = await chromium.launch();
+  let scenario = 'initialization';
   try {
     for (const width of [1280, 390]) {
       for (const admin of [true, false]) {
@@ -38,7 +41,18 @@ export async function checkCallbacks(app, host, inbox, http) {
         assert.equal(link.pathname, '/auth/callback');
         const url = host + link.pathname + link.hash;
         let used = false;
-        for (const state of ['expired', 'valid', 'replay']) {
+        for (const state of ['expired', 'valid', 'replay', 'hosted-expired', 'hosted-valid']) {
+          scenario = [width, admin ? 'admin' : 'recruiter', state].join(' ');
+          const hosted = state.startsWith('hosted');
+          const hostedToken = [
+            'eyJhbGciOiJIUzI1NiJ9',
+            Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 300 })).toString(
+              'base64url',
+            ),
+            'dGVzdA',
+          ].join('.');
+          const destination = admin ? '/admin' : '/auth/callback';
+          let adminLoaded = false;
           const page = await browser.newPage({ viewport: { width, height: 850 } });
           page.setDefaultTimeout(preview ? 25000 : 6500);
           const logs = [],
@@ -84,7 +98,34 @@ export async function checkCallbacks(app, host, inbox, http) {
                 },
               });
             }
+            if (
+              hosted &&
+              target.origin === 'https://project.supabase.test' &&
+              target.pathname === '/auth/v1/user'
+            ) {
+              const headers = {
+                'access-control-allow-origin': host,
+                'access-control-allow-methods': 'GET',
+                'access-control-allow-headers': '*',
+              };
+              if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+              assert.ok(request.headers().authorization === 'Bearer ' + hostedToken);
+              return state === 'hosted-valid'
+                ? route.fulfill({
+                    headers,
+                    json: {
+                      id: 'fixture-user',
+                      email: mail.to[0],
+                      email_confirmed_at: '2026-01-01T00:00:00Z',
+                    },
+                  })
+                : route.fulfill({ headers, status: 401, json: { msg: 'Invalid session' } });
+            }
             if (target.origin !== host) return route.abort();
+            if (hosted && admin && target.pathname === '/admin' && !adminLoaded) {
+              adminLoaded = true;
+              return route.continue();
+            }
             if (target.pathname === '/api/auth/supabase/sync') {
               sync.push(request.postDataJSON().accessToken);
               return route.fulfill({
@@ -129,7 +170,45 @@ export async function checkCallbacks(app, host, inbox, http) {
             assert.equal(page.url(), host + '/auth/callback');
             assert.equal(sync.length, 0);
           }
-          await page.goto(url);
+          await page.goto(
+            hosted
+              ? host +
+                  destination +
+                  '#type=magiclink&access_token=' +
+                  hostedToken +
+                  '&refresh_token=fixture-refresh&token_type=bearer&expires_in=300'
+              : url,
+          );
+          if (hosted) {
+            await page.waitForURL(host + destination);
+            if (state === 'hosted-valid') {
+              await page.getByText(mail.to[0], { exact: true }).waitFor();
+              assert.equal(sync.length, 0);
+              await page
+                .getByRole('button', {
+                  name: admin ? 'Continue to admin verification' : 'Continue to workspace',
+                })
+                .click();
+              await page.getByText('Destination', { exact: true }).waitFor();
+              if (admin)
+                assert.ok(
+                  await page.evaluate(() =>
+                    Boolean(sessionStorage.getItem('roundone_admin_provider_session')),
+                  ),
+                );
+              else assert.ok(sync.length === 1 && sync[0] === hostedToken);
+            } else {
+              await page.getByText(/link is invalid or has expired/i).waitFor();
+              assert.equal(sync.length, 0);
+            }
+            assert.ok(
+              ![...logs, ...requests].some(
+                (value) => value.includes(hostedToken) || value.includes('fixture-refresh'),
+              ),
+            );
+            await page.close();
+            continue;
+          }
           const button = page.getByRole('button', {
             name: admin ? 'Continue to admin verification' : 'Continue to workspace',
           });
@@ -180,6 +259,13 @@ export async function checkCallbacks(app, host, inbox, http) {
         }
       }
     }
+  } catch (error) {
+    // Playwright navigation errors can echo entire callback URLs. Report only
+    // the scenario and test line so even synthetic tokens stay out of CI logs.
+    const line = error?.stack?.match(/identity_browser\.mjs:(\d+)/)?.[1] || 'unknown';
+    throw new Error(
+      'Callback check failed for ' + scenario + ' at identity_browser.mjs line ' + line,
+    );
   } finally {
     await browser.close();
   }

@@ -86,6 +86,14 @@ const SettingsPage = lazy(() =>
   import('@/pages/app/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
 
+function AdminEntry() {
+  const { hash } = useLocation();
+  const params = new URLSearchParams(hash.slice(1));
+  if (params.has('access_token') || params.has('error_code') || params.has('error'))
+    return <AuthCallbackPage />;
+  return <AdminPage />;
+}
+
 function PagePosition() {
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
@@ -271,8 +279,8 @@ export function App() {
               <Route path="/share.html" element={<ShareScorecardPage />} />
 
               {/* Superadmin Operations */}
-              <Route path="/admin" element={<AdminPage />} />
-              <Route path="/admin.html" element={<AdminPage />} />
+              <Route path="/admin" element={<AdminEntry />} />
+              <Route path="/admin.html" element={<AdminEntry />} />
 
               {/* Recruiter App */}
               <Route element={<RequireAuth />}>

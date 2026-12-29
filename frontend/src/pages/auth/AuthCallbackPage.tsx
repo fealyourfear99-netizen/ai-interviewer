@@ -11,12 +11,25 @@ import { useDocumentHead } from '@/lib/seo';
 
 export function AuthCallbackPage() {
   // A second email link can change only the fragment in an already open tab.
-  const { hash, search } = useLocation();
+  const { hash, search, pathname } = useLocation();
   const fragment = new URLSearchParams(hash.slice(1));
   const query = new URLSearchParams(search);
   const failed = ['error', 'error_code', 'error_description'].some(
     (key) => query.has(key) || fragment.has(key),
   );
+  const isAdmin = /^\/admin(?:\.html)?\/?$/.test(pathname);
+  // Hosted mail verifies at Supabase before returning a session fragment.
+  // Keep OAuth on PKCE and never treat a provider fragment as an approved admin session.
+  if (fragment.has('access_token') || (isAdmin && failed)) {
+    const hosted = !failed && fragment.get('type') === 'magiclink';
+    return (
+      <ConfirmEmailLink
+        admin={isAdmin}
+        token={hosted ? fragment.get('access_token') || '' : ''}
+        hostedRefresh={hosted ? fragment.get('refresh_token') || '' : ''}
+      />
+    );
+  }
   const token = fragment.get('sign_in');
   if (token && !failed)
     return <ConfirmEmailLink token={token} admin={fragment.get('destination') === 'admin'} />;
@@ -24,7 +37,18 @@ export function AuthCallbackPage() {
 }
 
 // A mail scanner opening the URL must not consume the one-time link.
-function ConfirmEmailLink({ token, admin }: { token: string; admin: boolean }) {
+function ConfirmEmailLink({
+  token,
+  admin,
+  hostedRefresh,
+}: {
+  token: string;
+  admin: boolean;
+  hostedRefresh?: string;
+}) {
+  const [account, setAccount] = useState('');
+  const hosted = hostedRefresh !== undefined;
+  const invalid = 'This link is invalid or has expired. Request a new link to continue.';
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const { syncSupabaseAccessToken } = useAuth();
@@ -33,9 +57,26 @@ function ConfirmEmailLink({ token, admin }: { token: string; admin: boolean }) {
     description: 'Confirm your one-time email link.',
   });
   useEffect(() => {
-    setError('');
     window.history.replaceState(window.history.state, '', window.location.pathname);
-  }, [token]);
+    setError('');
+    setAccount('');
+    if (!hosted) return;
+    let current = true;
+    async function identify() {
+      if (!token || !hostedRefresh) throw new Error();
+      const { client } = await getSupabaseBrowserClient(false, admin);
+      if (!client) throw new Error();
+      const { data, error } = await client.auth.getUser(token);
+      if (error || !data.user?.email_confirmed_at || !data.user.email) throw new Error();
+      if (current) setAccount(data.user.email);
+    }
+    void identify().catch(() => {
+      if (current) setError(invalid);
+    });
+    return () => {
+      current = false;
+    };
+  }, [token, admin, hosted, hostedRefresh]);
 
   async function confirm() {
     if (pending) return;
@@ -43,9 +84,16 @@ function ConfirmEmailLink({ token, admin }: { token: string; admin: boolean }) {
     try {
       const { client } = await getSupabaseBrowserClient(false, admin);
       if (!client) throw new Error();
-      const { data, error } = await client.auth.verifyOtp({ token_hash: token, type: 'email' });
-      if (error || !data.session) {
-        setError('This link is invalid or has expired. Request a new link to continue.');
+      if (hosted && !admin) {
+        await syncSupabaseAccessToken(token);
+        window.location.replace('/app');
+        return;
+      }
+      const { data, error } = hostedRefresh
+        ? await client.auth.setSession({ access_token: token, refresh_token: hostedRefresh })
+        : await client.auth.verifyOtp({ token_hash: token, type: 'email' });
+      if (error || !data.session || (hosted && data.session.user.email !== account)) {
+        setError(invalid);
         return;
       }
       if (admin) {
@@ -81,10 +129,11 @@ function ConfirmEmailLink({ token, admin }: { token: string; admin: boolean }) {
               Only continue if you requested this link.
               {admin && ' Next, verify your access code.'}
             </p>
+            {hosted && <p className="mb-4 break-all">{account || 'Verifying your email…'}</p>}
             <button
               type="button"
               className="r1-btn-primary w-full"
-              disabled={pending}
+              disabled={pending || (hosted && !account)}
               onClick={confirm}
             >
               {pending
