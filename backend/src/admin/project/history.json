@@ -322,5 +322,122 @@
     "commit": "a30d4810345cdba88d6ea00e106e3a277b63d685",
     "definition": "6c0aad5a334f7097691b0b90cc32bacc293e640f1dd949323fef3093c0aab74d",
     "evidence": "npm run test:atomic, test:db-parity, test:tenants, test:durable -- --browser and npm test passed locally on SQLite and PostgreSQL 16.16. Six concurrent finishes on two workers produced one saved report, one receipt and one debit. Killed workers during simulated scoring, after debit and after commit. Retries recovered safely. Lost finish responses on Chromium 1280 and 390, retried and reloaded six answers. No hosted migration or live provider calls."
+  },
+  {
+    "id": "Q1",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-29T06:15:52.059Z",
+    "commit": "8256f56afda333751eae7176506d0be1d4ba9ee8",
+    "definition": "b66b699580a0b40f5347df0d52c2084aa1e4bbaa09119701e998105858001356",
+    "evidence": "Recheck role context and turn-bound evidence after prompt and verification changes."
+  },
+  {
+    "id": "Q2",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-29T06:15:52.159Z",
+    "commit": "8256f56afda333751eae7176506d0be1d4ba9ee8",
+    "definition": "f2099475f016c71e624ffaf3d34b029f175f04385b3d7b388829f2d65af6410f",
+    "evidence": "Retest new transcription failure markers, retry and human review."
+  },
+  {
+    "id": "Q4",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-29T06:15:52.262Z",
+    "commit": "8256f56afda333751eae7176506d0be1d4ba9ee8",
+    "definition": "25006945422f4b08af1a397b5860ffd6997538eb3ae0d1f326261db11ec41b97",
+    "evidence": "Recheck skip scoring on the integrated six-answer preview."
+  },
+  {
+    "id": "D1",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-29T06:15:52.373Z",
+    "commit": "8256f56afda333751eae7176506d0be1d4ba9ee8",
+    "definition": "40633d3b36a903e00ae22ebd9c30f05a54f2d055b644d5aeb289b806d20f8f5e",
+    "evidence": "Check privacy migrations, legacy deleted_at and schema-only upgrades before release."
+  },
+  {
+    "id": "D2",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-29T06:15:52.462Z",
+    "commit": "8256f56afda333751eae7176506d0be1d4ba9ee8",
+    "definition": "639683a3553e7ccf3867e757de8821fb96c6532df0e624779907785eadbea1fa",
+    "evidence": "Local erasure regression let an old interview open. Verify deleted candidate access and submissions stop, then rerun two-org isolation."
+  },
+  {
+    "id": "D4",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-29T06:15:52.572Z",
+    "commit": "8256f56afda333751eae7176506d0be1d4ba9ee8",
+    "definition": "6c0aad5a334f7097691b0b90cc32bacc293e640f1dd949323fef3093c0aab74d",
+    "evidence": "Check final ownership validation and six-answer billing across retries and schema replay."
+  },
+  {
+    "id": "Q1",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-29T06:15:52.650Z",
+    "commit": "8256f56afda333751eae7176506d0be1d4ba9ee8",
+    "definition": "b66b699580a0b40f5347df0d52c2084aa1e4bbaa09119701e998105858001356",
+    "evidence": "npm test and Vercel preview dpl_C2ELP9JxxgisxFAQGRxMHaogGnmB test_interview_turns.js passed. Short equivalent answers, job description, rules and answer-turn citations checked with synthetic evidence. No real model accuracy claim."
+  },
+  {
+    "id": "D1",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-29T06:15:52.743Z",
+    "commit": "8256f56afda333751eae7176506d0be1d4ba9ee8",
+    "definition": "40633d3b36a903e00ae22ebd9c30f05a54f2d055b644d5aeb289b806d20f8f5e",
+    "evidence": "Disposable PostgreSQL 16.16. npm run test:db-parity passed fresh schema, seven migrations, legacy deleted_at upgrade, schema-only without import, rollback, role revocation and replay preserving jobs, six answers, submissions and reports. Hosted Supabase unchanged."
+  },
+  {
+    "id": "D2",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-29T06:15:52.826Z",
+    "commit": "8256f56afda333751eae7176506d0be1d4ba9ee8",
+    "definition": "639683a3553e7ccf3867e757de8821fb96c6532df0e624779907785eadbea1fa",
+    "evidence": "npm run test:tenants passed 106 SQLite and 108 PostgreSQL HTTP checks, both directions, stale membership, mixed ownership and old invites after erasure. Restricted reader saw zero rows across 13 private tables. Preview build ran SQLite checks. Preview health 200 and signed-out jobs 401."
+  },
+  {
+    "id": "D3",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-29T06:15:52.925Z",
+    "commit": "8256f56afda333751eae7176506d0be1d4ba9ee8",
+    "definition": "690b58f9688121bdaa8d8743852b6327cf7a6ff81de09fddd9a6313df7368e83",
+    "evidence": "Local test_durable_session.mjs --browser passed PostgreSQL restart after answer three, offline drafts and lost acknowledgement recovery at 1280 and 390, six ordered answers and report reload. Voice synthesis was outside this test and gave a fallback error."
+  },
+  {
+    "id": "D4",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-29T06:15:53.016Z",
+    "commit": "8256f56afda333751eae7176506d0be1d4ba9ee8",
+    "definition": "6c0aad5a334f7097691b0b90cc32bacc293e640f1dd949323fef3093c0aab74d",
+    "evidence": "npm run test:atomic passed SQLite and disposable PostgreSQL. Six concurrent finishes produced one receipt, one report and one 5 to 4 debit. Schema replay kept 57 and the original receipt. Crashes before and after commit, failed debit rollback, zero balance and top-up passed. Preview build ran SQLite. No live credits used."
+  },
+  {
+    "id": "Q2",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-29T06:15:53.108Z",
+    "commit": "8256f56afda333751eae7176506d0be1d4ba9ee8",
+    "definition": "f2099475f016c71e624ffaf3d34b029f175f04385b3d7b388829f2d65af6410f",
+    "evidence": "Vercel preview dpl_C2ELP9JxxgisxFAQGRxMHaogGnmB UI with isolated API, Chromium 1280, 768 and 390. Mic denial, short clips, interrupted capture, recognition markers, transcription error, retry and typed recovery passed. Unrecovered Q6 showed pending review, null marks and no recommendation after refresh. Simulated provider."
+  },
+  {
+    "id": "Q4",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-29T06:15:53.190Z",
+    "commit": "8256f56afda333751eae7176506d0be1d4ba9ee8",
+    "definition": "25006945422f4b08af1a397b5860ffd6997538eb3ae0d1f326261db11ec41b97",
+    "evidence": "Vercel preview dpl_C2ELP9JxxgisxFAQGRxMHaogGnmB UI plus isolated API, six questions, Chromium 1280 and 390. Replayed zero, one and two skips through refresh. Verified 100, 78 and 57 with v3 breakdown. PostgreSQL retry preserved two skips and 57."
   }
 ]
