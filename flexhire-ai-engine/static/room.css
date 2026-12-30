@@ -6,7 +6,7 @@ body.candidate {
   background: var(--desk);
 }
 body.candidate article {
-  width: min(100%, 1620px);
+  width: 100%;
   padding-bottom: 0;
 }
 .candidate .mast {

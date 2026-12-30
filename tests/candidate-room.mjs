@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import express from 'express';
+import path from 'node:path';
 import { chromium } from 'playwright';
 import { resetRateLimits } from '../backend/src/middleware/rateLimit.js';
 
@@ -154,6 +156,19 @@ export function invoiceTotal(items, discount = 0) {
   const job = await request('/jobs', {
     studioPlan: { role: 'Product engineer', count: items.length, items },
   });
+  const builtUI = process.env.STUDIO_UI_DIR;
+  if (builtUI) {
+    const { registerInterviewSessionRoutes } =
+      await import('../backend/src/routes/interviewSession.js');
+    const { getOrHydrateInterview } = await import('../backend/src/interview/rehydrate.js');
+    registerInterviewSessionRoutes(app, {
+      getOrHydrateInterview,
+      loadCustomProblemMeta: () => null,
+      resumeOnFile: async () => false,
+    });
+    app.use('/assets', express.static(path.resolve(builtUI, 'assets')));
+    app.get('/interview/:token', (_, res) => res.sendFile(path.resolve(builtUI, 'index.html')));
+  }
   const browser = await chromium.launch({ headless: true });
   try {
     for (const width of [1280, 375]) {
@@ -175,6 +190,59 @@ export function invoiceTotal(items, discount = 0) {
         crypto.createHash('sha256').update(token).digest('hex'),
         JSON.stringify([{ type: 'consent', accepted: true, version: notice.version }]),
       );
+      if (builtUI) {
+        // Exercise the shipped React frame and proctor gate before starting the timed fixture.
+        const shell = await browser.newPage({ viewport: { width, height: 850 } });
+        shell.setDefaultTimeout(9000);
+        const events = [],
+          faults = [];
+        shell.on('pageerror', (e) => faults.push(e.message));
+        await shell.route('**/*', (route) => {
+          const url = new URL(route.request().url());
+          if (url.origin !== base) return route.abort();
+          if (url.pathname === '/i/' + token)
+            return route.fulfill({
+              json: {
+                state: 'in_progress',
+                consentAccepted: true,
+                question_mode: 'prompt_studio',
+                turns: [{ role: 'ai', text: 'Resume' }],
+                max_minutes: 60,
+              },
+            });
+          if (url.pathname === '/i/' + token + '/proctor-event') {
+            events.push(route.request().postDataJSON().type);
+            return route.fulfill({ json: { success: true } });
+          }
+          if (url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/studio/'))
+            return route.fulfill({ json: {} });
+          return route.continue();
+        });
+        await shell.goto(base + '/interview/' + token);
+        const resume = shell.getByRole('button', { name: 'Resume in fullscreen' });
+        await resume.click();
+        const frame = shell.locator('iframe[title="Interview workspace"]');
+        await frame.contentFrame().locator('#begin').waitFor();
+        assert.equal(await shell.evaluate(() => !!document.fullscreenElement), true);
+        assert.deepEqual(await frame.boundingBox(), { x: 0, y: 0, width, height: 850 });
+        assert.equal(
+          await frame
+            .contentFrame()
+            .locator('body')
+            .evaluate(() => document.referrer),
+          '',
+        );
+        assert.ok(!(await frame.getAttribute('src')).includes(token));
+        await shell.evaluate(() => document.exitFullscreen());
+        await shell.getByText('Interruption detected').waitFor();
+        assert.ok(await frame.evaluate((f) => f.closest('main').inert));
+        await resume.click();
+        await resume.waitFor({ state: 'hidden' });
+        assert.deepEqual(events, ['fullscreen_interruption']);
+        assert.deepEqual(faults, []);
+        await shell.close();
+        console.log('React fullscreen, interruption, resume and private frame passed', width);
+      }
       // Same-origin test host uses the real website bridge and the real Node/Python endpoints.
       app.get('/mix' + width, (_, res) =>
         res.send(`<script>
@@ -225,6 +293,7 @@ addEventListener('message',async e=>{
             this.onend?.();
           }
           abort() {
+            this.aborted = true;
             this.onend?.();
           }
         };
@@ -261,6 +330,23 @@ addEventListener('message',async e=>{
           window.dictation.onend();
         });
         assert.equal(await el('#incomplete').isChecked(), true);
+        await el('#incomplete').uncheck();
+        await click('#mic');
+        const gate = (paused) =>
+          page.evaluate(
+            (paused) =>
+              document
+                .querySelector('iframe')
+                .contentWindow.postMessage({ type: 'flexhire-room-gate', paused }, location.origin),
+            paused,
+          );
+        await gate(true);
+        await el('#voiceStatus')
+          .getByText(/Recording paused/)
+          .waitFor();
+        assert.ok(await el('body').evaluate(() => window.dictation.aborted));
+        assert.equal(await el('#incomplete').isChecked(), true);
+        await gate(false);
         await click('#mic');
         await click('#mic');
         await el('#incomplete').uncheck();
@@ -316,6 +402,8 @@ addEventListener('message',async e=>{
         assert.equal(await button('Approach hint').isDisabled(), true);
         await click('#sendAnswer');
         await check('repo');
+        assert.equal(await el('.reviewDesk a').count(), 0);
+        assert.equal(await el('.repoTop code').innerText(), 'aaaaaaa');
         const source = el('[aria-label="Source editor"]');
         const beforeEdit = await source.inputValue();
         const edited = beforeEdit.replace('subtotal + discount', 'subtotal - discount');
@@ -503,6 +591,37 @@ addEventListener('message',async e=>{
           /North · 120.*West · 125.*South · 145.*Line chart.*South leads/s,
         );
         assert.equal(before.questions[14].score, null);
+        assert.match(
+          before.questions[2].answer,
+          /Expected total 25.*src\/cart.js.*subtotal - discount/s,
+        );
+        if (builtUI) {
+          const loaded = await fetch(base + '/i/' + token);
+          assert.equal(loaded.status, 200);
+          assert.match(loaded.headers.get('cache-control'), /no-store/);
+          const body = await loaded.json();
+          assert.equal(body.finalReport.questions.length, items.length);
+          for (const key of ['resume_text', 'code_history', 'token_hash'])
+            assert.ok(!Object.hasOwn(body, key));
+          await page.route('**/*', (route) => {
+            const url = new URL(route.request().url());
+            if (url.origin !== base) return route.abort();
+            if (url.pathname.startsWith('/api/')) return route.fulfill({ json: {} });
+            return route.continue();
+          });
+          await page.goto(base + '/interview/' + token);
+          await page.getByText('Questions in report · ' + items.length).waitFor();
+          await page.locator('.fh-score-summary').getByText('Pending review').waitFor();
+          const answers = page.locator('.fh-report details');
+          assert.equal(await answers.count(), items.length);
+          await answers.nth(2).locator('summary').click();
+          assert.match(await answers.nth(2).innerText(), /Expected total 25.*subtotal - discount/s);
+          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          assert.doesNotMatch(
+            await page.locator('body').textContent(),
+            /PRIVATE_RUBRIC|layoutApproval/,
+          );
+        }
         const outcomes = Object.fromEntries(
           history
             .filter((x) => x.questionId && x.answer.trim() && !x.insufficient && !x.auto)
@@ -518,6 +637,15 @@ addEventListener('message',async e=>{
         assert.equal(after.questions[4].score, 100);
         assert.equal(after.score, Math.round((100 * grade.score) / grade.maximum));
         assert.equal(after.questions[14].answer, before.questions[14].answer);
+        if (builtUI) {
+          await page.reload();
+          await page
+            .locator('.fh-score-summary')
+            .getByText(after.score + '/100', { exact: true })
+            .waitFor();
+          assert.equal(await page.locator('.fh-report details').count(), items.length);
+          console.log('Final report rendered with reviewed scores after refresh', width);
+        }
         console.log('Mixed interview and graded candidate report passed at', width);
       } catch (err) {
         console.error(

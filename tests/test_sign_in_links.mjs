@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import express from 'express';
+import nodemailer from 'nodemailer';
 
 test('sign-in links use the registered mailbox, fixed callback and existing permissions', async (t) => {
   const address = 'admin@example.org';
@@ -23,7 +24,10 @@ test('sign-in links use the registered mailbox, fixed callback and existing perm
   const app = express();
   app.use(express.json());
   registerIdentityRoutes(app, {
-    verifyAuthCaptchaIfApplicable: async (req) => ({ valid: req.body.captcha === true }),
+    verifyAuthCaptchaIfApplicable: async (req, policy) => {
+      assert.equal(policy.requireChallenge, true);
+      return { valid: req.body.captcha === true };
+    },
   });
   registerSignInLink(app, '/admin-link', { admin: true });
   const server = await new Promise((resolve) => {
@@ -112,6 +116,46 @@ test('sign-in links use the registered mailbox, fixed callback and existing perm
   assert.deepEqual(mails[2].to, ['failed@example.org']);
   assert.equal((await send('recruiter@example.org')).status, 200);
   assert.equal((await send('recruiter@example.org')).status, 429);
+  const { resetRateLimits } = await import('../backend/src/middleware/rateLimit.js');
+  resetRateLimits('sign-in-link');
+  const smtp = [];
+  t.mock.method(nodemailer, 'createTransport', (config) => {
+    assert.equal(config.host, 'smtp.gmail.com');
+    assert.ok(config.secure && config.requireTLS);
+    return {
+      sendMail: async (mail) => {
+        smtp.push(mail);
+        return { messageId: 'local-mail' };
+      },
+    };
+  });
+  Object.assign(process.env, {
+    PREVIEW_LOGIN_RECIPIENTS: 'preview@example.org',
+    PREVIEW_LOGIN_GMAIL_USER: 'sender@gmail.com',
+    PREVIEW_LOGIN_GMAIL_PASS: 'test only mail mock',
+  });
+  const previouslyIssued = issued.length;
+  assert.equal(await (await send('outside@example.org', path, true)).text(), result);
+  assert.equal(issued.length, previouslyIssued);
+  assert.equal(smtp.length, 0);
+  const sent = await send('preview@example.org', path, true);
+  assert.equal(sent.status, 200);
+  assert.equal(await sent.text(), result);
+  assert.equal(smtp.length, 1);
+  assert.equal(smtp[0].to, 'preview@example.org');
+  assert.ok(smtp[0].html.includes('https://flexhire-test.vercel.app/auth/callback#sign_in='));
+  assert.equal(mails.length, 3);
+  delete process.env.PREVIEW_LOGIN_GMAIL_PASS;
+  assert.equal((await send('preview@example.org', path, true)).status, 503);
+  assert.equal(smtp.length, 1);
+  const { previewLoginMail } =
+    await import('../backend/src/services/notifications/emailService.js');
+  assert.equal(
+    previewLoginMail('preview@example.org', { ...process.env, VERCEL_ENV: 'production' }),
+    null,
+  );
+  delete process.env.PREVIEW_LOGIN_RECIPIENTS;
+  delete process.env.PREVIEW_LOGIN_GMAIL_USER;
 });
 
 test('preview sign-in links and OAuth use the same server-selected deployment', async () => {

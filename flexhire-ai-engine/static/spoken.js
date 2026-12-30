@@ -11,6 +11,24 @@ function spokenFields() {
     <p id="interim"></p>
     <label class="shuffleLabel"><input id="incomplete" type="checkbox" ${work.incomplete ? 'checked' : ''}> Transcript incomplete · leave ungraded</label>`;
 }
+let roomPaused = false;
+let pauseVoice;
+window.addEventListener('message', (event) => {
+  if (
+    event.source !== window.parent ||
+    event.origin !== location.origin ||
+    event.data?.type !== 'flexhire-room-gate' ||
+    typeof event.data.paused !== 'boolean'
+  )
+    return;
+  roomPaused = event.data.paused;
+  if (roomPaused) pauseVoice?.();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseVoice?.();
+});
+window.addEventListener('pagehide', () => pauseVoice?.());
+
 function mountSpeech(q, autoplay) {
   const field = $('#answer'),
     button = $('#mic'),
@@ -52,7 +70,8 @@ function mountSpeech(q, autoplay) {
   }
   function read() {
     if (utterance) return stop();
-    if (recording || !synth || !window.SpeechSynthesisUtterance) return;
+    if (roomPaused || document.hidden || recording || !synth || !window.SpeechSynthesisUtterance)
+      return;
     const u = (utterance = new SpeechSynthesisUtterance(q.text));
     u.lang = /[\u0900-\u097f]/.test(q.text) ? 'hi-IN' : 'en-IN';
     const spoken = words.filter((w) => w.span.textContent.trim());
@@ -103,6 +122,7 @@ function mountSpeech(q, autoplay) {
   else if (autoplay) read();
   if (button)
     button.onclick = () => {
+      if (roomPaused || document.hidden) return;
       if (recording) {
         recording.stop();
         return;
@@ -172,7 +192,23 @@ function mountSpeech(q, autoplay) {
         retry();
       }
     };
+  pauseVoice = () => {
+    stop();
+    if (!recording) return;
+    const interrupted = recording;
+    recording = null;
+    interrupted.abort();
+    view.classList.remove('listening');
+    button.textContent = 'Speak';
+    replay.disabled = !synth || !window.SpeechSynthesisUtterance;
+    $('#interim').textContent = '';
+    $('#sendAnswer').disabled = false;
+    $('#incomplete').checked = true;
+    status.textContent = 'Recording paused. Retry or type your answer, then check the transcript.';
+    keep();
+  };
   return () => {
+    pauseVoice = null;
     stop();
     const r = recording;
     recording = null;

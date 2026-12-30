@@ -69,11 +69,45 @@ export function getEmailConfig() {
   };
 }
 
+// Branch-only delivery for sign-in tests. Never apply preview credentials to
+// invitations, alerts or production. A partial configuration must fail closed.
+export function previewLoginMail(email, env = process.env) {
+  if (
+    env.VERCEL_ENV !== 'preview' ||
+    !['PREVIEW_LOGIN_RECIPIENTS', 'PREVIEW_LOGIN_GMAIL_USER', 'PREVIEW_LOGIN_GMAIL_PASS'].some(
+      (key) => env[key] !== undefined,
+    )
+  )
+    return null;
+  const recipients = (env.PREVIEW_LOGIN_RECIPIENTS || '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  if (!recipients.length) throw new Error('Missing preview recipients');
+  if (!recipients.includes(email)) return { allowed: false };
+  const user = env.PREVIEW_LOGIN_GMAIL_USER?.trim().toLowerCase();
+  const pass = env.PREVIEW_LOGIN_GMAIL_PASS?.replace(/\s/g, '');
+  if (!user || !/^[a-z0-9.]+@gmail\.com$/.test(user) || !pass || !/^[a-zA-Z]{16}$/.test(pass))
+    throw new Error('Incomplete preview sender');
+  return {
+    allowed: true,
+    config: {
+      provider: 'smtp',
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      user,
+      pass,
+      fromEmail: user,
+      fromName: 'FlexHire Preview',
+    },
+  };
+}
+
 // Backward-compatible alias
 export const getSmtpConfig = getEmailConfig;
 
-export function createTransporter({ requireTLS = false } = {}) {
-  const config = getEmailConfig();
+export function createTransporter({ requireTLS = false, config = getEmailConfig() } = {}) {
   if (config.provider !== 'smtp') return null;
 
   const cleanPass = config.host.toLowerCase().includes('gmail')
@@ -104,9 +138,12 @@ export async function sendPlatformEmail({
   html,
   recipientOnly = false,
   optional = false,
+  signIn = false,
 }) {
-  const config = getEmailConfig();
   const cleanEmail = (to || '').toLowerCase().trim();
+  const preview = signIn && previewLoginMail(cleanEmail);
+  if (preview && !preview.allowed) return { sent: false, provider: 'suppressed' };
+  const config = preview?.config ?? getEmailConfig();
 
   let link;
   try {
@@ -191,7 +228,7 @@ export async function sendPlatformEmail({
 
   // 2. SMTP / Gmail Provider
   if (config.provider === 'smtp') {
-    const transporter = createTransporter({ requireTLS: recipientOnly });
+    const transporter = createTransporter({ requireTLS: recipientOnly || signIn, config });
     if (!transporter) {
       return { sent: false, provider: 'smtp', error: 'SMTP transporter initialization failed' };
     }
@@ -287,6 +324,7 @@ export function sendSignInEmail(email, link, admin) {
   return sendPlatformEmail({
     to: email,
     recipientOnly: true,
+    signIn: true,
     subject: `Your FlexHire ${area} sign-in link`,
     html: buildLightEmailCard({
       subtitle: admin ? 'Admin verification' : 'Recruiter sign-in',

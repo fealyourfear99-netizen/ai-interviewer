@@ -76,6 +76,9 @@ try {
   for (const file of ['index.html', '400.woff2', 'website.js', 'candidate.html']) {
     const asset = await fetch(base + '/api/studio/assets/' + file);
     assert.equal(asset.status, 200);
+    assert.equal(asset.headers.get('referrer-policy'), 'no-referrer');
+    assert.equal(asset.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(asset.headers.get('x-frame-options'), 'SAMEORIGIN');
     if (file.endsWith('.html'))
       assert.ok((await asset.text()).includes('/api/studio/assets/website.js'));
   }

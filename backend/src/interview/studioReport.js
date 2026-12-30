@@ -1,6 +1,16 @@
 // Keep the exact response in the encrypted attempt. Render only the candidate's own work here.
 function displayAnswer(response) {
-  if (response.mode !== 'workspace' || !response.answer) return response.answer;
+  if (!response.answer) return response.answer;
+  if (response.mode === 'repo') {
+    try {
+      const { notes, files } = JSON.parse(response.answer);
+      const excerpts = Object.entries(files).map(([path, text]) => path + '\n' + text);
+      return [notes, ...excerpts].filter(Boolean).join('\n\n') || response.answer;
+    } catch {
+      return response.answer;
+    }
+  }
+  if (response.mode !== 'workspace') return response.answer;
   try {
     const { sheet, chart, diagram, email, notes, voice } = JSON.parse(response.answer);
     const sections = [];

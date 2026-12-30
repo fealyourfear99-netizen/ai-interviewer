@@ -1314,6 +1314,14 @@
         "dependsOn": ["CR03"]
       },
       {
+        "id": "CR06",
+        "title": "Fullscreen interview, private drafts and report checks",
+        "how": "Use the existing fullscreen gate for the candidate workspace. Stop dictation during interruptions. Keep the invitation out of frame URLs and verify the saved answer count and report after refresh.",
+        "check": "Build the frontend, set STUDIO_UI_DIR to the built frontend/public folder and run TEST_ROOM=1 node tests/test_studio.mjs. Test 1280 and 375, microphone pause, resume, repo changes, 15 answers, expired access, private response headers and pending and graded reports. Record real mailbox checks separately under CR04.",
+        "stage": "Pending",
+        "dependsOn": ["CR05"]
+      },
+      {
         "id": "A03",
         "title": "Mode switching & Monaco editor",
         "how": "Piyush ke question.ready event se voice, MCQ ya editor kholo. Monaco mein language selector, starter code, syntax highlighting, line numbers aur keyboard shortcuts configure karo.",

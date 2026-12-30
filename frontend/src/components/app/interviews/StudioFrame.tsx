@@ -8,6 +8,7 @@ import { ModalDialog } from '@/components/shared/ModalDialog';
 type Props = {
   mode: 'candidate' | 'builder' | 'reports';
   token?: string;
+  paused?: boolean;
   job?: JobRecord | null;
   preset?: { title: string; category: string } | null;
   onDone?: () => void;
@@ -20,6 +21,15 @@ export function StudioFrame(props: Props) {
   const [tab] = useState(() => crypto.randomUUID());
   const [error, setError] = useState('');
   const [ready, setReady] = useState(false);
+  const syncGate = () => {
+    if (latest.current.mode === 'candidate') {
+      frame.current?.contentWindow?.postMessage(
+        { type: 'flexhire-room-gate', paused: Boolean(latest.current.paused) },
+        location.origin,
+      );
+    }
+  };
+  useEffect(syncGate, [props.paused]);
   useEffect(() => {
     const listener = async (e: MessageEvent) => {
       if (
@@ -51,6 +61,16 @@ export function StudioFrame(props: Props) {
               : null;
           data = { mode, job: mode === 'candidate' ? null : job, preset, plan };
         } else if (mode === 'candidate') {
+          if (
+            latest.current.paused &&
+            ![
+              'candidate/website',
+              'candidate/clock',
+              'candidate/checkpoint',
+              'candidate/recover',
+            ].includes(route)
+          )
+            throw Error('Resume in fullscreen to continue.');
           data = await post('/api/studio/candidate', { route, body, token });
           if ((data as { done?: boolean })?.done) onDone?.();
         } else if (mode === 'reports' && job) {
@@ -91,14 +111,22 @@ export function StudioFrame(props: Props) {
       {ready && (
         <iframe
           ref={frame}
-          allow="microphone; fullscreen"
+          onLoad={syncGate}
+          referrerPolicy="no-referrer"
+          allow={
+            props.mode === 'candidate'
+              ? "microphone 'self'; camera 'none'; fullscreen 'none'"
+              : 'microphone; fullscreen'
+          }
           title={props.mode === 'candidate' ? 'Interview workspace' : 'Prompt interview studio'}
           style={{
             width: '100%',
-            height: props.mode === 'candidate' ? '78dvh' : '100%',
+            height: '100%',
+            display: 'block',
+            minWidth: 0,
             border: 0,
             flex: 1,
-            minHeight: 380,
+            minHeight: props.mode === 'candidate' ? 0 : 380,
           }}
           src={
             '/api/studio/assets/' +

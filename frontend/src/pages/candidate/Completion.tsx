@@ -67,7 +67,11 @@ export function Completion({ model }: { model: CandidatePortalModel }) {
 
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[var(--muted)]">
             <strong>{session?.job_title || session?.jobTitle || 'Interview'}</strong>
-            <span>Answers recorded · {turns.filter((t) => t.role === 'candidate').length}</span>
+            {finalReport?.assessment === 'studio' ? (
+              <span>Questions in report · {finalReport.questions.length}</span>
+            ) : (
+              <span>Answers recorded · {turns.filter((t) => t.role === 'candidate').length}</span>
+            )}
           </div>
 
           {stage === 'completed' && (
@@ -76,7 +80,9 @@ export function Completion({ model }: { model: CandidatePortalModel }) {
               bodyClassName="space-y-4 p-6"
               aria-label="Interview report"
             >
-              <h2 className="font-display text-2xl">AI interview report</h2>
+              <h2 className="font-display text-2xl">
+                {finalReport?.assessment === 'studio' ? 'Interview report' : 'AI interview report'}
+              </h2>
               {finalReport ? (
                 <>
                   <CandidateScorecard report={finalReport} />

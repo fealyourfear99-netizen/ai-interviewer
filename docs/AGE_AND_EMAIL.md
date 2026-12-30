@@ -33,3 +33,15 @@ Use a stable server-only EMAIL_PREFERENCE_SECRET for a new installation. Existin
 This page sends a private confirmation link to the requested mailbox. It requires a custom sender. Never embed raw recipient addresses in unsubscribe URLs.
 
 Run `node tests/test_age_preferences.mjs` for isolated local coverage. Mail and identity calls are simulated.
+
+## Testing sign-in on a Vercel preview
+
+Use sensitive, branch-specific Preview settings for a trusted build. Keep production settings unchanged. Leave all three variables unset to keep normal delivery.
+
+- `PREVIEW_LOGIN_RECIPIENTS` contains the exact comma-separated test inboxes, including any plus aliases.
+- `PREVIEW_LOGIN_GMAIL_USER` is the Gmail sender.
+- `PREVIEW_LOGIN_GMAIL_PASS` is its app password. Keep it out of Git, browser code, test reports and chat.
+
+The preview sender handles sign-in links only. Unlisted recipients get the same generic response without sending mail. Partial configuration blocks delivery. Recruiter links require a confirmed Supabase identity, PostgreSQL and the server's `SUPABASE_SERVICE_ROLE_KEY` for the same project. Prefer an isolated test project. A service role has broad privileges. Never give untrusted branches access. If Supabase requires native CAPTCHA, keep hosted delivery and fix its SMTP settings there.
+
+Redeploy after changing settings. Verify each link in its own browser session on the exact deployment. Candidate links open `/portal/profile`. Recruiter links open `/auth/callback` and require confirmation. Record real delivery and the completed interview separately from simulated tests. Remove temporary credentials and revoke the test app password when finished.

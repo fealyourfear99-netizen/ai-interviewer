@@ -47,10 +47,12 @@ function repoLab(root, q, d, save) {
     q.repo,
   );
   const name = match ? esc(match[1]) + ' / <b>' + esc(match[2]) + '</b>' : 'Project files';
+  // Candidates stay inside the proctored room. Only the recruiter can open GitHub.
+  const source = match && !document.body.classList.contains('candidate');
   root.parentElement.classList.add('reviewDesk');
   root.parentElement.querySelector('.labHead').hidden = true;
   root.innerHTML = `<div class="repoTop"><span>${icons.GitBranch} <span>${name}</span></span>
-  ${match ? '<a href="' + esc(q.repo) + '" target="_blank" rel="noopener noreferrer" title="View commit on GitHub">' + match[3].slice(0, 7) + icons.ArrowUpRight + '</a>' : ''}
+  ${source ? '<a href="' + esc(q.repo) + '" target="_blank" rel="noopener noreferrer" title="View commit on GitHub">' + match[3].slice(0, 7) + icons.ArrowUpRight + '</a>' : match ? '<code title="Source revision">' + match[3].slice(0, 7) + '</code>' : ''}
   <button type="button" id="changes" aria-expanded="false" aria-controls="fileDiff">${icons.GitFork} <span class="changeLabel">Review changes</span> <span id="diffCount">0</span></button></div>
   <div class="ide">
     <aside aria-label="Files"><div class="fileBar">Explorer<button type="button" class="newFile" aria-label="New file" title="New file">${icons.FilePlus2}</button></div><div class="fileCreator" hidden>

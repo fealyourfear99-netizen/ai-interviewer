@@ -104,11 +104,13 @@ function assets(req, res) {
   if (!fs.existsSync(source)) return res.sendStatus(404);
   res.set('Cache-Control', 'no-store');
   res.set('X-Frame-Options', 'SAMEORIGIN');
+  res.set('Referrer-Policy', 'no-referrer');
+  res.set('X-Content-Type-Options', 'nosniff');
   res.set(
     'Content-Security-Policy',
     file === 'kernel.html'
       ? "default-src 'none'; script-src 'nonce-localKernel' blob: 'unsafe-eval'; worker-src blob:; frame-ancestors 'self'"
-      : "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'self'; base-uri 'none'",
+      : "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'",
   );
   if (!/\.(html|css|js)$/.test(file)) return res.sendFile(source, { dotfiles: 'allow' });
   let text = fs.readFileSync(source, 'utf8');

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import express from 'express';
+import nodemailer from 'nodemailer';
 
 test('candidate mailbox, tenant scope and final-report publication', async (t) => {
   const root = fileURLToPath(new URL('../', import.meta.url));
@@ -80,6 +81,35 @@ test('candidate mailbox, tenant scope and final-report publication', async (t) =
   Object.assign(process.env, { VERCEL_ENV: 'preview', VERCEL_URL: 'flexhire-test.vercel.app' });
   assert.equal((await call('/sign-in', null, { email: 'sam@example.org' }, 'POST')).status, 200);
   assert.ok(sent.html.includes('https://flexhire-test.vercel.app/portal/profile#session='));
+  Object.assign(process.env, {
+    PREVIEW_LOGIN_RECIPIENTS: 'candidate+demo@example.org',
+    PREVIEW_LOGIN_GMAIL_USER: 'sender@gmail.com',
+    PREVIEW_LOGIN_GMAIL_PASS: 'test only mail mock',
+  });
+  const messages = [];
+  t.mock.method(nodemailer, 'createTransport', () => ({
+    sendMail: async (mail) => {
+      messages.push(mail);
+      return { messageId: 'test' };
+    },
+  }));
+  const previewSignIn = (email) => call('/sign-in', null, { email }, 'POST');
+  assert.equal((await previewSignIn('unlisted@example.org')).status, 200);
+  assert.equal(messages.length, 0);
+  const candidateEmail = 'candidate+demo@example.org';
+  assert.deepEqual(await (await previewSignIn(candidateEmail)).json(), { sent: true });
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].to, candidateEmail);
+  const previewLink = new URL(messages[0].html.match(/href="([^"]+)"/)[1]);
+  assert.equal(previewLink.origin, 'https://flexhire-test.vercel.app');
+  assert.equal(previewLink.search, '');
+  const previewToken = new URLSearchParams(previewLink.hash.slice(1)).get('session');
+  assert.equal((await call('/profile', previewToken)).status, 200);
+  assert.equal((await call('/profile', issueCandidateSession(candidateEmail, '-1s'))).status, 401);
+  assert.equal((await call('/recruiter', previewToken)).status, 401);
+  delete process.env.PREVIEW_LOGIN_GMAIL_USER;
+  delete process.env.PREVIEW_LOGIN_GMAIL_PASS;
+  delete process.env.PREVIEW_LOGIN_RECIPIENTS;
   delete process.env.VERCEL_ENV;
   delete process.env.VERCEL_URL;
   process.env.PUBLIC_APP_URL = 'https://roundone.test';

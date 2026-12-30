@@ -3,7 +3,7 @@ import { recordLogin } from '../services/security/loginHistory.js';
 import { Router } from 'express';
 import { requireAuth } from '../auth/auth.js';
 import { issueCandidateSession, readCandidateSession } from './candidateSession.js';
-import { sendPlatformEmail } from '../services/notifications/emailService.js';
+import { previewLoginMail, sendPlatformEmail } from '../services/notifications/emailService.js';
 import { createRateLimiter } from '../middleware/rateLimit.js';
 import { recordServerEvent } from '../services/platform/serverMonitorService.js';
 import {
@@ -36,6 +36,8 @@ candidateRouter.post('/sign-in', mailLimit, mailboxLimit, async (req, res) => {
     return res.status(400).json({ error: 'Enter your interview invitation email.' });
   }
   try {
+    const preview = previewLoginMail(email);
+    if (preview && !preview.allowed) return res.json({ sent: true });
     const origin = signInOrigin(
       process.env.NODE_ENV === 'production' || process.env.VERCEL
         ? 'https://flexhire.live'
@@ -49,11 +51,16 @@ candidateRouter.post('/sign-in', mailLimit, mailboxLimit, async (req, res) => {
       html: `<p>Open your candidate profile to see your interview history and published reports.</p>
         <p><a href="${link.href}">View my candidate profile</a></p><p>This private link expires in 30 minutes. If you did not request it, you may ignore this email.</p>`,
       recipientOnly: true,
+      signIn: true,
     });
     if (!delivery.sent) throw new Error('Candidate sign-in email delivery unavailable');
     return res.json({ sent: true });
-  } catch (error) {
-    recordServerEvent({ level: 'error', source: 'candidate.signin', message: error.message });
+  } catch {
+    recordServerEvent({
+      level: 'error',
+      source: 'candidate.signin',
+      message: 'Candidate sign-in delivery failed',
+    });
     return res.status(503).json({
       error: 'We could not send your sign-in email. Please try again or contact the hiring team.',
     });

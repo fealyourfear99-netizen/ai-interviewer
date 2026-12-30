@@ -34,6 +34,7 @@
 .repoTop b {
   color: white;
 }
+.reviewDesk .repoTop code,
 .reviewDesk .repoTop a {
   font: 12px monospace;
   color: #b7d2cc;
@@ -317,6 +318,7 @@
   .reviewDesk .repoTop > span {
     font-size: 13px;
   }
+  .reviewDesk .repoTop code,
   .reviewDesk .repoTop a {
     margin-left: auto;
   }

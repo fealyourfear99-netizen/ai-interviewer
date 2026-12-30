@@ -43,6 +43,7 @@ export function CandidatePortalPage() {
     setEntryInput,
     navigate,
   } = model;
+  const studio = live && session?.question_mode === 'prompt_studio';
 
   return (
     <div
@@ -125,234 +126,254 @@ export function CandidatePortalPage() {
           </div>
         </div>
       )}
-      {stage === 'entry' ? (
-        <AccessHeader candidate />
+      {studio ? (
+        <main inert={blocked} className="fixed inset-0 flex overflow-hidden bg-white">
+          <StudioFrame
+            key={model.resolvedToken}
+            mode="candidate"
+            token={model.resolvedToken}
+            paused={blocked}
+            onDone={() => {
+              room.leave();
+              void model.loadSession(model.resolvedToken);
+            }}
+          />
+        </main>
       ) : (
-        <header
-          inert={blocked}
-          className="sticky top-0 z-30 border-b backdrop-blur-md"
-          style={{ backgroundColor: 'var(--header-bg)', borderColor: 'var(--border)' }}
-        >
-          <div className="r1-container flex h-16 items-center justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-3">
-              {!live && (
-                <Link
-                  to="/"
-                  className="flex shrink-0 items-center gap-2 no-underline"
-                  style={{ color: 'var(--text)' }}
-                >
-                  <Brand />
-                </Link>
-              )}
-              {session?.job_title || session?.jobTitle ? (
-                <div className="hidden min-w-0 items-center gap-2 border-l border-[var(--border)] pl-3 sm:flex">
-                  <span className="truncate text-[14px] font-medium text-[var(--text)]">
-                    {session.job_title || session.jobTitle}
-                  </span>
-                  {(session.company_name || session.companyName) && (
-                    <span className="font-mono text-[12px] text-[var(--muted)]">
-                      · {session.company_name || session.companyName}
+        <>
+          {stage === 'entry' ? (
+            <AccessHeader candidate />
+          ) : (
+            <header
+              inert={blocked}
+              className="sticky top-0 z-30 border-b backdrop-blur-md"
+              style={{ backgroundColor: 'var(--header-bg)', borderColor: 'var(--border)' }}
+            >
+              <div className="r1-container flex h-16 items-center justify-between gap-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  {!live && (
+                    <Link
+                      to="/"
+                      className="flex shrink-0 items-center gap-2 no-underline"
+                      style={{ color: 'var(--text)' }}
+                    >
+                      <Brand />
+                    </Link>
+                  )}
+                  {session?.job_title || session?.jobTitle ? (
+                    <div className="hidden min-w-0 items-center gap-2 border-l border-[var(--border)] pl-3 sm:flex">
+                      <span className="truncate text-[14px] font-medium text-[var(--text)]">
+                        {session.job_title || session.jobTitle}
+                      </span>
+                      {(session.company_name || session.companyName) && (
+                        <span className="font-mono text-[12px] text-[var(--muted)]">
+                          · {session.company_name || session.companyName}
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="hidden font-mono text-xs text-[var(--muted)] sm:inline">
+                      Your interview
                     </span>
                   )}
                 </div>
-              ) : (
-                <span className="hidden font-mono text-xs text-[var(--muted)] sm:inline">
-                  Your interview
-                </span>
-              )}
-            </div>
 
-            <div className="flex items-center gap-2.5">
-              {stage === 'in_progress' && (
-                <>
-                  <span
-                    className="hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[12px] sm:inline-flex"
-                    style={{
-                      borderColor: 'var(--border)',
-                      backgroundColor: 'var(--surface)',
-                      color:
-                        warningsCount > 0 ? 'var(--status-amber-text)' : 'var(--status-green-text)',
-                    }}
-                  >
-                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    {warningsCount > 0 ? `${warningsCount} notice` : 'Verified room'}
-                  </span>
-                  {(session?.show_timer === undefined || Boolean(session?.show_timer)) && (
-                    <span
-                      className="inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1 font-mono text-[12px] font-semibold"
+                <div className="flex items-center gap-2.5">
+                  {stage === 'in_progress' && (
+                    <>
+                      <span
+                        className="hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[12px] sm:inline-flex"
+                        style={{
+                          borderColor: 'var(--border)',
+                          backgroundColor: 'var(--surface)',
+                          color:
+                            warningsCount > 0
+                              ? 'var(--status-amber-text)'
+                              : 'var(--status-green-text)',
+                        }}
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                        {warningsCount > 0 ? `${warningsCount} notice` : 'Verified room'}
+                      </span>
+                      {(session?.show_timer === undefined || Boolean(session?.show_timer)) && (
+                        <span
+                          className="inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1 font-mono text-[12px] font-semibold"
+                          style={{
+                            borderColor: 'var(--border)',
+                            backgroundColor: 'var(--surface)',
+                            color:
+                              remainingSeconds < 120 ? 'var(--status-red-text)' : 'var(--text)',
+                          }}
+                        >
+                          {formatSeconds(remainingSeconds)}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          stopAiAudio();
+                          setTtsMuted((v) => !v);
+                        }}
+                        aria-label={
+                          ttsMuted ? 'Unmute interviewer voice' : 'Mute interviewer voice'
+                        }
+                        className="flex h-9 w-9 items-center justify-center rounded-[8px] border transition-colors"
+                        style={{
+                          borderColor: 'var(--border)',
+                          backgroundColor: 'var(--surface)',
+                          color: 'var(--muted)',
+                        }}
+                      >
+                        {ttsMuted ? (
+                          <VolumeX className="h-4 w-4" />
+                        ) : (
+                          <Volume2 className="h-4 w-4" />
+                        )}
+                      </button>
+                    </>
+                  )}
+
+                  {!live && (
+                    <button
+                      type="button"
+                      onClick={toggleTheme}
+                      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                      className="flex h-9 w-9 items-center justify-center rounded-[8px] border transition-colors"
                       style={{
                         borderColor: 'var(--border)',
                         backgroundColor: 'var(--surface)',
-                        color: remainingSeconds < 120 ? 'var(--status-red-text)' : 'var(--text)',
+                        color: 'var(--muted)',
                       }}
                     >
-                      {formatSeconds(remainingSeconds)}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      stopAiAudio();
-                      setTtsMuted((v) => !v);
-                    }}
-                    aria-label={ttsMuted ? 'Unmute interviewer voice' : 'Mute interviewer voice'}
-                    className="flex h-9 w-9 items-center justify-center rounded-[8px] border transition-colors"
-                    style={{
-                      borderColor: 'var(--border)',
-                      backgroundColor: 'var(--surface)',
-                      color: 'var(--muted)',
-                    }}
-                  >
-                    {ttsMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-                  </button>
-                </>
-              )}
-
-              {!live && (
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-                  className="flex h-9 w-9 items-center justify-center rounded-[8px] border transition-colors"
-                  style={{
-                    borderColor: 'var(--border)',
-                    backgroundColor: 'var(--surface)',
-                    color: 'var(--muted)',
-                  }}
-                >
-                  {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                </button>
-              )}
-            </div>
-          </div>
-        </header>
-      )}
-
-      <main
-        inert={blocked}
-        className={live ? 'r1-container flex-1 pt-5 pb-20' : 'r1-container flex-1 py-10 md:py-12'}
-      >
-        {!live &&
-          (['consent', 'preflight', 'in_progress'] as const).some((item) => item === stage) && (
-            <ol aria-label="Interview progress" className="r1-interview-progress">
-              {(
-                [
-                  ['consent', 'Consent'],
-                  ['preflight', 'Device check'],
-                  ['in_progress', 'Interview'],
-                ] as const
-              ).map(([key, label]) => (
-                <li key={key} aria-current={stage === key ? 'step' : undefined}>
-                  {label}
-                </li>
-              ))}
-            </ol>
-          )}
-        <MagicBentoGroup className="fh-room-pages" glowColor="31, 135, 95">
-          {stage === 'loading' && (
-            <MagicBentoPanel
-              className="mx-auto max-w-lg"
-              bodyClassName="flex flex-col items-center gap-3 p-10 text-center"
-              radius={12}
-            >
-              <Loader2 className="h-6 w-6 animate-spin text-[var(--accent)]" />
-              <p className="text-[15px] text-[var(--muted)]">Preparing your interview room…</p>
-            </MagicBentoPanel>
-          )}
-
-          <Entry model={model} />
-
-          {stage === 'hiring_closed' && (
-            <MagicBentoPanel
-              className="mx-auto max-w-lg text-center"
-              bodyClassName="p-8"
-              radius={12}
-            >
-              <h1 className="font-display text-[30px] leading-tight">
-                Hiring for this role is closed
-              </h1>
-              <p className="mt-3 text-[15px] text-[var(--muted)]">
-                Thank you for your interest. This interview is no longer accepting responses.
-              </p>
-              <Link className="r1-btn-secondary mt-5" to="/portal/profile">
-                My reports
-              </Link>
-            </MagicBentoPanel>
-          )}
-
-          {stage === 'error' && (
-            <MagicBentoPanel className="mx-auto max-w-lg" bodyClassName="p-8" radius={12}>
-              <div className="flex items-start gap-3">
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-red-text)]" />
-                <div>
-                  <h1 className="font-display text-[30px] leading-tight">Session unavailable</h1>
-                  <p className="mt-2 text-[15px] text-[var(--muted)]">{errorMsg}</p>
-                  <div className="mt-6 flex flex-wrap gap-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEntryInput('');
-                        navigate('/interview');
-                      }}
-                      className="r1-btn-primary"
-                    >
-                      Try another invitation
+                      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                     </button>
-                    <Link to="/" className="r1-btn-secondary no-underline">
-                      Back to FlexHire
-                    </Link>
-                  </div>
+                  )}
                 </div>
               </div>
-            </MagicBentoPanel>
+            </header>
           )}
 
-          {stage === 'age_check' && (
-            <AgeGate
-              key={model.resolvedToken}
-              kind="candidate"
-              invitation={model.resolvedToken}
-              onAllowed={() => void model.loadSession(model.resolvedToken)}
-            />
-          )}
-          {stage === 'job_register' && session?.jobId && !model.ageNonce ? (
-            <AgeGate
-              key={session.jobId}
-              kind="registration"
-              jobId={session.jobId}
-              onAllowed={(email, nonce) => {
-                model.setRegEmail(email);
-                model.setAgeNonce(nonce);
-              }}
-            />
-          ) : (
-            <Registration model={model} />
-          )}
+          <main
+            inert={blocked}
+            className={
+              live ? 'r1-container flex-1 pt-5 pb-20' : 'r1-container flex-1 py-10 md:py-12'
+            }
+          >
+            {!live &&
+              (['consent', 'preflight', 'in_progress'] as const).some((item) => item === stage) && (
+                <ol aria-label="Interview progress" className="r1-interview-progress">
+                  {(
+                    [
+                      ['consent', 'Consent'],
+                      ['preflight', 'Device check'],
+                      ['in_progress', 'Interview'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <li key={key} aria-current={stage === key ? 'step' : undefined}>
+                      {label}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            <MagicBentoGroup className="fh-room-pages" glowColor="31, 135, 95">
+              {stage === 'loading' && (
+                <MagicBentoPanel
+                  className="mx-auto max-w-lg"
+                  bodyClassName="flex flex-col items-center gap-3 p-10 text-center"
+                  radius={12}
+                >
+                  <Loader2 className="h-6 w-6 animate-spin text-[var(--accent)]" />
+                  <p className="text-[15px] text-[var(--muted)]">Preparing your interview room…</p>
+                </MagicBentoPanel>
+              )}
 
-          <Consent model={model} />
+              <Entry model={model} />
 
-          <Preflight model={model} />
+              {stage === 'hiring_closed' && (
+                <MagicBentoPanel
+                  className="mx-auto max-w-lg text-center"
+                  bodyClassName="p-8"
+                  radius={12}
+                >
+                  <h1 className="font-display text-[30px] leading-tight">
+                    Hiring for this role is closed
+                  </h1>
+                  <p className="mt-3 text-[15px] text-[var(--muted)]">
+                    Thank you for your interest. This interview is no longer accepting responses.
+                  </p>
+                  <Link className="r1-btn-secondary mt-5" to="/portal/profile">
+                    My reports
+                  </Link>
+                </MagicBentoPanel>
+              )}
 
-          {live && session?.question_mode === 'prompt_studio' ? (
-            <div inert={blocked}>
-              <StudioFrame
-                mode="candidate"
-                token={model.resolvedToken}
-                onDone={() => {
-                  room.leave();
-                  void model.loadSession(model.resolvedToken);
-                }}
-              />
-            </div>
-          ) : (
-            <LiveInterview model={model} />
-          )}
+              {stage === 'error' && (
+                <MagicBentoPanel className="mx-auto max-w-lg" bodyClassName="p-8" radius={12}>
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-red-text)]" />
+                    <div>
+                      <h1 className="font-display text-[30px] leading-tight">
+                        Session unavailable
+                      </h1>
+                      <p className="mt-2 text-[15px] text-[var(--muted)]">{errorMsg}</p>
+                      <div className="mt-6 flex flex-wrap gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEntryInput('');
+                            navigate('/interview');
+                          }}
+                          className="r1-btn-primary"
+                        >
+                          Try another invitation
+                        </button>
+                        <Link to="/" className="r1-btn-secondary no-underline">
+                          Back to FlexHire
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </MagicBentoPanel>
+              )}
 
-          <Completion model={model} />
-        </MagicBentoGroup>
-      </main>
-      <PrivacyFooter />
-      <Assistant key={live ? 'live' : 'candidate'} audience={live ? 'Interview' : 'Candidate'} />
+              {stage === 'age_check' && (
+                <AgeGate
+                  key={model.resolvedToken}
+                  kind="candidate"
+                  invitation={model.resolvedToken}
+                  onAllowed={() => void model.loadSession(model.resolvedToken)}
+                />
+              )}
+              {stage === 'job_register' && session?.jobId && !model.ageNonce ? (
+                <AgeGate
+                  key={session.jobId}
+                  kind="registration"
+                  jobId={session.jobId}
+                  onAllowed={(email, nonce) => {
+                    model.setRegEmail(email);
+                    model.setAgeNonce(nonce);
+                  }}
+                />
+              ) : (
+                <Registration model={model} />
+              )}
+
+              <Consent model={model} />
+
+              <Preflight model={model} />
+
+              <LiveInterview model={model} />
+
+              <Completion model={model} />
+            </MagicBentoGroup>
+          </main>
+          <PrivacyFooter />
+          <Assistant
+            key={live ? 'live' : 'candidate'}
+            audience={live ? 'Interview' : 'Candidate'}
+          />
+        </>
+      )}
     </div>
   );
 }

@@ -15,6 +15,8 @@ export function registerInterviewSessionRoutes(
   { getOrHydrateInterview, loadCustomProblemMeta, resumeOnFile },
 ) {
   app.get('/i/:token', async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    res.set('Referrer-Policy', 'no-referrer');
     try {
       const rawToken = req.params.token;
 
@@ -95,8 +97,11 @@ export function registerInterviewSessionRoutes(
         )
         .filter(Boolean);
 
+      // The client needs attachment status and the current draft, not the source
+      // résumé or historical editor snapshots.
+      const { resume_text, code_history, ...candidateSession } = interview;
       res.json({
-        ...interview,
+        ...candidateSession,
         consentAccepted: Boolean(consentFor(session.interview)),
         resume_attached: await resumeOnFile(interview),
         custom_problem: customProblem,

@@ -1,7 +1,11 @@
 import { signInOrigin } from './signInOrigin.js';
 import { isPostgresConfigured, pgQueryOne } from '../../db/database.js';
 import { createRateLimiter } from '../../middleware/rateLimit.js';
-import { getEmailConfig, sendSignInEmail } from '../notifications/emailService.js';
+import {
+  getEmailConfig,
+  previewLoginMail,
+  sendSignInEmail,
+} from '../notifications/emailService.js';
 import { recordServerEvent } from '../platform/serverMonitorService.js';
 import {
   getSupabaseAdmin,
@@ -43,6 +47,8 @@ async function findRecipient(email, admin) {
 }
 
 async function deliver(email, admin, captchaToken) {
+  const preview = previewLoginMail(email);
+  if (preview && !preview.allowed) return;
   const origin = signInOrigin(
     process.env.VERCEL || process.env.NODE_ENV === 'production'
       ? 'https://www.flexhire.live'
@@ -51,7 +57,13 @@ async function deliver(email, admin, captchaToken) {
   const settings = await getSupabaseAuthSettings();
   if (settings.external?.email === false) throw new Error('Email sign-in disabled');
   const { serviceRoleKey } = getSupabaseCredentials();
-  const customMail = ['smtp', 'resend'].includes(getEmailConfig().provider);
+  const customMail = Boolean(preview) || ['smtp', 'resend'].includes(getEmailConfig().provider);
+  if (preview && (!serviceRoleKey || !isPostgresConfigured() || settings.supabaseCaptchaEnabled)) {
+    // Never silently switch the selected sender or bypass hosted CAPTCHA.
+    throw Object.assign(new Error('Preview mail unavailable'), {
+      code: 'preview_provider_unavailable',
+    });
+  }
   if (
     !customMail ||
     !serviceRoleKey ||
@@ -103,7 +115,7 @@ export function registerSignInLink(router, path, { admin = false, verifyCaptcha 
     res.set('Cache-Control', 'no-store');
     try {
       if (!admin) {
-        const check = await verifyCaptcha(req);
+        const check = await verifyCaptcha(req, { requireChallenge: true });
         if (!check.valid) return res.status(400).json({ error: check.error, captchaFailed: true });
       }
       const email = normalize(req.body?.email);
@@ -118,7 +130,17 @@ export function registerSignInLink(router, path, { admin = false, verifyCaptcha 
       recordServerEvent({
         source: 'auth.email-link',
         message: 'Could not send sign-in link',
-        details: { status: error?.status, code: error?.code },
+        details: {
+          status: Number.isInteger(error?.status) ? error.status : undefined,
+          code: [
+            'preview_provider_unavailable',
+            'over_email_send_rate_limit',
+            'email_address_not_authorized',
+            'email_provider_disabled',
+          ].includes(error?.code)
+            ? error.code
+            : 'delivery_failed',
+        },
       });
       res.status(rateLimited ? 429 : 503).json({
         error: rateLimited

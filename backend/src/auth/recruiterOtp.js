@@ -45,7 +45,7 @@ export async function verifyRecruiterOtpCode({ cleanEmail, code, purposes, otpTo
   return { valid: false, error: 'Invalid or expired code. Request a new one.' };
 }
 
-export async function verifyAuthCaptchaIfApplicable(req) {
+export async function verifyAuthCaptchaIfApplicable(req, { requireChallenge = false } = {}) {
   const captchaCfg = getEffectiveCaptchaConfig();
   if (!captchaCfg.enabled) return { valid: true };
 
@@ -55,7 +55,7 @@ export async function verifyAuthCaptchaIfApplicable(req) {
     req.body?.captchaChallengeToken,
   );
 
-  if (!hasCaptchaPayload && !captchaCfg.strictApiEnforcement) {
+  if (!requireChallenge && !hasCaptchaPayload && !captchaCfg.strictApiEnforcement) {
     return { valid: true };
   }
 
