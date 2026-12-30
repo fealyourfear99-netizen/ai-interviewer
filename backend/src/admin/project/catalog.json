@@ -1290,6 +1290,14 @@
         "dependsOn": ["CR01"]
       },
       {
+        "id": "CR03",
+        "title": "Dynamic interview workspace builder",
+        "how": "Combine spreadsheet, chart, calculator, diagram, email, written response and voice for a single question. Preview the candidate controls, approve the layout, then save. Use dedicated runners for programming tasks.",
+        "check": "Run pytest, check_workbench.py on local Chrome and TEST_ROOM=1 node tests/test_studio.mjs. Verify tool selection, approval invalidation, mobile and desktop layouts, draft recovery, one report entry per question, hidden rubrics and strict server validation. Identify simulated providers.",
+        "stage": "Pending",
+        "dependsOn": ["CR02"]
+      },
+      {
         "id": "A03",
         "title": "Mode switching & Monaco editor",
         "how": "Piyush ke question.ready event se voice, MCQ ya editor kholo. Monaco mein language selector, starter code, syntax highlighting, line numbers aur keyboard shortcuts configure karo.",

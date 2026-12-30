@@ -1,4 +1,5 @@
 const roomModes = {
+  workspace: { label: 'Combined workspace', wide: true, render: benchMarkup },
   email: { label: 'Email draft', render: taskFields },
   custom: { label: 'Case study', render: taskFields },
   roleplay: {

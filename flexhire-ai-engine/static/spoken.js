@@ -133,7 +133,14 @@ function mountSpeech(q, autoplay) {
             }
             if (text.trim()) {
               heard = true;
-              field.value = (field.value + ' ' + text).trim();
+              const transcript = (field.value + ' ' + text).trim();
+              if (transcript.length > field.maxLength) {
+                retry();
+                warn.textContent = 'Transcript limit reached. Shorten your answer before retrying.';
+                r.stop();
+                return;
+              }
+              field.value = transcript;
               keep();
             }
           }

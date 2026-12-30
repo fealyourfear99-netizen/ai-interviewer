@@ -290,7 +290,7 @@ def finish(a,room,at):
     return a["receipt"]
 
 
-def scored(q,source,answer,selected,partial=False):
+def scored(q,source,answer,selected,partial=False,incomplete=False):
     verdict=None
     if q["mode"] in formats.CHOICE:
         if answer or len(set(selected))!=len(selected) or not set(selected)<=set(range(len(q["options"]))) or (q["mode"]=="mcq" and len(selected)>1):
@@ -299,6 +299,8 @@ def scored(q,source,answer,selected,partial=False):
             verdict="correct" if set(selected)==set(source.correct) else "incorrect"
             answer=" | ".join(q["options"][i] for i in selected)
     elif selected:raise HTTPException(422,"This question does not accept choices.")
+    if q["mode"] == "workspace":
+        answer = formats.workbench.validate_answer(source, answer, partial, incomplete)
     if q["mode"] in ("email", "custom"):
         answer = formats.task_fields.answer_text(source, answer, partial)
     return answer,verdict
@@ -507,10 +509,12 @@ def respond(req:Reply):
 
 
 def capture(a,room,q,source,answer,verdict,incomplete,expired=False):
-    memory.record(a,room,q,answer,UNSAFE,expired,incomplete and q["mode"] in ("voice", "roleplay"))
+    incomplete = incomplete and (q["mode"] in ("voice", "roleplay") or
+                                 q["mode"] == "workspace" and "voice" in q["tools"])
+    memory.record(a,room,q,answer,UNSAFE,expired,incomplete)
     row=a["memory"]["turns"][-1]
     row.update(auto=verdict,resume=a["index"]<a["intro"],difficulty=q.get("difficulty"),
-               incomplete=bool(incomplete and q["mode"] in ("voice", "roleplay")))
+               incomplete=bool(incomplete))
     if row["incomplete"]:
         row.update(eligible=False,claims=[])
     if q["mode"] in formats.CODE and answer.strip():
@@ -528,7 +532,7 @@ def process_answer(req,a,room,q,source):
     t=a["clock"]
     at=t["spent"]
     mode=q["mode"]
-    req.answer,verdict=scored(q,source,req.answer,req.selected)
+    req.answer,verdict=scored(q,source,req.answer,req.selected,incomplete=req.incomplete)
     started=timing.now()
     row=capture(a,room,q,source,req.answer,verdict,req.incomplete)
     if row.get("code"):

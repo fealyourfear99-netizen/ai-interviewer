@@ -3,7 +3,7 @@ const $ = (s) => document.querySelector(s),
   warn = $('#warning');
 const room = location.hash.slice(1);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
-let info, session, turn, recording, releaseVoice;
+let info, session, turn, recording, releaseVoice, bench;
 async function call(path, payload) {
   const r = await fetch(
     '/api/candidate/' + path,
@@ -36,7 +36,7 @@ function keep() {
   countWords();
   dirtyAnswer();
   work.incomplete = Boolean($('#incomplete')?.checked);
-  work.answer = $('#answer')?.value || '';
+  work.answer = bench?.read() ?? $('#answer')?.value ?? '';
   work.selected = [...view.querySelectorAll('[name=selection]:checked')].map((x) =>
     Number(x.value),
   );
@@ -172,6 +172,7 @@ async function busy(fn) {
 async function advance(state, backup = false) {
   releaseVoice?.();
   releaseVoice = null;
+  bench = null;
   stopClock();
   view.inert = false;
   view.oninput = null;
@@ -298,6 +299,7 @@ function show(data) {
         ${voice && data.transition ? '<p class="bridge">' + esc(data.transition) + '</p>' : ''}
         <h1 id="prompt" tabindex="-1">${esc(q.text)}</h1>
         ${q.minutes ? '<div class="taskInfo">' + esc(q.difficulty) + ' · ' + esc(q.minutes) + ' min target</div>' : ''}
+        ${q.mode === 'workspace' ? '<div class="wbPath">' + q.tools.map((t) => '<button type="button" data-jump="' + esc(t) + '">' + esc(benchLabels[t]) + '</button>').join('') + '</div>' : ''}
         ${q.evidence ? '<blockquote>Resume · Page ' + esc(q.page) + (q.text.includes(q.evidence) ? '' : '<br>' + esc(q.evidence)) + '</blockquote>' : ''}
         ${q.mode === 'repo' && q.repo ? '<p><a href="' + esc(q.repo) + '" target="_blank" rel="noopener noreferrer">Open source on GitHub ↗</a></p>' : ''}
         ${q.expectedOutput && q.expectedOutput !== mode.label && !defaultOutputs.has(q.expectedOutput) ? '<p>' + esc(q.expectedOutput) + '</p>' : ''}
@@ -363,7 +365,8 @@ function show(data) {
     );
     help.disabled = work.hints >= 2;
   }
-  if ($('#answer') && work.answer !== undefined) $('#answer').value = work.answer;
+  if (q.mode === 'workspace') bench = mountBench(view, q, work.answer, keep);
+  else if ($('#answer') && work.answer !== undefined) $('#answer').value = work.answer;
   mountParts();
   countWords();
   for (const el of view.querySelectorAll('[name=selection]'))
@@ -375,11 +378,20 @@ function show(data) {
   }
   view.oninput = keep;
   if ($('#runTask')) mountEditor(q);
-  if (voice) releaseVoice = mountSpeech(q, !work.answer && !work.incomplete);
+  if (voice || (bench && q.tools.includes('voice')))
+    releaseVoice = mountSpeech(q, !work.answer && !work.incomplete);
   const coaching = conversationControls(q, tools, voice, () => submit(true));
   startClock(data);
   if (local) dirtyAnswer();
   function submit(skip) {
+    if (bench && !skip) {
+      const issue = bench.issue();
+      if (issue) {
+        warn.textContent = issue;
+        warn.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+    }
     if (!skip)
       for (const field of view.querySelectorAll('[data-part]')) {
         field.setCustomValidity(field.value && !field.value.trim() ? 'Enter an answer.' : '');
@@ -442,7 +454,7 @@ function readAnswer(q, skip) {
   const selected = skip
     ? []
     : [...view.querySelectorAll('[name=selection]:checked')].map((el) => Number(el.value));
-  let answer = skip ? '' : $('#answer')?.value.trim() || '';
+  let answer = skip ? '' : (bench?.read() ?? $('#answer')?.value.trim() ?? '');
   if (!skip && advanced(q.mode)) {
     const payload = {
       notes: answer,

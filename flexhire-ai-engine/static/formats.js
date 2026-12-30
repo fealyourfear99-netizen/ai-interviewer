@@ -1,4 +1,5 @@
 const modeNames = {
+  workspace: 'Combined workspace',
   custom: 'Custom task · build fields',
   email: 'Email draft',
   roleplay: 'Customer roleplay',
@@ -24,7 +25,100 @@ const exampleTables = {
     { id: 3, customer: 'Asha', amount: 100 },
   ],
 };
+// Prefer an explicit deliverable, and leave executable tasks in their isolated runners.
+
+function combineTools(text, hint = '') {
+  const s = (hint.trim() || text).toLowerCase().replace(/\s+/g, ' ');
+  if (
+    /\b(sql|leetcode|javascript|python|github|repo|pull request|pr diff|implementation|implement|array|algorithm|code|query|function|notebook|repository|code review|compiler|debug|multiple choice|choose one|select all|role[ -]?play)\b/.test(
+      s,
+    )
+  )
+    return [];
+  const chart = /\b(chart|graph|plot|visuali[sz]e|bar graph|visualisation)\b/.test(s);
+  const sheet =
+    chart ||
+    /\b(spreadsheet|worksheet|excel|sales data|sales figures|revenue data|data table|table of|dataset|csv|tabulate|quarterly sales|monthly sales)\b/.test(
+      s,
+    );
+  const calculate =
+    /\b(calculate|estimate|budget|profit|margin|growth|sum|total|percentage|average|calculator|hisaab|nikalo|compute)\b/.test(
+      s,
+    );
+  const diagram = /\b(diagram|architecture|whiteboard|flowchart|system design|draw|sketch)\b/.test(
+    s,
+  );
+  const email =
+    /\be-?mail\b/.test(s) && /\b(draft|compose|send|write|reply|likho|email the)\b/.test(s);
+  const voice =
+    /\b(verbally|voice|speak|spoken|aloud|orally|present|record|bol|bolkar|samjhao|walk me through)\b/.test(
+      s,
+    ) ||
+    (/\b(then|and|aur|phir) (explain|describe|discuss|justify)\b/.test(s) &&
+      !/in writing|written/.test(s));
+  const notes =
+    /\b(summarize|summarise|summary|notes|written|in writing|report|recommendation|justification|memo|proposal|reasoning|likh kar)\b/.test(
+      s,
+    );
+  if (
+    /^(explain|describe|what is|how does|how would you)\b/.test(s) &&
+    !/\b(and|then|aur) (draw|plot|write|create|calculate|draft|build|present)\b/.test(s)
+  )
+    return [];
+  const tools = [];
+  if (sheet) tools.push('sheet');
+  if (chart) tools.push('chart');
+  if (
+    calculate ||
+    (sheet &&
+      /\b(analy[sz]e|analysis|compare|growth|sales|data|visually|analyse|analyze)\b/.test(s))
+  )
+    tools.push('calculator');
+  if (diagram && !chart) tools.push('diagram');
+  if (email) tools.push('email');
+  if (
+    notes ||
+    (calculate &&
+      /calculate|compute|estimate|nikalo/.test(s) &&
+      !voice &&
+      !email &&
+      !diagram &&
+      !sheet)
+  )
+    tools.push('notes');
+  if (voice) tools.push('voice');
+  return tools.length >= 2 ? tools : [];
+}
+function layoutKey(q) {
+  return JSON.stringify([
+    q.text.trim(),
+    (q.outputHint || '').trim(),
+    q.tools || [],
+    q.seedRows || [],
+  ]);
+}
+function layoutIssue(q) {
+  const tools = q.tools || [];
+  if (
+    tools.length < 2 ||
+    new Set(tools).size !== tools.length ||
+    tools.some((t) => !Object.hasOwn(benchLabels, t))
+  )
+    return 'Choose at least two different tools';
+  if (tools.includes('chart') && !tools.includes('sheet'))
+    return 'Connect the chart to a spreadsheet';
+  if (q.layoutApproval !== layoutKey(q)) return 'Preview and approve the workspace';
+  return '';
+}
 function predictMode(text, hint = '', base = 'voice') {
+  const tools = combineTools(text, hint);
+  if (tools.length)
+    return {
+      m: 'workspace',
+      tools,
+      confidence: 'high',
+      reason: tools.map((t) => benchLabels[t]).join(' + '),
+    };
   const classify = (value) => {
     const s = value.toLowerCase().replace(/\s+/g, ' ');
     const result = (m, reason, confidence = 'high') => ({ m, reason, confidence });
@@ -185,6 +279,12 @@ function syncMode(q, manual) {
   }
   if (!q.modeOverride) q.mode = guess.m;
   q.modeConfidence = guess.confidence;
+  if (q.mode === 'workspace') {
+    const next = (!q.modeOverride && guess.tools) ||
+      (q.tools?.length && q.tools) || ['notes', 'voice'];
+    q.tools = [...next];
+    if (!q.tools.includes('sheet')) q.seedRows = [];
+  }
   q.kind = workspace(q.mode);
   if (q.mode === 'custom' && !q.parts?.length)
     q.parts = [
@@ -235,6 +335,7 @@ function formatIssue(q) {
     return 'Workspace unavailable. Choose a backup';
 
   if (!q.mode) return '';
+  if (q.mode === 'workspace') return layoutIssue(q);
   if (q.mode === 'roleplay' && !q.reply?.trim()) return 'Write the customer follow-up';
   if (q.mode === 'custom') {
     if (!q.parts?.length || q.parts.length > 6) return 'Choose one to six fields';
@@ -305,7 +406,8 @@ function formatControls(q) {
       'text',
       'maxlength="240" placeholder="e.g. Write a SQL query"',
     ) +
-    '<button type="button" id="customTask" class="outline">Build custom fields</button> ' +
+    '<button type="button" id="combine" class="outline">Combine tools</button> ' +
+    '<button type="button" id="customTask"  class="outline">Build custom fields</button> ' +
     btn('askMode', 'Check format with AI', 'Sparkles', 'outline') +
     (!state.jd ? field('Skill ID', 'skill', q.skillId || 'core', 'text', 'maxlength="60"') : '') +
     '</div>'
@@ -369,6 +471,7 @@ function bindDesigner(q) {
   };
 }
 function modeExtras(q) {
+  if (q.mode === 'workspace') return builderMarkup(q);
   if (q.mode === 'custom') return taskDesigner(q);
   if (q.mode === 'roleplay')
     return (
@@ -460,6 +563,7 @@ function readFormat(q) {
 }
 function bindFormat(q) {
   bindDesigner(q);
+  bindBuilder(q);
   $('#customTask').onclick = () => {
     collect();
     syncMode(q, 'custom');
@@ -487,9 +591,11 @@ function bindFormat(q) {
     if (el.id === 'question' && $('#expectedAnswer').value === q.expectedAnswer)
       $('#expectedAnswer').value = '';
     const old = q.mode;
+    const previous = JSON.stringify(q.tools);
     collect();
     const guess = syncMode(q);
-    if (old === q.mode) {
+    if (old === q.mode && (q.mode !== 'workspace' || previous === JSON.stringify(q.tools))) {
+      if (q.mode === 'workspace') refreshApproval(q);
       describeMode(q, guess);
       return;
     }
@@ -500,7 +606,13 @@ function bindFormat(q) {
     next.setSelectionRange(pos, pos);
   };
   $('#question').oninput = update;
+  for (const field of [$('#question'), $('#outputHint')]) {
+    field.addEventListener('change', () => {
+      if (field.isConnected) suggestWorkspace(q);
+    });
+  }
   $('#outputHint').oninput = update;
+  if (q.text && q.modeConfidence === 'low') suggestWorkspace(q);
 }
 async function choiceAction(action, i) {
   collect();
@@ -561,6 +673,7 @@ async function checkModeWithAI() {
         result.confidence +
         ' confidence\n' +
         result.reason +
+        (result.tools?.length ? '\n' + result.tools.map((t) => benchLabels[t]).join(' + ') : '') +
         (result.parts?.length
           ? '\nProposed fields (replaces existing fields):\n' +
             result.parts
@@ -581,6 +694,7 @@ async function checkModeWithAI() {
   collect();
   if (result.mode === 'custom' && result.parts?.length) q.parts = result.parts;
   if (result.mode === 'roleplay' && result.reply) q.reply = result.reply;
+  if (result.mode === 'workspace') q.tools = result.tools;
   syncMode(q, result.mode);
   q.modeConfidence = result.confidence;
   drawEditor();

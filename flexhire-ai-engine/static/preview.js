@@ -33,7 +33,7 @@ function renderScreen() {
   const body = $('#stage');
   if (
     advanced(q.mode) ||
-    ['mcq', 'multi', 'written', 'sql', 'email', 'custom', 'roleplay'].includes(q.mode)
+    ['workspace', 'mcq', 'multi', 'written', 'sql', 'email', 'custom', 'roleplay'].includes(q.mode)
   ) {
     body.innerHTML =
       '<div class="work">' +
@@ -46,7 +46,8 @@ function renderScreen() {
       responseFields(q) +
       btn('edit', 'Edit question', 'Pencil', 'outline', index) +
       '</div>';
-    mountLab(q);
+    if (q.mode === 'workspace') mountBench(body, q);
+    else mountLab(q);
     if (q.mode === 'sql')
       $('#runTask').onclick = async () => {
         try {

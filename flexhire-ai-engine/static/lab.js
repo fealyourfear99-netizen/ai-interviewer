@@ -501,6 +501,7 @@ function mountLab(q, d = {}, save = () => {}) {
 }
 
 function responseReview(x) {
+  if (x.mode === 'workspace') return benchReview(x.answer);
   if (!advanced(x.mode) || !x.answer) return esc(x.answer || 'Skipped');
   try {
     const d = JSON.parse(x.answer);

@@ -102,3 +102,15 @@ The recruiter approves a format per item. For an unclear custom prompt, choose *
 - Spoken turns use browser speech synthesis and opt-in browser dictation. Word timing is estimated if the browser emits no boundaries. Check microphone and language support on a target device before release.
 - JavaScript custom input runs separately from the recruiter's cases. Repository work edits the approved excerpts only.
 - Run `TEST_ROOM=1 node tests/test_studio.mjs` from the repository root with Studio Python dependencies, Playwright and Chromium installed. Set `STUDIO_PYTHON` to the virtual environment's Python. The localhost test uses synthetic interviews, simulated speech and in-memory SQLite. Set `ROOM_SHOTS=1` for screenshots under `/tmp`.
+
+### Combined workspaces (CR03)
+
+In the question editor, try “Analyze monthly sales data, chart revenue and present your findings.” Automatic matching uses the expected output first. For an unclear question with a configured model, leaving the question field can request a recommendation using only the question and expected output. You can also use **Combine tools** or **Check format with AI**. Offline matching and manual selection work without provider keys.
+
+1. Select two or more tools. A chart uses a spreadsheet. The optional starter data takes one label and number per line, for example `North, 120`. Limit 20 rows.
+2. Choose **Preview workspace** and try the tools. Preview edits are disposable. Approve the workspace, save the question and review the interview. Reapprove after changing the question, expected output, tool set or starter data.
+3. Candidates can jump between tools. The chart follows the sheet. The calculator is scratch space. Diagram, email draft, notes, sheet, chart type and voice transcript are saved as a single response. The recruiter grades that question once.
+
+The server accepts only built-in tools and validated response data. Code, SQL, notebooks and repository tasks keep their dedicated workspaces. A layout snapshot checks that the approval is current. The authenticated recruiter API enforces who can publish.
+
+For local testing run the offline Studio on port 8177, then run `python check_workbench.py` with Chrome and Playwright installed. From the repository root, install the pinned notebook runtime with `npm ci --prefix flexhire-ai-engine/runtime` and use `TEST_ROOM=1 node tests/test_studio.mjs` with STUDIO_PYTHON pointing to the engine environment. Both tests use synthetic content. The provider proposal and speech interactions are simulated.

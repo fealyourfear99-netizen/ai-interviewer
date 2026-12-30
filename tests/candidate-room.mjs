@@ -6,10 +6,11 @@ import { chromium } from 'playwright';
 
 const tools = { window: { addEventListener() {} }, starter: 'function solve(input) {}' };
 vm.createContext(tools);
-vm.runInContext(
-  readFileSync(new URL('../flexhire-ai-engine/static/formats.js', import.meta.url), 'utf8'),
-  tools,
-);
+for (const file of ['workbench', 'formats'])
+  vm.runInContext(
+    readFileSync(new URL('../flexhire-ai-engine/static/' + file + '.js', import.meta.url), 'utf8'),
+    tools,
+  );
 const { predictMode, syncMode, formatIssue } = tools;
 for (const [prompt, mode] of [
   ['Explain how you would solve Two Sum on LeetCode', 'voice'],
@@ -24,6 +25,11 @@ for (const [prompt, mode] of [
   ['Rank the proposed changes by impact', 'custom'],
   ['Implement binary search and explain its complexity', 'hybrid'],
   ['Write a function that finds duplicates', 'code'],
+  ['Analyze sales data, plot a chart and explain your findings verbally', 'workspace'],
+  ['Sales data ka graph banao aur bolkar samjhao', 'workspace'],
+  ['Estimate our budget and draft an email to the client', 'workspace'],
+  ['Draw a diagram and explain the trade-offs', 'workspace'],
+  ['Explain what a bar chart means', 'voice'],
   ['Explain your approach to testing', 'voice'],
 ])
   assert.equal(predictMode(prompt).m, mode, prompt);
@@ -35,6 +41,20 @@ assert.equal(formatIssue(custom), '');
 assert.equal(custom.mode, 'written');
 assert.equal(predictMode('Review a GitHub repository', 'Spoken explanation').m, 'voice');
 export async function exerciseRoom({ base, app, db, request, notice }) {
+  const combined = {
+    kind: 'voice',
+    text: 'Analyze sales data, plot a chart and explain your findings verbally.',
+    seedRows: [
+      ['North', '120'],
+      ['West', '80'],
+      ['South', '145'],
+    ],
+  };
+  syncMode(combined);
+  assert.deepEqual([...combined.tools], ['sheet', 'chart', 'calculator', 'voice']);
+  assert.match(formatIssue(combined), /approve/);
+  combined.layoutApproval = tools.layoutKey(combined);
+  assert.equal(formatIssue(combined), '');
   const items = [
     { text: 'Describe a time you resolved a disagreement.', kind: 'voice', mode: 'voice' },
     {
@@ -105,6 +125,7 @@ export async function exerciseRoom({ base, app, db, request, notice }) {
         { kind: 'long', label: 'Justification' },
       ],
     },
+    combined,
   ].map((x, i) => ({
     ...x,
     locked: true,
@@ -157,7 +178,8 @@ addEventListener('message',async e=>{
       page.on('response', async (r) => {
         if (r.url().endsWith('/api/studio/candidate') && r.ok()) {
           const raw = await r.text().catch(() => '');
-          if (/PRIVATE_RUBRIC|"expected":"8478"/.test(raw)) errors.push('Private content leaked');
+          if (/PRIVATE_RUBRIC|layoutApproval|"expected":"8478"/.test(raw))
+            errors.push('Private content leaked');
         }
       });
       await page.addInitScript(() => {
@@ -357,13 +379,44 @@ addEventListener('message',async e=>{
         assert.equal(await el('#part0').inputValue(), 'Approve');
         await el('#part2').fill('Duplicate charge confirmed.');
         await click('#sendAnswer');
+        await check('workspace');
+        assert.match(await el('.wbTotals').innerText(), /345/);
+        await el('[aria-label="Row 2 value"]').fill('125');
+        assert.match(await el('.wbTotals').innerText(), /390/);
+        assert.equal(await el('.wbPlot rect').count(), 3);
+        await el('.wbShape').selectOption('line');
+        await el('.wbPlot polyline').waitFor();
+        await el('[aria-label="First number"]').fill('390');
+        await el('[aria-label="Operation"]').selectOption('÷');
+        await el('[aria-label="Second number"]').fill('3');
+        assert.equal(await el('.wbMath output').innerText(), '130');
+        await el('#autosave').getByText('Saved on server').waitFor();
+        await el('body').evaluate(() => sessionStorage.clear());
+        await page.reload();
+        await check('workspace');
+        assert.equal(await el('[aria-label="Row 2 value"]').inputValue(), '125');
+        assert.equal(await el('.wbShape').inputValue(), 'line');
+        await click('#mic');
+        await click('#mic');
+        assert.match(await el('#answer').inputValue(), /agreed/);
+        await el('#answer').fill('South leads with 145, versus the average of 130.');
+        await click('#sendAnswer');
         await el('#step').getByText('Complete').waitFor();
         assert.deepEqual(errors, []);
         const reports = await request('/api/studio/review/' + job.id, { route: 'resume/reports' });
         const report = reports.find((x) => x.candidateName === id);
-        assert.equal(report.memory.turns.length, 16);
+        assert.equal(report.memory.turns.length, 17);
         const history = report.responses;
         assert.equal(history.length, items.length);
+        assert.deepEqual(JSON.parse(history[14].answer), {
+          sheet: [
+            ['North', '120'],
+            ['West', '125'],
+            ['South', '145'],
+          ],
+          chart: 'line',
+          voice: 'South leads with 145, versus the average of 130.',
+        });
         assert.match(history[6].answer, /2.*4/s);
         assert.match(history[7].answer, /input \+ 1/);
         assert.match(history[8].answer, /constant time/);
