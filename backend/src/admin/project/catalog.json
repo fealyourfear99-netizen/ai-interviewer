@@ -1282,6 +1282,14 @@
         "stage": "Pending"
       },
       {
+        "id": "CR02",
+        "title": "Adaptive assessment workspaces",
+        "how": "Confirm the expected output, review any proposed custom fields or customer follow-up and publish only validated tasks. Use built-in controls for each question. Keep grading keys and future dialogue private.",
+        "check": "Run check_formats.py and TEST_ROOM=1 node tests/test_studio.mjs with the pinned notebook runtime installed. Verify 14 modes and 16 turns at desktop and phone widths, hint limits, restored drafts and recruiter report answers. Record simulated providers separately.",
+        "stage": "Pending",
+        "dependsOn": ["CR01"]
+      },
+      {
         "id": "A03",
         "title": "Mode switching & Monaco editor",
         "how": "Piyush ke question.ready event se voice, MCQ ya editor kholo. Monaco mein language selector, starter code, syntax highlighting, line numbers aur keyboard shortcuts configure karo.",

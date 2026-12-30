@@ -1,4 +1,10 @@
 const roomModes = {
+  email: { label: 'Email draft', render: taskFields },
+  custom: { label: 'Case study', render: taskFields },
+  roleplay: {
+    label: 'Customer roleplay',
+    render: (q, preview) => (preview ? '<p>Follow-up · ' + esc(q.reply) + '</p>' : spokenFields()),
+  },
   voice: { label: 'Spoken answer', render: () => spokenFields() },
   written: {
     label: 'Written answer',
@@ -125,4 +131,86 @@ function showRun(data) {
     ? grid(data.columns, data.rows) +
       (data.truncated ? 'First 50 rows' : data.rows.length + ' rows')
     : data.passed + ' / ' + data.total + ' tests passed';
+}
+
+function taskFields(q) {
+  const email = q.mode === 'email';
+  const parts = email
+    ? [
+        { label: 'Subject', kind: 'short' },
+        { label: 'Message', kind: 'long' },
+      ]
+    : q.parts;
+  return (
+    '<div class="entryParts"><strong>' +
+    (email ? 'New message' : 'Your response') +
+    '</strong><small>' +
+    (email ? 'Draft only · No email will be sent' : parts.length + ' required fields') +
+    '</small>' +
+    parts
+      .map((p, i) => {
+        const attrs = ' data-part required id="part' + i + '"';
+        const field =
+          p.kind === 'choice'
+            ? '<select' +
+              attrs +
+              '><option value="">Choose an option</option>' +
+              p.options
+                .map((o) => '<option value="' + esc(o) + '">' + esc(o) + '</option>')
+                .join('') +
+              '</select>'
+            : p.kind === 'long'
+              ? '<textarea' + attrs + ' rows="' + (email ? 9 : 4) + '" maxlength="6000"></textarea>'
+              : '<input' +
+                attrs +
+                ' maxlength="200" ' +
+                (p.kind === 'number'
+                  ? 'inputmode="decimal" pattern="-?[0-9]+([.][0-9]+)?" title="Enter a number, for example 12.5"'
+                  : '') +
+                '>';
+        return '<label>' + esc(p.label) + field + '</label>';
+      })
+      .join('') +
+    '<textarea id="answer" hidden></textarea></div>'
+  );
+}
+function mountParts() {
+  const box = $('.entryParts');
+  if (!box) return;
+  const fields = [...box.querySelectorAll('[data-part]')],
+    answer = $('#answer');
+  if (answer.value) {
+    try {
+      const values = JSON.parse(answer.value);
+      fields.forEach((el, i) => (el.value = values[i] ?? ''));
+    } catch {
+      answer.value = '';
+    }
+  }
+  box.oninput = () => {
+    const values = fields.map((el) => el.value);
+    answer.value = values.some((v) => v.trim()) ? JSON.stringify(values) : '';
+  };
+}
+function voiceRibbon() {
+  const lines = Array.from({ length: 30 }, (_, i) => {
+    const t = i / 29;
+    let path = '';
+    for (let x = 0; x <= 500; x += 4) {
+      const envelope = Math.sin((Math.PI * x) / 500) ** 2;
+      const y =
+        65 +
+        envelope *
+          (38 * Math.sin(x / 48 + 3 * t) +
+            18 * Math.cos(x / 22 - 3 * t) +
+            10 * Math.sin(x / 80 + t * 6));
+      path += (x ? 'L' : 'M') + x + ' ' + y.toFixed(1);
+    }
+    return '<path d="' + path + '" opacity="' + (i % 7 ? 0.42 : 0.95) + '"/>';
+  });
+  return (
+    '<svg class="ribbon" viewBox="0 0 500 130" aria-hidden="true"><defs><linearGradient id="spectrum"><stop stop-color="#40bf91"/><stop offset=".52" stop-color="#9bffde"/><stop offset="1" stop-color="#ffe993"/></linearGradient></defs><g fill="none" stroke="url(#spectrum)">' +
+    lines.join('') +
+    '</g></svg>'
+  );
 }

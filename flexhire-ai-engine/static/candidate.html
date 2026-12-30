@@ -6,13 +6,24 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>FlexHire · Interview</title>
     <link rel="stylesheet" href="/studio.css" />
-    <link rel="stylesheet" href="/candidate.css" />
     <link rel="stylesheet" href="/formats.css" />
+    <link rel="stylesheet" href="/candidate.css" />
   </head>
   <body class="candidate">
     <article>
-      <div class="row"><strong>FlexHire</strong><span id="step">Interview</span></div>
-      <section hidden id="interviewClock"></section>
+      <header class="mast">
+        <div class="identity">
+          <svg width="31" height="31" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+            <path d="M3 5h17v5H8v17H3zM11 13h16v14h-5v-9H11z" />
+            <circle cx="25" cy="7" r="3" /></svg
+          ><strong>FlexHire</strong><span id="role"></span>
+        </div>
+        <div class="journey">
+          <span id="step">Interview</span>
+          <div id="track" aria-hidden="true"></div>
+        </div>
+        <section hidden id="interviewClock"></section>
+      </header>
       <section id="content">Opening your interview…</section>
       <p role="alert" id="warning"></p>
     </article>

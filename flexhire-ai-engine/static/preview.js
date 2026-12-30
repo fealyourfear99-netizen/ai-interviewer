@@ -31,7 +31,10 @@ function renderScreen() {
     '<span>Question preview</span>' +
     btn('rubric', 'Expected answer', '', 'outline', index);
   const body = $('#stage');
-  if (advanced(q.mode) || ['mcq', 'multi', 'written', 'sql'].includes(q.mode)) {
+  if (
+    advanced(q.mode) ||
+    ['mcq', 'multi', 'written', 'sql', 'email', 'custom', 'roleplay'].includes(q.mode)
+  ) {
     body.innerHTML =
       '<div class="work">' +
       rowInfo(q, index) +

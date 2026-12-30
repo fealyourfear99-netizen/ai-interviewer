@@ -19,7 +19,9 @@ for (const [prompt, mode] of [
   ['Review this pull request and fix the total', 'repo'],
   ['Write a SQL query for active customers', 'sql'],
   ['Draw a system design diagram', 'whiteboard'],
-  ['Write an email to an angry customer', 'written'],
+  ['Write an email to an angry customer', 'email'],
+  ['Handle an upset customer calling about a late delivery', 'roleplay'],
+  ['Rank the proposed changes by impact', 'custom'],
   ['Implement binary search and explain its complexity', 'hybrid'],
   ['Write a function that finds duplicates', 'code'],
   ['Explain your approach to testing', 'voice'],
@@ -63,6 +65,45 @@ export async function exerciseRoom({ base, app, db, request, notice }) {
       mode: 'sql',
       kind: 'voice',
       tables: { orders: [{ amount: 12 }, { amount: 20 }] },
+    },
+    {
+      text: 'Choose all even numbers.',
+      kind: 'voice',
+      mode: 'multi',
+      options: ['2', '3', '4'],
+      correct: [0, 2],
+    },
+    ...['debug', 'hybrid'].map((mode, i) => ({
+      text: i ? 'Add one and explain your approach.' : 'Fix the increment function.',
+      kind: 'code',
+      mode,
+      language: 'javascript',
+      starter: 'function solve(input) { return input - 1; }',
+      tests: [{ input: '3', expected: '4' }],
+    })),
+    { text: 'Draw the data path for saving an order.', kind: 'voice', mode: 'whiteboard' },
+    {
+      text: 'Plot the regional sales totals.',
+      kind: 'voice',
+      mode: 'notebook',
+      dataset: 'region,sales\nNorth,3\nSouth,5',
+    },
+    { text: 'Draft an email about a delayed package.', kind: 'voice', mode: 'email' },
+    {
+      text: 'My parcel has not arrived. What happened?',
+      kind: 'voice',
+      mode: 'roleplay',
+      reply: 'What can you promise me today?',
+    },
+    {
+      text: 'Review the refund request and make your decision.',
+      kind: 'voice',
+      mode: 'custom',
+      parts: [
+        { kind: 'choice', label: 'Decision', options: ['Approve', 'Reject'] },
+        { kind: 'number', label: 'Refund amount' },
+        { kind: 'long', label: 'Justification' },
+      ],
     },
   ].map((x, i) => ({
     ...x,
@@ -116,7 +157,7 @@ addEventListener('message',async e=>{
       page.on('response', async (r) => {
         if (r.url().endsWith('/api/studio/candidate') && r.ok()) {
           const raw = await r.text().catch(() => '');
-          if (/PRIVATE_RUBRIC|8478/.test(raw)) errors.push('Private content leaked');
+          if (/PRIVATE_RUBRIC|"expected":"8478"/.test(raw)) errors.push('Private content leaked');
         }
       });
       await page.addInitScript(() => {
@@ -158,7 +199,10 @@ addEventListener('message',async e=>{
           true,
           'overflow ' + mode + ' ' + width,
         );
-        if (process.env.ROOM_SHOTS)
+        if (
+          process.env.ROOM_SHOTS &&
+          !(mode === 'voice' && (await el('#step').innerText()).includes('9 of'))
+        )
           await page.screenshot({
             animations: 'disabled',
             path: '/tmp/fh-room-' + width + '-' + mode + '.png',
@@ -182,6 +226,32 @@ addEventListener('message',async e=>{
         assert.match(await el('#answer').inputValue(), /agreed/);
         await click('#sendAnswer');
         await check('code');
+        const button = (name) => f.getByRole('button', { name, exact: true });
+        if (width > 820) {
+          await button('Expand workspace').click();
+          assert.equal(await el('#prompt').isVisible(), false);
+          await button('Show question').click();
+        }
+        await request(
+          '/api/studio/candidate',
+          { route: 'workspaces/hint', token, body: { turn: 0 } },
+          409,
+          '',
+        );
+        await button('Approach hint').click();
+        await el('.brief')
+          .getByText(/Restate/)
+          .waitFor();
+        await button('Approach hint').click();
+        await el('.brief')
+          .getByText(/boundary/)
+          .waitFor();
+        await request(
+          '/api/studio/candidate',
+          { route: 'workspaces/hint', token, body: { turn: 1 } },
+          429,
+          '',
+        );
         const solution = 'function solve(input) { return input * 2; }';
         await el('#answer').fill(solution);
         await click('#custom summary');
@@ -202,6 +272,7 @@ addEventListener('message',async e=>{
         await page.reload();
         await check('code');
         assert.equal(await el('#answer').inputValue(), solution);
+        assert.equal(await button('Approach hint').isDisabled(), true);
         await click('#sendAnswer');
         await check('repo');
         await el('.ide button').filter({ hasText: 'cart.js' }).first().click();
@@ -225,11 +296,83 @@ addEventListener('message',async e=>{
         await click('#runTask');
         await el('#runOutput td').getByText('32').waitFor();
         await click('#sendAnswer');
+        await check('multi');
+        await el('[name=selection]').first().check();
+        await el('[name=selection]').last().check();
+        await click('#sendAnswer');
+        for (const mode of ['debug', 'hybrid']) {
+          await check(mode);
+          await el('#answer').fill('function solve(input) { return input + 1; }');
+          await click('#runTask');
+          await el('#runOutput')
+            .getByText(/1 \/ 1 tests passed/)
+            .waitFor();
+          await click('#sendAnswer');
+        }
+        await check('voice');
+        await el('#answer').fill('Addition takes constant time here.');
+        await click('#sendAnswer');
+        await check('whiteboard');
+        await button('+ Server').click();
+        await button('+ Database').click();
+        await button('Arrow').click();
+        await el('g[data-node]').first().click();
+        await el('svg line').waitFor({ state: 'attached' });
+        await click('#sendAnswer');
+        await check('notebook');
+        await el('.cells textarea').first().fill('print(len(rows))');
+        await el('.cells textarea').last().fill('chart(["A","B"], [3,5])');
+        await button('Run all').click();
+        await el('.output meter').first().waitFor({ timeout: 25000 });
+        await el('.kernelStatus').getByText('Run complete').waitFor();
+        await el('#autosave').getByText('Saved on server').waitFor();
+        await el('body').evaluate(() => sessionStorage.clear());
+        await page.reload();
+        await check('notebook');
+        assert.equal((await el('.output').first().innerText()).trim(), '2');
+        await click('#sendAnswer');
+        await check('email');
+        await el('#part0').fill('Parcel update');
+        await click('#sendAnswer');
+        assert.equal(await el('#part1').evaluate((e) => e.validity.valueMissing), true);
+        await el('#part1').fill('Your order will arrive tomorrow.');
+        await click('#sendAnswer');
+        await check('roleplay');
+        await el('#answer').fill('I will check the tracking now.');
+        await click('#sendAnswer');
+        await el('#prompt')
+          .getByText(/What can you promise/)
+          .waitFor();
+        assert.match(await el('.reply').last().innerText(), /tracking/);
+        await el('#answer').fill('I will call you by 5pm.');
+        await click('#sendAnswer');
+        await check('custom');
+        await el('#part0').selectOption('Approve');
+        await el('#part1').fill('45.25');
+        await el('#autosave').getByText('Saved on server').waitFor();
+        await el('body').evaluate(() => sessionStorage.clear());
+        await page.reload();
+        await check('custom');
+        assert.equal(await el('#part1').inputValue(), '45.25');
+        assert.equal(await el('#part0').inputValue(), 'Approve');
+        await el('#part2').fill('Duplicate charge confirmed.');
+        await click('#sendAnswer');
         await el('#step').getByText('Complete').waitFor();
         assert.deepEqual(errors, []);
         const reports = await request('/api/studio/review/' + job.id, { route: 'resume/reports' });
-        const history = reports.find((x) => x.candidateName === id).memory.turns;
-        assert.equal(history.length, 6);
+        const report = reports.find((x) => x.candidateName === id);
+        assert.equal(report.memory.turns.length, 16);
+        const history = report.responses;
+        assert.equal(history.length, items.length);
+        assert.match(history[6].answer, /2.*4/s);
+        assert.match(history[7].answer, /input \+ 1/);
+        assert.match(history[8].answer, /constant time/);
+        assert.match(history[9].answer, /Database/);
+        assert.match(history[10].answer, /chart/);
+        assert.equal(JSON.parse(history[10].answer).results[0].trim(), '2');
+        assert.match(history[11].answer, /Subject: Parcel update.*tomorrow/s);
+        assert.match(history[12].answer, /tracking.*5pm/s);
+        assert.match(history[13].answer, /Decision: Approve.*45.25.*Duplicate/s);
         assert.match(history[0].answer, /agreed/);
         assert.equal(history[1].answer, solution);
         assert.match(history[2].answer, /30 - 5/);

@@ -1,4 +1,7 @@
 const modeNames = {
+  custom: 'Custom task · build fields',
+  email: 'Email draft',
+  roleplay: 'Customer roleplay',
   notebook: 'Python notebook',
   whiteboard: 'Whiteboard',
   voice: 'Spoken',
@@ -25,6 +28,42 @@ function predictMode(text, hint = '', base = 'voice') {
   const classify = (value) => {
     const s = value.toLowerCase().replace(/\s+/g, ' ');
     const result = (m, reason, confidence = 'high') => ({ m, reason, confidence });
+    if (
+      /^(?:explain|describe|kaise|samjha\w*)\b/.test(s) &&
+      !/\b(?:then|and) (?:write|draw|code|implement|build|run)\b/.test(s)
+    )
+      return result('voice', 'Verbal explanation of a topic');
+    if (
+      /^(?:email|e-mail|email draft)$|\b(?:compose|draft|write|send|reply to|respond to)\b.{0,55}\be-?mail\b|\bemail (?:likho|banao)\b/.test(
+        s,
+      )
+    )
+      return result('email', 'An email draft needs a subject and message');
+    if (
+      /^(?:role[ -]?play|simulate|pretend|act as|handle (?:a |an |the )?(?:upset|angry|frustrated)|convince (?:a |the )?(?:client|customer))\b|\b(?:role[ -]?play|mock sales call|customer simulation|angry customer.{0,50}(?:convince|calm))\b/.test(
+        s,
+      )
+    )
+      return result('roleplay', 'A two-turn customer conversation');
+    if (
+      /^(?:custom|structured response|case study|fill (?:in |out )?(?:the )?(?:form|fields)|prioriti[sz]e (?:these|the)|rank (?:these|the))\b/.test(
+        s,
+      )
+    )
+      return result('custom', 'Choose the fields for this task');
+    if (
+      /^(?:what is|how does|how would you)\b/.test(s) &&
+      !/\b(?:then|and) (?:write|draw|code|implement|build|run)\b/.test(s)
+    )
+      return result('voice', 'Explain an approach in your own words');
+    if (/^(?:coding|runnable code|javascript code|function implementation)$/.test(s))
+      return result('code', 'Working source code');
+    if (/^(?:repository|code review|pull request|git diff)$/.test(s))
+      return result('repo', 'Review source files');
+    if (/^(?:written|essay|written answer|short answer)$/.test(s))
+      return result('written', 'Written response requested');
+    if (/^(?:repair|fix|debug)\b/.test(s) && /\b(sql|query)\b/.test(s))
+      return result('sql', 'Correct a query');
     if (/^(?:spoken(?: explanation)?|speak|verbal(?: answer)?|oral response|voice)$/.test(s))
       return result('voice', 'Spoken response requested');
     if (
@@ -136,6 +175,8 @@ function predictMode(text, hint = '', base = 'voice') {
     }
   );
 }
+const advancedModeFallback = (m) =>
+  codeMode(m) || ['repo', 'notebook', 'whiteboard', 'sql'].includes(m);
 function syncMode(q, manual) {
   const guess = predictMode(q.text, q.outputHint, q.originalKind || q.kind);
   if (manual !== undefined) {
@@ -145,6 +186,12 @@ function syncMode(q, manual) {
   if (!q.modeOverride) q.mode = guess.m;
   q.modeConfidence = guess.confidence;
   q.kind = workspace(q.mode);
+  if (q.mode === 'custom' && !q.parts?.length)
+    q.parts = [
+      { label: 'Recommendation', kind: 'short', options: [] },
+      { label: 'Reasoning', kind: 'long', options: [] },
+    ];
+  if (!advancedModeFallback(q.mode)) q.fallback = false;
   if (q.kind === 'code') {
     q.starter ||= starter;
     q.language = 'javascript';
@@ -188,6 +235,25 @@ function formatIssue(q) {
     return 'Workspace unavailable. Choose a backup';
 
   if (!q.mode) return '';
+  if (q.mode === 'roleplay' && !q.reply?.trim()) return 'Write the customer follow-up';
+  if (q.mode === 'custom') {
+    if (!q.parts?.length || q.parts.length > 6) return 'Choose one to six fields';
+    const unique = (values) =>
+      values.every((v) => v.trim()) &&
+      new Set(values.map((v) => v.trim().toLowerCase())).size === values.length;
+    if (!unique(q.parts.map((p) => p.label))) return 'Use a different label for each field';
+    if (
+      q.parts.some(
+        (p) =>
+          p.kind === 'choice' &&
+          (p.options.length < 2 ||
+            p.options.length > 8 ||
+            !unique(p.options) ||
+            p.options.some((x) => x.length > 100)),
+      )
+    )
+      return 'Add 2–8 distinct choices per list';
+  }
   if (q.modeConfidence === 'low' && !q.modeOverride) return 'Confirm the answer format';
   if (isChoice(q.mode)) {
     const keys = q.options.map((x) => x.trim().toLowerCase());
@@ -239,6 +305,7 @@ function formatControls(q) {
       'text',
       'maxlength="240" placeholder="e.g. Write a SQL query"',
     ) +
+    '<button type="button" id="customTask" class="outline">Build custom fields</button> ' +
     btn('askMode', 'Check format with AI', 'Sparkles', 'outline') +
     (!state.jd ? field('Skill ID', 'skill', q.skillId || 'core', 'text', 'maxlength="60"') : '') +
     '</div>'
@@ -252,7 +319,64 @@ function describeMode(q, guess) {
     ' · ' +
     (q.modeOverride ? 'Automatic detection paused' : guess.reason);
 }
+function taskDesigner(q) {
+  return `<fieldset id="taskDesigner"><legend>Candidate response fields</legend><p>Choose what a complete answer should contain. Each field is required.</p>
+  ${q.parts
+    .map(
+      (part, i) => `<div class="partRow">
+    <label>Label ${i + 1}<input maxlength="90" value="${esc(part.label)}"></label>
+    <label>Response type<select>${Object.entries({
+      short: 'Short text',
+      long: 'Explanation',
+      number: 'Number',
+      choice: 'Choose one',
+    })
+      .map(
+        ([kind, title]) =>
+          '<option value="' +
+          kind +
+          '" ' +
+          (part.kind === kind ? 'selected' : '') +
+          '>' +
+          title +
+          '</option>',
+      )
+      .join('')}</select></label>
+    <button type="button" data-remove-part="${i}" aria-label="Remove field ${i + 1}" ${q.parts.length === 1 ? 'disabled' : ''}>×</button>
+    <label class="partOptions" ${part.kind === 'choice' ? '' : 'hidden'}>Choices, one per line<textarea rows="3" maxlength="808">${esc((part.options || []).join('\n'))}</textarea></label>
+    </div>`,
+    )
+    .join('')}
+    <button type="button" id="addPart" class="outline" ${q.parts.length === 6 ? 'disabled' : ''}>+ Add a field</button></fieldset>`;
+}
+function bindDesigner(q) {
+  const designer = $('#taskDesigner');
+  if (!designer) return;
+  for (const row of designer.querySelectorAll('.partRow')) {
+    row.querySelector('select').onchange = (e) =>
+      (row.querySelector('.partOptions').hidden = e.target.value !== 'choice');
+    row.querySelector('button').onclick = (e) => {
+      collect();
+      if (q.parts.length > 1) q.parts.splice(Number(e.currentTarget.dataset.removePart), 1);
+      drawEditor();
+    };
+  }
+  $('#addPart').onclick = () => {
+    collect();
+    if (q.parts.length < 6) q.parts.push({ kind: 'short', label: '', options: [] });
+    drawEditor();
+    [...dialog.querySelectorAll('.partRow input')].at(-1).focus();
+  };
+}
 function modeExtras(q) {
+  if (q.mode === 'custom') return taskDesigner(q);
+  if (q.mode === 'roleplay')
+    return (
+      '<label>Customer follow-up<textarea rows="3" id="customerReply" maxlength="600" placeholder="What happens if the package still does not arrive?">' +
+      esc(q.reply || '') +
+      '</textarea></label><p>Write the opening situation in Question. After the first reply, this customer line appears within the same time limit.</p>'
+    );
+  if (q.mode === 'email') return '<p>Candidates draft a subject and message. No email is sent.</p>';
   if (q.mode === 'notebook')
     return (
       '<label>Starter CSV · optional<input type="file" id="seedCSV" accept=".csv"></label><textarea id="seedData" rows="4" maxlength="25000" placeholder="Paste sample CSV or let the candidate load a file">' +
@@ -305,6 +429,23 @@ function modeExtras(q) {
   );
 }
 function readFormat(q) {
+  if ($('#customerReply')) q.reply = $('#customerReply').value.trim();
+  if ($('#taskDesigner'))
+    q.parts = [...dialog.querySelectorAll('.partRow')].map((row) => {
+      const kind = row.querySelector('select').value;
+      return {
+        kind,
+        label: row.querySelector('input').value.trim(),
+        options:
+          kind === 'choice'
+            ? row
+                .querySelector('textarea')
+                .value.split('\n')
+                .map((x) => x.trim())
+                .filter(Boolean)
+            : [],
+      };
+    });
   q.fallback = !!$('#backup')?.checked;
   if ($('#seedData')) q.dataset = $('#seedData').value;
 
@@ -318,6 +459,13 @@ function readFormat(q) {
   }
 }
 function bindFormat(q) {
+  bindDesigner(q);
+  $('#customTask').onclick = () => {
+    collect();
+    syncMode(q, 'custom');
+    drawEditor();
+    $('#taskDesigner input').focus();
+  };
   if ($('#seedCSV'))
     $('#seedCSV').onchange = async (e) => {
       const f = e.target.files[0];
@@ -399,7 +547,12 @@ async function checkModeWithAI() {
   if (q.text.length < 3) throw Error('Write a question first.');
   const req = { text: q.text, outputHint: q.outputHint };
   const result = await api('formats/recommend', req);
-  if ($('#question').value.trim() !== req.text || $('#outputHint').value.trim() !== req.outputHint)
+  if (
+    editor?.item !== q ||
+    !$('#question') ||
+    $('#question').value.trim() !== req.text ||
+    $('#outputHint').value.trim() !== req.outputHint
+  )
     throw Error('Question changed. Retry the format check.');
   if (
     !confirm(
@@ -408,10 +561,26 @@ async function checkModeWithAI() {
         result.confidence +
         ' confidence\n' +
         result.reason +
+        (result.parts?.length
+          ? '\nProposed fields (replaces existing fields):\n' +
+            result.parts
+              .map(
+                (p) =>
+                  p.label +
+                  ' · ' +
+                  p.kind +
+                  (p.options.length ? ' (' + p.options.join(', ') + ')' : ''),
+              )
+              .join('\n')
+          : '') +
+        (result.reply ? '\nReplace customer follow-up with: ' + result.reply : '') +
         '\nUse this format?',
     )
   )
     return;
+  collect();
+  if (result.mode === 'custom' && result.parts?.length) q.parts = result.parts;
+  if (result.mode === 'roleplay' && result.reply) q.reply = result.reply;
   syncMode(q, result.mode);
   q.modeConfidence = result.confidence;
   drawEditor();

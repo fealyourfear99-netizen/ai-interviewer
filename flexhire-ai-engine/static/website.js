@@ -93,12 +93,14 @@ function websiteChat(prompt, options) {
   if (state.role && !state.items.length && state.count)
     return [
       'Ready to draft your questions.',
-      btn('role', 'Generate questions', 'Sparkles', 'mainChoice'),
+      btn('role', 'Generate questions', 'Sparkles', 'mainChoice') +
+        btn('manual', 'Add my own question', 'Plus'),
     ];
   if (state.role && state.items.length)
     return [
       remaining() ? 'Describe the next question or ask me to fill the remaining slots.' : prompt,
       options.replace(/<button[^>]*data-action="(?:manual|chooseManual)"[^>]*>.*?<\/button>/g, '') +
+        (remaining() ? btn('manual', 'Add my own question', 'Plus') : '') +
         btn('role', 'Change setup'),
     ];
   return [prompt, options];

@@ -25,8 +25,15 @@ async function call(path, payload) {
 const resumeKey = 'lab-session-' + room + (window.websiteCall ? '.' + websiteTab : '');
 let work = {},
   draftKey = '';
+function countWords() {
+  if ($('#wordCount')) {
+    const n = $('#answer').value.trim().split(/\s+/).filter(Boolean).length;
+    $('#wordCount').textContent = n + (n === 1 ? ' word' : ' words');
+  }
+}
 function keep() {
   if (!draftKey) return;
+  countWords();
   dirtyAnswer();
   work.incomplete = Boolean($('#incomplete')?.checked);
   work.answer = $('#answer')?.value || '';
@@ -151,7 +158,7 @@ function start(result) {
 }
 async function busy(fn) {
   warn.textContent = '';
-  const controls = [...view.querySelectorAll('button,input,textarea')];
+  const controls = [...view.querySelectorAll('button,input,textarea,select')];
   const saved = controls.map((el) => el.disabled);
   controls.forEach((el) => (el.disabled = true));
   try {
@@ -189,6 +196,7 @@ function show(data) {
     sessionStorage.removeItem(resumeKey);
     document.body.classList.remove('wideLab');
     $('#step').textContent = 'Complete';
+    $('#track').replaceChildren();
     view.innerHTML =
       '<h1>Thank you</h1><p>Your answers have been submitted to the hiring team.</p>';
     if (data.timedOut)
@@ -246,25 +254,23 @@ function show(data) {
       } catch {}
     }
   }
+  if (data.hintsUsed !== undefined) work.hints = data.hintsUsed;
   view.oninput = null;
   document.body.classList.toggle('wideLab', !!mode.wide);
+  $('#role').textContent = info.role;
   $('#step').textContent =
-    (data.resume ? 'Resume · ' : '') +
+    (data.resume ? 'Resume' : 'Question') +
+    ' ' +
     data.number +
     ' of ' +
     data.total +
-    (q.minutes
-      ? ' · ' +
-        mmss(q.timeBudgetSeconds) +
-        ' target · ' +
-        q.difficulty +
-        ' · ' +
-        q.marks +
-        ' pts' +
-        (q.penalty ? ' / −' + q.penalty + ' incorrect' : '')
-      : '') +
     (q.depth ? ' · Follow-up ' + q.depth : '');
-  const voice = q.mode === 'voice';
+  $('#track').innerHTML = Array.from(
+    { length: data.total },
+    (_, i) =>
+      '<i class="' + (i < data.number - 1 ? 'past' : i === data.number - 1 ? 'now' : '') + '"></i>',
+  ).join('');
+  const voice = ['voice', 'roleplay'].includes(q.mode);
   const defaultOutputs = new Set([
     'Spoken explanation',
     'Repository analysis',
@@ -273,36 +279,51 @@ function show(data) {
     'One choice',
     'All matching choices',
     'Written response',
+    'Read-only SQLite query',
+    'Corrected JavaScript solve(input)',
+    'Architecture diagram',
+    'Python analysis notebook',
+    'Complete the requested fields',
+    'Draft an email',
   ]);
-  const wave = voice
-    ? '<div class="soundWave" aria-hidden="true">' +
-      [9, 18, 26, 16, 32, 44, 22, 35, 51, 32, 17, 27, 40, 26, 16, 10]
-        .map(
-          (h, i) => '<i style="height:' + h + 'px;animation-delay:-' + (i % 5) * 0.12 + 's"></i>',
-        )
-        .join('') +
-      '</div>'
-    : '';
-  view.innerHTML = `<div class="turnBody ${mode.wide ? 'split' : ''}">
+  const dialogue =
+    q.dialogue
+      ?.map(
+        (v, i) => '<div class="reply"><b>' + (i ? 'You' : 'Customer') + '</b>' + esc(v) + '</div>',
+      )
+      .join('') || '';
+  view.innerHTML = `<div class="turnBody ${mode.wide ? 'split' : voice ? 'spoken' : ''}">
       <section class="brief">
-        <div class="roomType">${mode.label}</div>
-        ${wave}
-        ${data.transition ? '<p class="bridge">' + esc(data.transition) + '</p>' : ''}
+        <div class="meta"><div class="roomType">${mode.label}</div>${q.marks ? '<span>' + esc(q.marks) + ' pts' + (q.penalty ? ' · −' + esc(q.penalty) + ' incorrect' : '') + '</span>' : ''}</div>${voice ? voiceRibbon() : ''}${dialogue}
+        ${voice && data.transition ? '<p class="bridge">' + esc(data.transition) + '</p>' : ''}
         <h1 id="prompt" tabindex="-1">${esc(q.text)}</h1>
+        ${q.minutes ? '<div class="taskInfo">' + esc(q.difficulty) + ' · ' + esc(q.minutes) + ' min target</div>' : ''}
         ${q.evidence ? '<blockquote>Resume · Page ' + esc(q.page) + (q.text.includes(q.evidence) ? '' : '<br>' + esc(q.evidence)) + '</blockquote>' : ''}
         ${q.mode === 'repo' && q.repo ? '<p><a href="' + esc(q.repo) + '" target="_blank" rel="noopener noreferrer">Open source on GitHub ↗</a></p>' : ''}
         ${q.expectedOutput && q.expectedOutput !== mode.label && !defaultOutputs.has(q.expectedOutput) ? '<p>' + esc(q.expectedOutput) + '</p>' : ''}
         ${q.mode === 'sql' ? sampleTables(q) : ''}
         ${q.phase === 'explain' ? '<details><summary>Your submitted code</summary><pre>' + esc(q.starter) + '</pre></details>' : ''}
       </section>
-      <section class="response">${mode.render(q)}</section>
+      <section class="response">${voice ? '<div class="transcriptHead"><strong>Transcript</strong><small id="wordCount">0 words</small></div>' : q.mode === 'written' ? '<small id="wordCount">0 words</small>' : ''}${mode.render(q)}</section>
     </div>
-    <div class="submitRow"><button id="skip">Skip</button><button id="sendAnswer" class="primary">Submit answer</button></div>`;
+    <div class="submitRow"><small id="autosave">Auto-save on</small><button id="skip">Skip</button><button id="sendAnswer" class="primary">Submit answer</button></div>`;
   $('#prompt').focus({ preventScroll: true });
   const tools = document.createElement('div');
   tools.className = 'boardTools';
-  tools.innerHTML = '<small id="autosave">Auto-save on</small>';
-  view.append(tools);
+  $('.brief').append(tools);
+  if (mode.wide) {
+    const focus = action(
+      'Expand workspace',
+      () => {
+        const active = $('.turnBody').classList.toggle('expanded');
+        $('.response').scrollIntoView({ block: 'nearest' });
+        focus.textContent = active ? 'Show question' : 'Expand workspace';
+        focus.setAttribute('aria-pressed', String(active));
+      },
+      $('.submitRow'),
+    );
+    $('#skip').before(focus);
+  }
   if (q.fallback)
     action(
       'Use written backup',
@@ -316,7 +337,7 @@ function show(data) {
     );
   if (advanced(q.mode) || ['sql', 'code', 'debug', 'hybrid'].includes(q.mode)) {
     const tip = document.createElement('p');
-    view.append(tip);
+    tools.after(tip);
     const help = action(
       'Approach hint',
       async () => {
@@ -325,11 +346,13 @@ function show(data) {
           const r = await fetch('/api/workspaces/hint', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ mode: q.mode, text: q.text, step: work.hints || 0 }),
+            body: JSON.stringify({ turn, mode: q.mode, text: q.text, step: work.hints || 0 }),
           });
           if (!r.ok) throw Error();
-          tip.textContent = (await r.json()).tip;
-          work.hints = (work.hints || 0) + 1;
+          const hint = await r.json();
+          if (!tip.isConnected) return;
+          tip.textContent = hint.tip;
+          work.hints = hint.count ?? (work.hints || 0) + 1;
           keep();
         } catch {
           tip.textContent = 'Hints unavailable. Retry when online.';
@@ -341,6 +364,8 @@ function show(data) {
     help.disabled = work.hints >= 2;
   }
   if ($('#answer') && work.answer !== undefined) $('#answer').value = work.answer;
+  mountParts();
+  countWords();
   for (const el of view.querySelectorAll('[name=selection]'))
     el.checked = work.selected?.includes(Number(el.value)) || false;
   try {
@@ -355,6 +380,19 @@ function show(data) {
   startClock(data);
   if (local) dirtyAnswer();
   function submit(skip) {
+    if (!skip)
+      for (const field of view.querySelectorAll('[data-part]')) {
+        field.setCustomValidity(field.value && !field.value.trim() ? 'Enter an answer.' : '');
+        if (!field.reportValidity()) return;
+      }
+    if (
+      !skip &&
+      q.mode === 'notebook' &&
+      $('.kernelStatus')?.textContent.match(/^(Loading local Python|Running)/)
+    ) {
+      warn.textContent = 'Wait for the notebook to finish running before submitting.';
+      return;
+    }
     const { answer, selected } = readAnswer(q, skip);
     if (!skip && coaching?.(answer)) return;
     if (!skip && !answer && !selected.length) {
@@ -391,7 +429,9 @@ function show(data) {
     });
   }
   $('#sendAnswer').onclick = () => submit(false);
-  $('#skip').onclick = () => submit(true);
+  $('#skip').onclick = () => {
+    if (confirm('Skip this question? Your current answer will be discarded.')) submit(true);
+  };
 }
 openRoom().catch((e) => {
   view.textContent = 'Interview unavailable';
@@ -412,7 +452,7 @@ function readAnswer(q, skip) {
           ? {
               cells: work.cells,
               csv: work.csv,
-              results: [...view.querySelectorAll('.output')].map((x) => x.innerText.slice(0, 1500)),
+              results: work.results || [],
             }
           : { nodes: work.nodes, edges: work.edges }),
     };
@@ -459,7 +499,7 @@ function conversationControls(q, tools, voice, skip) {
       $('#listen').click();
     }
   };
-  action('Repeat', () => respond('repeat'), tools);
+  if (!voice) action('Repeat', () => respond('repeat'), tools);
   action('Clarify', () => respond('clarify'), tools);
   action('Small hint', () => respond('hint'), tools);
   const silence = setTimeout(() => {

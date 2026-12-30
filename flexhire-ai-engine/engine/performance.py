@@ -103,7 +103,7 @@ def observation(axis, rows):
             n,total=code["passed"],code["total"]
             return ("Met" if n==total else "Partial" if n else "Needs work"),f"{n}/{total} approved tests passed. Limited to tested inputs.",[base["ref"]]
     else:
-        usable=[r for r in usable if r["mode"] in ("voice","written","repo","notebook","whiteboard")]
+        usable=[r for r in usable if r["mode"] in ("voice","written","roleplay","email","custom","repo","notebook","whiteboard")]
     if not usable:return "Insufficient evidence","No explanation submitted.",[]
     finding=base.get("findings",{}).get(axis)
     if finding:

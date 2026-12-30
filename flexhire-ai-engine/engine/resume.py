@@ -290,7 +290,7 @@ def finish(a,room,at):
     return a["receipt"]
 
 
-def scored(q,source,answer,selected):
+def scored(q,source,answer,selected,partial=False):
     verdict=None
     if q["mode"] in formats.CHOICE:
         if answer or len(set(selected))!=len(selected) or not set(selected)<=set(range(len(q["options"]))) or (q["mode"]=="mcq" and len(selected)>1):
@@ -299,6 +299,8 @@ def scored(q,source,answer,selected):
             verdict="correct" if set(selected)==set(source.correct) else "incorrect"
             answer=" | ".join(q["options"][i] for i in selected)
     elif selected:raise HTTPException(422,"This question does not accept choices.")
+    if q["mode"] in ("email", "custom"):
+        answer = formats.task_fields.answer_text(source, answer, partial)
     return answer,verdict
 
 
@@ -309,7 +311,7 @@ def expire(a,room,contact=False):
         q=a["queue"][a["index"]]
         source=room["private"].get(q.get("id"))
         saved=a["saved"] or dict(answer="",selected=[])
-        answer,verdict=scored(q,source,saved["answer"],saved["selected"])
+        answer,verdict=scored(q,source,saved["answer"],saved["selected"],partial=True)
         capture(a,room,q,source,answer,verdict,saved.get("incomplete",False),True)
         mode=q["mode"]
         if q.get("phase")=="explain":
@@ -397,7 +399,7 @@ def checkpoint(req:Draft):
         if a["lock"].locked():raise HTTPException(409,"Submission in progress.")
         q,source=ready_question(req)
         if req.revision!=a["revision"]+1:raise HTTPException(409,"Draft changed. Reload this question.")
-        scored(q,source,req.answer,req.selected)
+        scored(q,source,req.answer,req.selected,partial=True)
         a.update(saved=dict(answer=req.answer,selected=req.selected,incomplete=req.incomplete),revision=req.revision)
         persist(a)
         return timing.status(a)
@@ -505,10 +507,10 @@ def respond(req:Reply):
 
 
 def capture(a,room,q,source,answer,verdict,incomplete,expired=False):
-    memory.record(a,room,q,answer,UNSAFE,expired,incomplete and q["mode"]=="voice")
+    memory.record(a,room,q,answer,UNSAFE,expired,incomplete and q["mode"] in ("voice", "roleplay"))
     row=a["memory"]["turns"][-1]
     row.update(auto=verdict,resume=a["index"]<a["intro"],difficulty=q.get("difficulty"),
-               incomplete=bool(incomplete and q["mode"]=="voice"))
+               incomplete=bool(incomplete and q["mode"] in ("voice", "roleplay")))
     if row["incomplete"]:
         row.update(eligible=False,claims=[])
     if q["mode"] in formats.CODE and answer.strip():
@@ -565,6 +567,16 @@ def process_answer(req,a,room,q,source):
         req.answer=a.pop("firstAnswer")+"\n\nFollow-up: "+q["text"]+"\nResponse: "+(req.answer.strip() or "Skipped")
         route="Probe completed · return to approved plan"
         t["turnStart"]=t["slot"]
+    elif mode == "roleplay" and req.answer.strip() and timing.remaining(a) >= timing.MIN_PROBE:
+        # The recruiter controls the second customer line. Keep one question and one score.
+        a["firstAnswer"] = req.answer
+        a["queue"][a["index"]] = {
+            **q, "phase": "probe", "text": source.reply,
+            "dialogue": [q["text"], req.answer], "expectedOutput": "Closing response",
+        }
+        controller.proceed(a, True, False, "Customer follow-up")
+        timing.advance(a, at, True)
+        return current(a)
     elif source and not q.get("phase") and mode in ("voice","written") and a["adaptive"]:
         if timing.remaining(a)<20:route="Too little time for another probe"
         else:

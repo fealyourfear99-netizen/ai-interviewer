@@ -255,9 +255,9 @@ function boardLab(root, q, d, save) {
             k = 1 / Math.max(1, Math.abs(u) / 68, Math.abs(v) / 31);
           return (
             '<line x1="' +
-            x.x +
+            Number(x.x) +
             '" y1="' +
-            x.y +
+            Number(x.y) +
             '" x2="' +
             (y.x - u * k) +
             '" y2="' +
@@ -323,7 +323,7 @@ function boardLab(root, q, d, save) {
   svg.ondblclick = rename;
   draw();
 }
-async function pythonRun(root, cells, csv, button) {
+async function pythonRun(root, cells, csv, button, saveResults) {
   let frame, timeout, listener;
   const status = root.querySelector('.kernelStatus');
   button.disabled = true;
@@ -333,6 +333,7 @@ async function pythonRun(root, cells, csv, button) {
     button.disabled = false;
     clearTimeout(timeout);
     frame?.remove();
+    if (root.isConnected) saveResults();
     window.removeEventListener('message', listener);
   }
   try {
@@ -419,10 +420,15 @@ function notebookLab(root, q, d, save) {
     if (f.size > 25000 || !f.name.toLowerCase().endsWith('.csv'))
       return alert('Choose a CSV under 25 KB.');
     d.csv = await f.text();
-    root.querySelectorAll('.output').forEach((x) => x.replaceChildren());
+    clearOutputs();
     preview.textContent = d.csv.slice(0, 900);
     save();
   };
+  function clearOutputs() {
+    d.results = [];
+    root.querySelectorAll('.output').forEach((x) => x.replaceChildren());
+    root.querySelector('.kernelStatus').textContent = '';
+  }
   function paint() {
     list.replaceChildren();
     d.cells.forEach((code, i) => {
@@ -436,9 +442,10 @@ function notebookLab(root, q, d, save) {
         '" rows="4"></textarea><pre class="output"></pre>';
       const el = box.querySelector('textarea');
       el.value = code;
+      box.querySelector('.output').textContent = d.results?.[i] || '';
       el.oninput = () => {
         d.cells[i] = el.value;
-        root.querySelectorAll('.output').forEach((x) => x.replaceChildren());
+        clearOutputs();
         save();
       };
       highlight(el);
@@ -446,6 +453,7 @@ function notebookLab(root, q, d, save) {
         action(
           'Remove cell',
           () => {
+            clearOutputs();
             d.cells.splice(i, 1);
             paint();
             save();
@@ -458,13 +466,31 @@ function notebookLab(root, q, d, save) {
     '+ Cell',
     () => {
       if (d.cells.length >= 12) return;
+      clearOutputs();
       d.cells.push('');
       paint();
       save();
     },
     bar,
   );
-  const run = action('Run all', () => pythonRun(root, d.cells, d.csv, run), bar);
+  const run = action(
+    'Run all',
+    () => {
+      clearOutputs();
+      const version = JSON.stringify([d.csv, d.cells]);
+      pythonRun(root, [...d.cells], d.csv, run, () => {
+        if (JSON.stringify([d.csv, d.cells]) !== version) {
+          clearOutputs();
+          root.querySelector('.kernelStatus').textContent =
+            'Notebook changed. Run again to update results.';
+        } else {
+          d.results = [...root.querySelectorAll('.output')].map((x) => x.innerText.slice(0, 1500));
+        }
+        save();
+      });
+    },
+    bar,
+  );
   paint();
 }
 function mountLab(q, d = {}, save = () => {}) {

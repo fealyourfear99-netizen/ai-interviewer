@@ -149,9 +149,11 @@ function startClock(data) {
   clockBox.hidden = false;
   clockBox.innerHTML =
     '<div><span>' +
-    esc(data.clock.section) +
-    ' · ' +
-    (data.clock.mode === 'section' ? 'Section' : 'Question') +
+    (data.clock.mode === 'section'
+      ? 'Section'
+      : data.clock.mode === 'flexible'
+        ? 'With rollover'
+        : 'Question') +
     '</span><b id="slotLeft"></b></div><div><span>Interview</span><b id="allLeft"></b></div><small role="status" id="timerNotice"></small>';
   applyClock(c, data.clock);
   c.interval = setInterval(() => tick(c), 250);

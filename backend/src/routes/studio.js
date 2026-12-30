@@ -299,8 +299,29 @@ export function registerStudio(app) {
           });
           return res.json({ ...info.data, resuming: true });
         }
-        if (route === 'workspaces/hint')
-          return (await dispatch({ path: route, scope: i.id, body })).data;
+        if (route === 'workspaces/hint') {
+          const a = record?.state.attempt;
+          const question = a?.queue?.[a.index];
+          if (
+            !question ||
+            a.ready !== a.turn ||
+            body?.turn !== a.turn ||
+            !['repo', 'sql', 'whiteboard', 'notebook', 'code', 'debug', 'hybrid'].includes(
+              question.mode,
+            )
+          )
+            fail(409, 'Open an active task to request a hint.');
+          const step = a.hintUsage?.turn === a.turn ? a.hintUsage.count : 0;
+          if (step >= 2) fail(429, 'Both hints have been used.');
+          const hint = await dispatch({
+            path: route,
+            scope: i.id,
+            body: { mode: question.mode, text: question.text, step },
+          });
+          a.hintUsage = { turn: a.turn, count: step + 1 };
+          await storeStudio(i.job_id, i.id, record.state, record.version, client);
+          return { ...hint.data, count: step + 1 };
+        }
         const result = await dispatch({
           path: 'candidate/' + action,
           scope: i.id,
@@ -312,6 +333,8 @@ export function registerStudio(app) {
           if (result.state.attempt.done) await saveFinished(session, result.state);
         }
         if (action === 'ready' && result.data.question) {
+          const usage = result.state.attempt?.hintUsage;
+          result.data.hintsUsed = usage?.turn === result.data.turn ? usage.count : 0;
           result.data.draftScope = crypto.createHash('sha256').update(i.id).digest('hex');
         }
         return result.data;

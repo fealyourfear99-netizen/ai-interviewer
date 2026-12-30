@@ -433,3 +433,45 @@ article .syntax textarea.code,
   border-top: 1px solid var(--line);
   margin-top: 8px;
 }
+
+#taskDesigner {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 16px 0;
+  padding: 16px;
+}
+#taskDesigner legend {
+  font-weight: 600;
+  padding-inline: 6px;
+}
+.partRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+.partRow button {
+  align-self: center;
+  margin-top: 16px;
+  font-size: 22px;
+}
+.partRow .partOptions {
+  grid-column: 1/-1;
+}
+.partOptions[hidden] {
+  display: none;
+}
+.work .entryParts label {
+  display: block;
+  font-weight: 500;
+  margin-top: 16px;
+}
+.work .entryParts :is(input, textarea, select) {
+  display: block;
+  padding: 12px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-top: 6px;
+}
