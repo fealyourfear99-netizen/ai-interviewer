@@ -295,5 +295,14 @@
     "commit": "dc74e19d4bffbdd38af1db55587b64293afc9f97",
     "definition": "114744bc68bdfdf8b39939c3a8d1793cc2e63efd74b0aa06feaa99b276a2b6bd",
     "evidence": "Local Chrome check_workbench.py at 1280 and 375, check_formats.py and TEST_ROOM=1 node tests/test_studio.mjs. Tested selection, preview isolation, stale approval, private rubric, invalid tools, 15 formats, 17 turns, 15 report answers, restored sheet and chart, diagram/email/notes, incomplete voice. Python 116 passed with 2 Windows skips. App tests, tree, typecheck and isolated build passed. Synthetic SQLite with speech and model responses simulated. Physical microphone, live provider and production unverified."
+  },
+  {
+    "id": "CR04",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-30T08:17:25.261Z",
+    "commit": "53a81b3ef469485134d9541c4b8287f0acfd6ab7",
+    "definition": "546fb7489996abec80c2d760ab51091860c3992704317b2d54644e0b995787cb",
+    "evidence": "Preview callback now matches the deployment. Separate recruiter and candidate email sign-ins both returned 503 on preview ee74f59. No live submission. Restore mail delivery before retrying. Local TEST_ROOM=1 node tests/test_studio.mjs passed at 1280 and 375 with synthetic users, simulated speech, 15 answers and graded reports. Verified score corrections, incomplete stays pending, candidate workspace formatting, sign-in origin, npm test, build and typecheck. Live report pending."
   }
 ]
