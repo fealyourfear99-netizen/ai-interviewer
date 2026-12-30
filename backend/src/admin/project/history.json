@@ -313,5 +313,14 @@
     "commit": "b64b639124373eaab979ded56ce1c2aba9cc6dd1",
     "definition": "14d261d7a2d6f88ad3cb3d2d3960b0089ce5f994a3ce4c9e8c72ad2cd8cfd64f",
     "evidence": "Production b64b639 Vercel success. www.flexhire.live Studio website.js confirmed Sales and Business fallback and 70s chat with 12s status. node tests/studio-chat.mjs passed. Live chat, save and hiring stop pending owner sign-in, auto-login selected another workspace."
+  },
+  {
+    "id": "R02",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-30T18:38:28.178Z",
+    "commit": "e2b25aaaa0b202afa459de5db069393ea51f4a64",
+    "definition": "0c1ca4b38690e2e9f2cc2e894f3c7c2c94fa6a109706dcc9b71adb7f6341fd21",
+    "evidence": "Offline setup after role selection, actual websiteSend with planner.extract. 5 questions in 15 minutes total, 3 minutes each gives 75 minutes. 3 coding questions and 2 spoken questions in 40 minutes gives 3. Fix count and duration parsing with real parser regressions. Existing five Node suites passed. Python 106 passed plus two Windows recovery tests passed on profile retry. Public runtime and PDF and notebook assets HTTP 200. Live owner flow blocked by different login."
   }
 ]
