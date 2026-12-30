@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; media-src blob:; connect-src 'self'; frame-src 'self' about:; form-action 'none'; base-uri 'none'"
+    />
+    <title>FlexHire · Interview preview</title>
+    <meta name="robots" content="noindex" />
+    <link rel="stylesheet" href="./practice/fonts.css" />
+    <link rel="stylesheet" href="./practice/gallery.css" />
+  </head>
+  <body>
+    <header>
+      <b
+        ><svg viewBox="0 0 32 32" fill="currentColor">
+          <path d="M3 5h17v5H8v17H3zM11 13h16v14h-5v-9H11z" />
+          <circle cx="25" cy="7" r="3" /></svg
+        >FlexHire</b
+      ><small id="caption">Practice room</small>
+      <button id="prev" aria-label="Previous template">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="lucide lucide-chevron-left"
+          aria-hidden="true"
+        >
+          <path d="m15 18-6-6 6-6"></path>
+        </svg>
+      </button>
+      <select id="menu" aria-label="Screen"></select>
+      <span id="position" aria-live="polite"></span>
+      <button id="next" aria-label="Next template">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="lucide lucide-chevron-right"
+          aria-hidden="true"
+        >
+          <path d="m9 18 6-6-6-6"></path>
+        </svg>
+      </button>
+      <button id="desk" title="Desktop" aria-label="Desktop">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="lucide lucide-monitor"
+          aria-hidden="true"
+        >
+          <rect width="20" height="14" x="2" y="3" rx="2"></rect>
+          <line x1="8" x2="16" y1="21" y2="21"></line>
+          <line x1="12" x2="12" y1="17" y2="21"></line></svg
+        ><span>Desktop</span></button
+      ><button id="mob" title="Mobile" aria-label="Mobile">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          fill="none"
+          stroke-width="1.7"
+        >
+          <rect x="5" y="2" width="14" height="20" rx="3" />
+          <path d="M11 18h2" /></svg
+        ><span>Mobile</span>
+      </button>
+      <button id="wide" title="Full screen" aria-label="Full screen">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          width="18"
+          height="18"
+        >
+          <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+        </svg>
+      </button>
+    </header>
+    <main></main>
+    <button id="restore" hidden>Exit full screen</button>
+    <template id="task"
+      ><meta charset="utf-8" />
+      <link rel="stylesheet" href="./practice/studio.css" />
+      <link rel="stylesheet" href="./practice/formats.css" />
+      <link rel="stylesheet" href="./practice/candidate.css" />
+      <link rel="stylesheet" href="./practice/workbench.css" />
+      <link rel="stylesheet" href="./practice/reviewDesk.css" />
+      <link rel="stylesheet" href="./practice/room.css" />
+      <link rel="stylesheet" href="./practice/practice.css" />
+      <script defer src="./practice/icons.js"></script>
+      <script defer src="./practice/helpers.js"></script>
+      <script defer src="./practice/workbench.js"></script>
+      <script defer src="./practice/reviewDesk.js"></script>
+      <script defer src="./practice/lab.js"></script>
+      <script defer src="./practice/workspaces.js"></script>
+      <script defer src="./practice/exercises.js"></script>
+      <script defer src="./practice/author.js"></script>
+      <script defer src="./practice/audio.js"></script>
+      <script defer src="./practice/practice.js"></script>
+    </template>
+    <script src="./practice/examples.js"></script>
+    <script src="./practice/gallery.js"></script>
+  </body>
+</html>

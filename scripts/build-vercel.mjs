@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { buildPractice } from './build-practice.mjs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
@@ -41,6 +42,7 @@ if (process.env.VERCEL === '1') {
     cwd: runtime,
     stdio: 'inherit',
   });
+  buildPractice(outDir);
   const target = path.join(outDir, 'studio-runtime');
   fs.mkdirSync(target, { recursive: true });
   for (const name of [

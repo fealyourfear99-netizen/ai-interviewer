@@ -1,0 +1,361 @@
+body {
+  --inset: clamp(16px, 2.05vw, 38px);
+  margin: 0;
+}
+body.candidate {
+  display: flex;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+.wbPreviewContent {
+  padding: 0;
+  gap: 0;
+}
+.wbPreviewContent > .wbPreviewHead,
+.wbPreviewContent > .bench {
+  padding: var(--inset);
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+.wbPreviewHead h3 {
+  font-size: clamp(21px, 1.7vw, 32px);
+  margin: 22px 0;
+  letter-spacing: -0.03em;
+  line-height: 1.23;
+}
+.wbPreviewContent > .wbPreviewHead {
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at 78% -10%, #14634d, transparent 62%), #07392f;
+}
+.wbPreviewHead .wbPath {
+  margin: 8px 0 0;
+}
+.wbPreviewHead .wbPath button {
+  font-size: 15px;
+  padding: 13px 12px;
+}
+.wbPreviewHead .wbPath button[aria-current] {
+  color: #befcd9;
+  border-color: #88e9be80;
+}
+.wbLive {
+  align-content: start;
+}
+.bench .wbMath .wbEquation {
+  grid-template-columns: minmax(0, 1fr) 126px minmax(0, 1fr) 19px minmax(0, 1fr);
+}
+.wbPreviewHead small {
+  align-items: center;
+  letter-spacing: 0.12em;
+  line-height: 1.6;
+}
+.wbPreviewHead .footnote {
+  margin-top: auto;
+  padding-top: 26px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: #b4d7cc;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.wbPreviewHead .footnote svg {
+  flex: none;
+}
+#review {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid #d4e2db;
+  padding-top: 15px;
+  color: #45675a;
+  font-size: 13px;
+}
+#review button {
+  flex: none;
+  min-height: 42px;
+}
+#review [role='status'] {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+#review [data-error='true'] {
+  color: #a3371d;
+}
+body .wbPreviewContent > .bench.demo {
+  display: block;
+  align-self: stretch;
+  overflow-wrap: anywhere;
+}
+.demo #review {
+  margin-top: 24px;
+}
+.demo textarea:not(.codePane textarea) {
+  font-size: 16px;
+  padding: 16px;
+  line-height: 1.6;
+  min-height: 125px;
+}
+.demo .lab.reviewDesk {
+  margin-top: 0;
+  overflow: hidden;
+}
+.demo .lab.reviewDesk textarea {
+  font-family: monospace;
+}
+.demo .entryParts {
+  display: grid;
+  gap: 12px;
+}
+.demo .entryParts label {
+  font-size: 15px;
+}
+.demo .entryParts strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+}
+.demo .candidateOptions input {
+  max-width: 20px;
+}
+.demo .candidateOptions label {
+  font-size: 16px;
+  min-height: 56px;
+}
+@media (min-width: 900px) {
+  .wbPreviewContent {
+    grid-template-columns: minmax(308px, 28.5%) minmax(0, 1fr);
+  }
+}
+@media (max-width: 899px) {
+  .wbPreviewHead .wbPath {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wbPreviewHead .wbPath button {
+    font-size: 13px;
+    padding: 10px 9px;
+    gap: 8px;
+  }
+  .wbPreviewHead h3 {
+    font-size: 21px;
+    margin: 14px 0 16px;
+  }
+  .wbPreviewHead .footnote {
+    display: none;
+  }
+  .wbPreviewHead .roomGuide {
+    margin-top: 12px;
+  }
+  .wbPreviewHead .roomGuide summary {
+    padding: 12px 0 0;
+  }
+  .roomGuide[open] summary {
+    margin-bottom: 12px;
+  }
+  .wbLive {
+    gap: 16px;
+  }
+}
+@container (max-width:465px) {
+  .bench .wbMath .wbEquation {
+    grid-template-columns: minmax(0, 1fr) 114px minmax(0, 1fr);
+  }
+  .wbLive .wbMath .wbEquation span {
+    display: none;
+  }
+  .wbLive .wbMath .wbEquation output {
+    grid-column: 1/-1;
+  }
+  #review {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+body.candidate .wbPreviewContent {
+  padding: 0;
+  gap: 0;
+  width: 100%;
+}
+body.candidate .wbPreviewContent > * {
+  border-radius: 0;
+  min-width: 0;
+  border: 0;
+}
+body.candidate .bench.demo .syntax textarea {
+  padding: 12px;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+body.candidate .bench.demo .syntax {
+  margin: 10px 0;
+}
+.demo .lab {
+  margin: 0 0 20px;
+}
+.demo .paper svg {
+  touch-action: none;
+}
+.practiceBar,
+.soundTools,
+.formActions,
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.practiceBar {
+  padding: 10px var(--inset);
+  border-bottom: 1px solid #d5e2db;
+  justify-content: space-between;
+}
+.practiceBar span {
+  font-size: 13px;
+}
+.soundTools {
+  margin: 16px 0;
+}
+.soundTools small,
+.soundTools audio {
+  width: 100%;
+  max-width: 460px;
+}
+.soundTools audio[hidden] {
+  display: none;
+}
+.soundTools button,
+.practiceBar button,
+.formActions button {
+  min-height: 42px;
+  gap: 8px;
+}
+.soundTools [aria-pressed='true'] {
+  color: #973d27;
+  background: #fff6ef;
+}
+.demo .prompt {
+  padding: 18px;
+  background: #edf6f1;
+  font-size: 18px;
+  line-height: 1.45;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+.demo label,
+.demo legend {
+  font-size: 15px;
+}
+.demo fieldset:not(.candidateOptions) {
+  border: none;
+  padding: 0;
+  margin: 20px 0;
+  min-width: 0;
+}
+.demo .toolPicker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+  gap: 9px;
+  margin-top: 12px;
+}
+.demo .toolPicker label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid #cdded4;
+  padding: 14px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.demo .toolPicker label:has(:checked) {
+  background: #eaf8f0;
+  border-color: #4a997e;
+}
+.demo .toolPicker input {
+  width: 17px;
+  height: 17px;
+  accent-color: #00735c;
+}
+.demo .toolPicker svg {
+  width: 18px;
+}
+.pair label {
+  flex: 1;
+  min-width: 110px;
+}
+.pair {
+  margin-top: 16px;
+}
+.formActions {
+  border-top: 1px solid #d0e0d8;
+  padding-top: 18px;
+  margin-top: 20px;
+}
+#saveState {
+  font-size: 14px;
+  margin-top: 12px;
+  color: #215f4b;
+}
+.demo .entryParts small {
+  margin-bottom: 12px;
+}
+.demo .sqlGrid {
+  overflow: auto;
+}
+.demo #runOutput {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.demo .editorHeader {
+  margin-top: 16px;
+}
+.demo .codePane textarea,
+.demo .syntax textarea {
+  resize: none;
+}
+.demo .runTools {
+  flex-wrap: wrap;
+}
+.demo .soundTools[hidden],
+.demo [hidden] {
+  display: none !important;
+}
+@media (max-width: 600px) {
+  .practiceBar {
+    gap: 5px;
+  }
+  .practiceBar span {
+    width: 100%;
+    order: 3;
+  }
+  .practiceBar button {
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+  .demo .boardTools label {
+    max-width: 100%;
+  }
+  .demo .boardTools input {
+    max-width: 100%;
+  }
+  .demo .toolPicker {
+    grid-template-columns: 1fr 1fr;
+  }
+  .demo .toolPicker label {
+    font-size: 13px;
+    padding: 10px;
+    gap: 6px;
+  }
+  .demo .toolPicker svg {
+    display: none;
+  }
+}

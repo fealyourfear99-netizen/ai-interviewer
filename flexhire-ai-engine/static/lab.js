@@ -244,6 +244,10 @@ async function pythonRun(root, cells, csv, button, saveResults) {
       'pyodide-lock.json',
       'python_stdlib.zip',
     ]) {
+      if (window.practicePython) {
+        assets[file] = await window.practicePython.read(file);
+        continue;
+      }
       const r = await fetch('/python/' + file);
       if (!r.ok) throw Error();
       assets[file] = await r.arrayBuffer();
@@ -292,7 +296,7 @@ async function pythonRun(root, cells, csv, button, saveResults) {
       }
     };
     window.addEventListener('message', listener);
-    frame.src = '/kernel.html';
+    frame.src = window.practicePython?.frame || '/kernel.html';
     frame.onload = () =>
       frame.contentWindow.postMessage({ assets, cells, csv }, '*', Object.values(assets));
     root.append(frame);
