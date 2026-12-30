@@ -53,11 +53,11 @@ export function QuestionPreviewModal({ job, onClose }: QuestionPreviewModalProps
     <ModalDialog
       onCloseRequest={onClose}
       aria-label="Question preview"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 p-0"
     >
-      <div className="max-h-[88vh] w-full max-w-[680px] overflow-y-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div>
+      <div className="flex h-dvh w-full flex-col bg-[var(--surface)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] p-4 sm:px-8">
+          <div className="min-w-0 flex-1 basis-56 break-words">
             <p className="font-mono text-xs text-[var(--accent)]">Planned Interview Outline</p>
             <h2 className="mt-1 font-display text-[28px] leading-tight text-[var(--text)]">
               {job.title}
@@ -84,7 +84,7 @@ export function QuestionPreviewModal({ job, onClose }: QuestionPreviewModalProps
           </div>
         </div>
 
-        <div className="mt-5 space-y-3">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-8">
           {loading ? (
             <p className="font-mono text-[12px] text-[var(--muted)]">
               Generating planned interview questions...
@@ -98,22 +98,24 @@ export function QuestionPreviewModal({ job, onClose }: QuestionPreviewModalProps
               Adaptive AI will generate dynamic follow-up questions live during the call.
             </p>
           ) : (
-            questions.map((q, idx) => (
-              <div
-                key={idx}
-                className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4"
-              >
-                <div className="flex items-center justify-between gap-2 font-mono text-xs text-[var(--muted)]">
-                  <span>Question {idx + 1}</span>
-                  <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs">
-                    {q.type === 'dsa' ? 'Coding / DSA' : q.skill || q.type || 'Core'}
-                  </span>
+            <div className="grid gap-4 lg:grid-cols-2">
+              {questions.map((q, idx) => (
+                <div
+                  key={idx}
+                  className="min-w-0 break-words rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4"
+                >
+                  <div className="flex items-center justify-between gap-2 font-mono text-xs text-[var(--muted)]">
+                    <span>Question {idx + 1}</span>
+                    <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs">
+                      {q.type === 'dsa' ? 'Coding / DSA' : q.skill || q.type || 'Core'}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-[14px] leading-[1.55] text-[var(--text)]">
+                    {q.question || q.text}
+                  </p>
                 </div>
-                <p className="mt-1.5 text-[14px] leading-[1.55] text-[var(--text)]">
-                  {q.question || q.text}
-                </p>
-              </div>
-            ))
+              ))}
+            </div>
           )}
         </div>
       </div>

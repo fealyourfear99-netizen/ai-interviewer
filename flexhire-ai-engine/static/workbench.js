@@ -85,7 +85,7 @@ function mountBench(root, q, raw = '', save = () => {}) {
     diagram: '.wbBoard',
     email: '.wbSubject',
     notes: '.wbNotes',
-    voice: '.voiceTools',
+    voice: '.voiceTools, [aria-label="Transcript preview"]',
   };
   for (const button of root.querySelectorAll('[data-jump]')) {
     button.onclick = () => {

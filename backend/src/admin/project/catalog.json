@@ -1322,6 +1322,14 @@
         "dependsOn": ["CR05"]
       },
       {
+        "id": "CR07",
+        "title": "Full-screen template editor and preview",
+        "how": "Open the question editor and workspace preview across the entire browser window. Preserve the draft on return, let long content scroll and keep the submit controls in reach.",
+        "check": "Run check_workbench.py against the offline Studio and TEST_ROOM=1 node tests/test_studio.mjs with the built UI. Verify preview, Escape, approval, draft navigation and submit placement on desktop and mobile.",
+        "stage": "Pending",
+        "dependsOn": ["CR06"]
+      },
+      {
         "id": "A03",
         "title": "Mode switching & Monaco editor",
         "how": "Piyush ke question.ready event se voice, MCQ ya editor kholo. Monaco mein language selector, starter code, syntax highlighting, line numbers aur keyboard shortcuts configure karo.",

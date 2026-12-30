@@ -913,8 +913,34 @@ header .icon svg,
   flex-direction: column;
   z-index: 2;
 }
+/* Use the whole studio for a template preview without unmounting the draft. */
+.view main {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+}
+.view #builder {
+  border-radius: 0;
+}
+.view #draft,
+.view #switcher {
+  display: none;
+}
 .view #screen {
   display: flex;
+}
+.view #stage > .work {
+  max-width: none;
+  min-height: 100%;
+}
+@media (max-width: 580px) {
+  #screenHead > span,
+  #bar .barTitle {
+    display: none;
+  }
+  #screenHead button {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
 }
 .view #builder > header,
 .view #chat,

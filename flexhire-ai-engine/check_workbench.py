@@ -17,6 +17,11 @@ def exercise(browser, width):
         page.press("#input", "Enter")
         page.locator("#input:enabled").wait_for()
 
+    def fills_screen(selector):
+        assert page.locator(selector).bounding_box() == {
+            "x": 0, "y": 0, "width": width, "height": 860
+        }, selector
+
     def shot(label):
         page.screenshot(path=f"/tmp/fh-room-{width}-{label}.png")
         assert page.evaluate("""() => [document.documentElement,document.querySelector('dialog'),
@@ -45,7 +50,19 @@ def exercise(browser, width):
         page.click("#previewTools")
         assert page.locator("#wbPreview .wbPlot rect").count() == 3
         assert "PRIVATE" not in page.inner_text("#wbPreview")
+        fills_screen("#wbPreview")
         shot("builder")
+        page.click('#wbPreview [data-jump="voice"]')
+        assert page.locator('[aria-label="Transcript preview"]').evaluate(
+            "(el) => el === document.activeElement && el.getBoundingClientRect().top < innerHeight"
+        )
+        page.keyboard.press("Escape")
+        fills_screen("#dialog")
+        assert page.input_value("#expectedAnswer") == "PRIVATE_REVIEW_ONLY"
+        shot("editor")
+        page.click("#previewTools")
+        page.click("#backToEditor")
+        page.click("#previewTools")
         page.click("#approveTools")
         page.fill(".seed textarea", "April, 8400\nMay, 9900\nJune, 12700")
         assert page.inner_text("#wbState") == "Review required"
@@ -64,6 +81,14 @@ def exercise(browser, width):
         click("saveItem")
         if width < 800:
             click("draft")
+        click("see")
+        fills_screen("#screen")
+        assert not page.is_visible("#draft")
+        shot("draft-preview")
+        click("next")
+        click("prev")
+        page.locator('#screenHead [data-action="draft"]').click()
+        assert page.is_visible("#draft")
         click("review")
         with page.expect_download():
             click("approve")

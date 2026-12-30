@@ -126,7 +126,7 @@ export function StudioFrame(props: Props) {
             minWidth: 0,
             border: 0,
             flex: 1,
-            minHeight: props.mode === 'candidate' ? 0 : 380,
+            minHeight: props.mode === 'reports' ? 380 : 0,
           }}
           src={
             '/api/studio/assets/' +
@@ -155,9 +155,19 @@ export function StudioModal({ onClose, ...props }: Props & { onClose: () => void
     <ModalDialog
       onCloseRequest={onClose}
       aria-label="Interview studio"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2 sm:p-5"
+      className={
+        props.mode === 'builder'
+          ? 'fixed inset-0 z-50 p-0'
+          : 'fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2 sm:p-5'
+      }
     >
-      <div className="flex h-[95dvh] w-full max-w-[1560px] flex-col overflow-hidden rounded-2xl bg-white">
+      <div
+        className={
+          props.mode === 'builder'
+            ? 'flex h-dvh w-full flex-col overflow-hidden bg-white'
+            : 'flex h-[95dvh] w-full max-w-[1560px] flex-col overflow-hidden rounded-2xl bg-white'
+        }
+      >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3 text-slate-900">
           <strong>
             {props.mode === 'reports'

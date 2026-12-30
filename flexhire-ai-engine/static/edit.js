@@ -138,6 +138,8 @@ function drawEditor() {
         )
         .join('') +
       '</select></label><p>Name the skill in your question.</p>';
+  const settings = html;
+  html = '';
   if (repo)
     html +=
       field(
@@ -190,7 +192,11 @@ function drawEditor() {
       '</div>';
   modal(
     (i === -1 ? 'Add' : 'Edit') + ' question ' + (i === -1 ? state.items.length + 1 : i + 1),
-    html,
+    '<div class="questionEditor"><section>' +
+      settings +
+      '</section><section>' +
+      html +
+      '</section></div>',
     btn('close', 'Cancel') + btn('saveItem', 'Save question', 'Check', 'primary'),
   );
   $('#points').oninput = () => {

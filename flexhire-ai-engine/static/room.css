@@ -9,6 +9,52 @@ body.candidate article {
   width: 100%;
   padding-bottom: 0;
 }
+body.candidate article:has(.turnBody) {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.candidate #warning:empty {
+  display: none;
+}
+.candidate #content:has(.turnBody) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.candidate #content .turnBody {
+  flex: 1;
+  align-items: stretch;
+}
+@media (min-width: 821px) {
+  .candidate .response:has(> .transcriptHead, > .editorHeader),
+  .candidate .response > .transcriptHead ~ label:has(> #answer),
+  .candidate .response:has(> .reviewDesk),
+  .candidate .reviewDesk,
+  .candidate .reviewDesk #labBody,
+  .candidate .reviewDesk .codePane {
+    display: flex;
+    flex-direction: column;
+  }
+  .candidate .response > .transcriptHead ~ label:has(> #answer),
+  .candidate .response > label > #answer,
+  .candidate .response > .editorHeader + .syntax,
+  .candidate .reviewDesk,
+  .candidate .reviewDesk #labBody,
+  .candidate .reviewDesk .ide,
+  .candidate .reviewDesk .syntax {
+    flex: 1 0 auto;
+  }
+  .candidate #content .editorHeader + .syntax textarea {
+    min-height: 205px;
+    height: auto;
+  }
+  .candidate #content .reviewDesk .syntax textarea {
+    min-height: 260px;
+    height: auto;
+  }
+}
+
 .candidate .mast {
   min-height: 80px;
   background: #fff;

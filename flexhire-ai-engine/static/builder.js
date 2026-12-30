@@ -12,14 +12,14 @@ function builderMarkup(q) {
  <textarea rows="3" maxlength="1750" placeholder="North, 120&#10;South, 90">${esc((q.seedRows || []).map((row) => row.join(', ')).join('\n'))}</textarea>
  <small>One label and number per line. Candidates can edit up to 20 rows.</small></label>
  <div class="wbTitle"><button type="button" class="outline" id="previewTools">Preview workspace</button><span id="wbState" role="status"></span></div>
- <div id="wbPreview" hidden></div></section>`;
+ <dialog id="wbPreview" aria-label="Candidate preview"></dialog></section>`;
 }
 function refreshApproval(q) {
   const root = $('.wbBuilder');
   if (!root) return;
   $('#wbCount').textContent = q.tools.length + ' selected';
   $('#wbState').textContent = layoutIssue(q) ? 'Review required' : 'Approved';
-  $('#wbPreview').hidden = true;
+  $('#wbPreview').close();
   $('#wbPreview').replaceChildren();
 }
 function bindBuilder(q) {
@@ -78,10 +78,11 @@ function bindBuilder(q) {
     }
     const snapshot = layoutKey(q);
     const preview = $('#wbPreview');
-    preview.hidden = false;
-    preview.innerHTML = `<div class="wbPreviewHead"><small>Candidate preview</small><h3>${esc(q.text)}</h3>${esc(q.outputHint || '')}</div>
-    ${benchMarkup(q, true)}<p>Preview answers are discarded.</p>
-    <button id="approveTools" class="primary" type="button">Approve workspace</button>`;
+    preview.innerHTML = `<div class="wbPreviewBar"><button id="backToEditor" type="button" class="outline">Back to editor</button><span>Preview answers are discarded.</span>
+    <button id="approveTools" class="primary" type="button">Approve workspace</button></div>
+    <div class="wbPreviewContent"><div class="wbPreviewHead"><small>Candidate preview</small><h3>${esc(q.text)}</h3>${esc(q.outputHint || '')}
+    <div class="wbPath">${q.tools.map((t) => ' <button type="button" data-jump="' + esc(t) + '">' + esc(benchLabels[t]) + '</button>').join('')}</div></div>
+    ${benchMarkup(q, true)}</div>`;
     mountBench(preview, q);
     $('#approveTools').onclick = () => {
       collect();
@@ -93,7 +94,11 @@ function bindBuilder(q) {
       refreshApproval(q);
       root.scrollIntoView({ block: 'nearest' });
     };
-    preview.scrollIntoView({ block: 'start' });
+    $('#backToEditor').onclick = () => preview.close();
+    preview.onclose = () => {
+      if (!preview.open) preview.replaceChildren();
+    };
+    preview.showModal();
   };
 }
 // Limit automatic AI calls to finished ambiguous prompts. A late reply can never

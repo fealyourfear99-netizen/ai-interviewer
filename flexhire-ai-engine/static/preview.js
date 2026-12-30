@@ -27,7 +27,7 @@ function renderScreen() {
     return;
   }
   $('#screenHead').innerHTML =
-    btn('chat', 'Back to chat', 'ArrowLeft') +
+    btn('draft', 'Back to draft', 'ArrowLeft') +
     '<span>Question preview</span>' +
     btn('rubric', 'Expected answer', '', 'outline', index);
   const body = $('#stage');

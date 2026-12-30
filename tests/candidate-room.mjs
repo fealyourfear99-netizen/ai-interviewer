@@ -309,6 +309,26 @@ addEventListener('message',async e=>{
           true,
           'overflow ' + mode + ' ' + width,
         );
+        if (mode === 'repo' && width > 820) {
+          assert.ok(
+            await el('.reviewDesk').evaluate(
+              (desk) =>
+                Math.abs(
+                  desk.getBoundingClientRect().height -
+                    desk.parentElement.getBoundingClientRect().height,
+                ) < 2,
+            ),
+            'repository editor fills available space',
+          );
+        }
+        const bounds = await el('.submitRow').evaluate((row) => ({
+          bottom: row.getBoundingClientRect().bottom,
+          viewport: innerHeight,
+        }));
+        assert.ok(
+          Math.abs(bounds.bottom - bounds.viewport) <= 1,
+          'submit row ' + mode + ' ' + width + JSON.stringify(bounds),
+        );
         if (
           process.env.ROOM_SHOTS &&
           !(mode === 'voice' && (await el('#step').innerText()).includes('9 of'))

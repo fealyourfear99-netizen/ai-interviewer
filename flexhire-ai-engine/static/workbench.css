@@ -77,12 +77,89 @@
   font: 14px/1.5 monospace;
   margin-bottom: 5px;
 }
-#wbPreview {
-  margin-top: 12px;
-  background: #fff;
-  border-radius: 12px;
+#dialog[open]:has(> .questionEditor),
+#wbPreview[open] {
+  --inset: clamp(14px, 2.2vw, 36px);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+  border-radius: 0;
+  background: white;
+}
+#dialog:has(> .questionEditor) > .row,
+.wbPreviewBar {
+  flex: none;
+  padding: 12px var(--inset);
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+}
+#dialog:has(> .questionEditor) > .actions {
+  border-block: 1px solid var(--line) 0;
+}
+#dialog:has(> .questionEditor) > #error {
+  padding-inline: var(--inset);
+  margin: 0;
+}
+.questionEditor,
+.wbPreviewContent {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.questionEditor > section,
+.wbPreviewContent {
+  padding: var(--inset);
+  min-width: 0;
+}
+.questionEditor > section:first-child,
+.wbPreviewContent {
+  background: #f6faf8;
+}
+.wbPreviewBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.wbPreviewContent .bench {
+  padding: var(--inset);
+  background: white;
   border: 1px solid var(--line);
-  padding: 14px;
+  border-radius: 12px;
+}
+@media (min-width: 900px) {
+  .questionEditor,
+  .wbPreviewContent {
+    display: grid;
+    grid-template-columns: minmax(350px, 32%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .wbPreviewContent {
+    gap: var(--inset);
+  }
+  .questionEditor > section,
+  .wbPreviewContent > * {
+    overflow: auto;
+    margin: 0;
+  }
+}
+@media (max-width: 660px) {
+  .wbPreviewBar span {
+    display: none;
+  }
+  .wbPreviewBar button {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
 }
 .wbPreviewHead {
   border-radius: 9px;
@@ -90,6 +167,13 @@
   background: #0a372e;
   color: white;
   margin-bottom: 18px;
+}
+.wbPreviewHead .wbPath button {
+  color: #d9faf1;
+  background: transparent;
+}
+.wbPreviewHead .wbPath button:hover {
+  background: #185444;
 }
 .wbPreviewHead small {
   color: #95eecf;
@@ -248,6 +332,7 @@
   margin-bottom: 18px;
 }
 .wbPlot {
+  overflow: visible;
   display: block;
   width: 100%;
   height: auto;
@@ -322,8 +407,7 @@
   #dialog:has(.wbBuilder) {
     padding: 14px;
   }
-  .wbBuilder,
-  #wbPreview {
+  .wbBuilder {
     padding: 10px;
   }
   .bench input:not([type='checkbox']),
