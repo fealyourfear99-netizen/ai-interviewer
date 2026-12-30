@@ -286,5 +286,14 @@
     "commit": "1326fe2c9acd66aab9366a89e872110cd7f62a84",
     "definition": "bc32279ba808768e887b2931640d1eb3bc7e991fdd3dc2a39c294c31ea5ec2bd",
     "evidence": "Local Chrome check_formats.py and TEST_ROOM=1 node tests/test_studio.mjs on Chromium 1280x850 and 375x850. Tested recruiter field builder, 14 formats, 16 turns, 14 answers in report, JS tests, SQL, Python notebook, diagram links, private key isolation, invalid requests and hint limits. Restored code, notebook results and custom fields from server. npm test, typecheck, build, studio-chat passed. Python 111 passed, 2 Windows skips. Synthetic SQLite and test parent, speech and AI suggestions simulated. Physical mic, live model and deployed site unverified."
+  },
+  {
+    "id": "CR03",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-30T07:55:38.876Z",
+    "commit": "dc74e19d4bffbdd38af1db55587b64293afc9f97",
+    "definition": "114744bc68bdfdf8b39939c3a8d1793cc2e63efd74b0aa06feaa99b276a2b6bd",
+    "evidence": "Local Chrome check_workbench.py at 1280 and 375, check_formats.py and TEST_ROOM=1 node tests/test_studio.mjs. Tested selection, preview isolation, stale approval, private rubric, invalid tools, 15 formats, 17 turns, 15 report answers, restored sheet and chart, diagram/email/notes, incomplete voice. Python 116 passed with 2 Windows skips. App tests, tree, typecheck and isolated build passed. Synthetic SQLite with speech and model responses simulated. Physical microphone, live provider and production unverified."
   }
 ]
