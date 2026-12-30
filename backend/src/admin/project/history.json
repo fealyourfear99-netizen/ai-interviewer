@@ -268,5 +268,14 @@
     "commit": "3411ba837129c3ab275dac442a3a789193ce50c2",
     "definition": "0c1ca4b38690e2e9f2cc2e894f3c7c2c94fa6a109706dcc9b71adb7f6341fd21",
     "evidence": "Local Chrome with test recruiter, in-memory SQLite and offline studio. Reproduced hello and timing rejected at purpose before fix. English/Hinglish replies, setup continuity, 5 questions in 30 min, invalid 31, offline draft and provider failure verified. node tests/studio-chat.mjs passed with mock provider, test_studio, typecheck, isolated build and npm test passed. No live model verification."
+  },
+  {
+    "id": "CR01",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-30T07:25:47.439Z",
+    "commit": "1494eabd8705d30dd396e7f91d26312dc74aba5d",
+    "definition": "31b0c7cfde65956391ce2969b8a688b40d66f959d2515681526b1e250cb7f33f",
+    "evidence": "Local Chromium 1280x850 and 375x850, TEST_ROOM=1 node tests/test_studio.mjs, website bridge with test parent, Node/Python and in-memory SQLite. Simulated speech boundaries, interrupted dictation and retry, JS input and tests, draft recovery after clearing tab storage, repo edits and diff, custom written prompt, MCQ, SQL and all six answers in report. Chrome check_formats.py, npm test, typecheck, isolated build passed. 106 Python tests passed, 2 Windows-only skips. Physical mic, audible playback and production unverified."
   }
 ]
