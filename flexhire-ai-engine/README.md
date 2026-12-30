@@ -93,3 +93,12 @@ Open Interview reports and expand Performance review. Subjective AI excerpts rem
 Reviewer corrections require a reason and an evidence turn. Grade changes have a separate history. The JSON export includes confidential original responses and test cases. Keep it private. Integrity signals are separate. No team service receives this file automatically.
 
 Run benchmark_review.py with the studio interpreter to evaluate 20 synthetic JavaScript submissions. An independent reviewer can fill human_rating and reason in docs/mock-human-review.csv using Met, Partial, Needs work or Insufficient evidence. Rerun to compare. Inspect disputed IDs in docs/mock-evidence.json. No human labels are supplied by the engine.
+
+### Mixed candidate interview (CR01)
+
+The recruiter approves a format per item. For an unclear custom prompt, choose **Edit → Answer format** and review the resources before approving. `static/formats.js` suggests formats. `engine/formats.py` checks the supported modes and projects candidate-visible data. The room uses the approved `mode` received from `candidate/ready`, including follow-ups and approved written backups. It never guesses again from the question text.
+
+- Add a new mode to the server validator, candidate projection, recruiter choices and `roomModes` in `static/workspaces.js`. Define how to save, resume and review answers. Keep test keys and rubrics server-side.
+- Spoken turns use browser speech synthesis and opt-in browser dictation. Word timing is estimated if the browser emits no boundaries. Check microphone and language support on a target device before release.
+- JavaScript custom input runs separately from the recruiter's cases. Repository work edits the approved excerpts only.
+- Run `TEST_ROOM=1 node tests/test_studio.mjs` from the repository root with Studio Python dependencies, Playwright and Chromium installed. Set `STUDIO_PYTHON` to the virtual environment's Python. The localhost test uses synthetic interviews, simulated speech and in-memory SQLite. Set `ROOM_SHOTS=1` for screenshots under `/tmp`.

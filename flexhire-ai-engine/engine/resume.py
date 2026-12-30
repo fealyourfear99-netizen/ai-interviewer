@@ -414,6 +414,7 @@ def heartbeat(req:Ready):
 
 
 class Practice(Ready):
+    customInput: str | None = Field(default=None, min_length=1, max_length=3000)
     code:str=Field(min_length=1,max_length=20000)
 
 
@@ -422,7 +423,14 @@ def practice(req:Practice):
     if q["mode"]=="sql":
         return formats.query(formats.Query(tables=q["tables"],sql=req.code))
     if q["mode"] not in formats.CODE:raise HTTPException(422,"No runnable task for this question.")
-    from app import execute,Run
+    from app import Case, Run, execute
+    if req.customInput is not None:
+        # The custom run never reads or echoes the recruiter's private cases.
+        case = Case(input=req.customInput, expected="null")
+        result = execute(Run(tests=[case], code=req.code))[0]
+        if "actual" in result:
+            return {"output": result["actual"]}
+        return {"error": "Check your function, JSON return value and execution limits."}
     results=execute(Run(tests=source.tests,code=req.code))
     return dict(passed=sum(bool(row.get("ok")) for row in results),total=len(results))
 

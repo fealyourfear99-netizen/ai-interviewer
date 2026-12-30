@@ -3,7 +3,7 @@ const $ = (s) => document.querySelector(s),
   warn = $('#warning');
 const room = location.hash.slice(1);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
-let info, session, turn, recording;
+let info, session, turn, recording, releaseVoice;
 async function call(path, payload) {
   const r = await fetch(
     '/api/candidate/' + path,
@@ -24,8 +24,7 @@ async function call(path, payload) {
 }
 const resumeKey = 'lab-session-' + room + (window.websiteCall ? '.' + websiteTab : '');
 let work = {},
-  draftKey = '',
-  storeTimer;
+  draftKey = '';
 function keep() {
   if (!draftKey) return;
   dirtyAnswer();
@@ -164,6 +163,8 @@ async function busy(fn) {
   }
 }
 async function advance(state, backup = false) {
+  releaseVoice?.();
+  releaseVoice = null;
   stopClock();
   view.inert = false;
   view.oninput = null;
@@ -181,18 +182,15 @@ async function advance(state, backup = false) {
   }
 }
 function show(data) {
-  window.speechSynthesis?.cancel();
-  if (recording) {
-    recording.abort();
-    recording = null;
-  }
+  window.scrollTo(0, 0);
   if (data.done) {
+    delete view.dataset.mode;
     stopClock();
     sessionStorage.removeItem(resumeKey);
     document.body.classList.remove('wideLab');
     $('#step').textContent = 'Complete';
     view.innerHTML =
-      '<h1>Thank you</h1><p>Your responses are available to the recruiter in the local studio.</p>';
+      '<h1>Thank you</h1><p>Your answers have been submitted to the hiring team.</p>';
     if (data.timedOut)
       view.insertAdjacentHTML(
         'beforeend',
@@ -221,9 +219,20 @@ function show(data) {
     warn.textContent = 'Time expired. Your latest server-saved work was submitted.';
   turn = data.turn;
   const q = data.question;
-  draftKey = 'work-' + session + '-' + turn + '-' + q.mode;
-  const local = sessionStorage.getItem(draftKey);
-  work = JSON.parse(local || '{}');
+  if (!Object.hasOwn(roomModes, q.mode))
+    throw Error('This question needs an updated workspace. Reload or contact your recruiter.');
+  const mode = roomModes[q.mode];
+  view.dataset.mode = q.mode;
+  // The hosted bridge uses the same placeholder session for every candidate.
+  draftKey = 'work-' + (data.draftScope || session) + '-' + turn + '-' + q.mode;
+  let local;
+  work = {};
+  try {
+    const value = JSON.parse(sessionStorage.getItem(draftKey) || 'null');
+    if (value && typeof value === 'object' && !Array.isArray(value)) local = work = value;
+  } catch {
+    warn.textContent = 'Local draft unavailable. Using the last server save.';
+  }
   if (!local && data.draft) {
     work = {
       incomplete: data.draft.incomplete,
@@ -238,7 +247,7 @@ function show(data) {
     }
   }
   view.oninput = null;
-  document.body.classList.toggle('wideLab', advanced(q.mode));
+  document.body.classList.toggle('wideLab', !!mode.wide);
   $('#step').textContent =
     (data.resume ? 'Resume · ' : '') +
     data.number +
@@ -256,40 +265,40 @@ function show(data) {
       : '') +
     (q.depth ? ' · Follow-up ' + q.depth : '');
   const voice = q.mode === 'voice';
-  view.innerHTML =
-    '<p class="bridge">' +
-    esc(data.transition) +
-    '</p><h1>' +
-    esc(q.text) +
-    '</h1>' +
-    (q.evidence
-      ? '<blockquote>Resume · Page ' +
-        q.page +
-        (q.text.includes(q.evidence) ? '' : '<br>' + esc(q.evidence)) +
-        '</blockquote>'
-      : '') +
-    (q.repo
-      ? '<p><a href="' +
-        esc(q.repo) +
-        '" target="_blank" rel="noopener">Open repository file</a></p>'
-      : '') +
-    '<p>' +
-    esc(q.expectedOutput) +
-    '</p>' +
-    (q.phase === 'explain'
-      ? '<details><summary>Your submitted code</summary><pre>' + esc(q.starter) + '</pre></details>'
-      : '') +
-    responseFields(q) +
-    (voice
-      ? '<label class="shuffleLabel"><input id="incomplete" type="checkbox" ' +
-        (work.incomplete ? 'checked' : '') +
-        '>Transcript incomplete · leave ungraded</label>'
-      : '') +
-    (voice ? '<button id="listen">Listen</button>' : '') +
-    (voice && (window.SpeechRecognition || window.webkitSpeechRecognition)
-      ? '<button id="mic">Speak</button><p>Browser dictation may use an external speech service. Check the transcript before submitting.</p>'
-      : '') +
-    '<button id="sendAnswer" class="primary">Submit answer</button><button id="skip">Skip</button>';
+  const defaultOutputs = new Set([
+    'Spoken explanation',
+    'Repository analysis',
+    'JavaScript solve(input)',
+    'SQLite · SELECT query',
+    'One choice',
+    'All matching choices',
+    'Written response',
+  ]);
+  const wave = voice
+    ? '<div class="soundWave" aria-hidden="true">' +
+      [9, 18, 26, 16, 32, 44, 22, 35, 51, 32, 17, 27, 40, 26, 16, 10]
+        .map(
+          (h, i) => '<i style="height:' + h + 'px;animation-delay:-' + (i % 5) * 0.12 + 's"></i>',
+        )
+        .join('') +
+      '</div>'
+    : '';
+  view.innerHTML = `<div class="turnBody ${mode.wide ? 'split' : ''}">
+      <section class="brief">
+        <div class="roomType">${mode.label}</div>
+        ${wave}
+        ${data.transition ? '<p class="bridge">' + esc(data.transition) + '</p>' : ''}
+        <h1 id="prompt" tabindex="-1">${esc(q.text)}</h1>
+        ${q.evidence ? '<blockquote>Resume · Page ' + esc(q.page) + (q.text.includes(q.evidence) ? '' : '<br>' + esc(q.evidence)) + '</blockquote>' : ''}
+        ${q.mode === 'repo' && q.repo ? '<p><a href="' + esc(q.repo) + '" target="_blank" rel="noopener noreferrer">Open source on GitHub ↗</a></p>' : ''}
+        ${q.expectedOutput && q.expectedOutput !== mode.label && !defaultOutputs.has(q.expectedOutput) ? '<p>' + esc(q.expectedOutput) + '</p>' : ''}
+        ${q.mode === 'sql' ? sampleTables(q) : ''}
+        ${q.phase === 'explain' ? '<details><summary>Your submitted code</summary><pre>' + esc(q.starter) + '</pre></details>' : ''}
+      </section>
+      <section class="response">${mode.render(q)}</section>
+    </div>
+    <div class="submitRow"><button id="skip">Skip</button><button id="sendAnswer" class="primary">Submit answer</button></div>`;
+  $('#prompt').focus({ preventScroll: true });
   const tools = document.createElement('div');
   tools.className = 'boardTools';
   tools.innerHTML = '<small id="autosave">Auto-save on</small>';
@@ -340,54 +349,8 @@ function show(data) {
     warn.textContent = 'Workspace unavailable. Retry or use an approved backup.';
   }
   view.oninput = keep;
-  if ($('#runTask'))
-    $('#runTask').onclick = () =>
-      busy(async () => {
-        $('#runOutput').textContent = '';
-        showRun(await call('practice', { session, turn, code: $('#answer').value }));
-      });
-  if ($('#listen'))
-    $('#listen').onclick = () => {
-      if (window.speechSynthesis) {
-        speechSynthesis.cancel();
-        speechSynthesis.speak(new SpeechSynthesisUtterance(q.text));
-      }
-    };
-  if ($('#mic'))
-    $('#mic').onclick = () => {
-      if (recording) {
-        recording.stop();
-        return;
-      }
-      window.speechSynthesis?.cancel();
-      const field = $('#answer'),
-        button = $('#mic');
-      const r = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
-      r.lang = 'en-IN';
-      r.continuous = true;
-      r.onresult = (e) => {
-        if (!field.isConnected) return;
-        for (let i = e.resultIndex; i < e.results.length; i++)
-          if (e.results[i].isFinal)
-            field.value = (field.value + ' ' + e.results[i][0].transcript).trim();
-        keep();
-      };
-      r.onerror = () => {
-        if (field.isConnected) {
-          $('#incomplete').checked = true;
-          keep();
-          warn.textContent =
-            'Voice interrupted. Type or retry, then clear the incomplete flag once the transcript is complete.';
-        }
-      };
-      r.onend = () => {
-        if (recording === r) recording = null;
-        button.textContent = 'Speak';
-      };
-      r.start();
-      recording = r;
-      button.textContent = 'Stop';
-    };
+  if ($('#runTask')) mountEditor(q);
+  if (voice) releaseVoice = mountSpeech(q, !work.answer && !work.incomplete);
   const coaching = conversationControls(q, tools, voice, () => submit(true));
   startClock(data);
   if (local) dirtyAnswer();
@@ -398,7 +361,10 @@ function show(data) {
       warn.textContent = 'Answer the question or select Skip.';
       return;
     }
-    if (recording) recording.stop();
+    if (recording && !skip) {
+      warn.textContent = 'Stop recording and check the transcript first.';
+      return;
+    }
     busy(async () => {
       const c = timerState;
       c.submitting = true;
@@ -488,7 +454,10 @@ function conversationControls(q, tools, voice, skip) {
     }
     if (recording) recording.stop();
     message.textContent = line;
-    if (voice && window.speechSynthesis && type === 'repeat') $('#listen').click();
+    if (voice && type === 'repeat' && !recording) {
+      if (view.classList.contains('reading')) $('#listen').click();
+      $('#listen').click();
+    }
   };
   action('Repeat', () => respond('repeat'), tools);
   action('Clarify', () => respond('clarify'), tools);

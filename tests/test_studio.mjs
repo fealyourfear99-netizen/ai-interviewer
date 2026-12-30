@@ -140,6 +140,10 @@ try {
     'PUT',
   );
   assert.equal(updated.title, 'Backend engineer');
+  if (process.env.TEST_ROOM === '1') {
+    const { exerciseRoom } = await import('./candidate-room.mjs');
+    await exerciseRoom({ base, app, db, request, notice });
+  }
   console.log('Studio build, isolation, consent, checkpoint, evidence, grade and edit passed');
   process.exit(0);
 } catch (e) {

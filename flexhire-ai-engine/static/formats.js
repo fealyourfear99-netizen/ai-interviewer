@@ -25,6 +25,14 @@ function predictMode(text, hint = '', base = 'voice') {
   const classify = (value) => {
     const s = value.toLowerCase().replace(/\s+/g, ' ');
     const result = (m, reason, confidence = 'high') => ({ m, reason, confidence });
+    if (/^(?:spoken(?: explanation)?|speak|verbal(?: answer)?|oral response|voice)$/.test(s))
+      return result('voice', 'Spoken response requested');
+    if (
+      /^(?:review|inspect|fix|comment on|analyze)\b.{0,45}\b(?:pull request|github (?:project|repository)|pr diff|code diff)\b/.test(
+        s,
+      )
+    )
+      return result('repo', 'Source review requested');
     if (/^(?:explain|describe|what is) (?:a )?(?:system design|dataset|notebook|csv)/.test(s))
       return result('voice', 'Concept explanation');
     if (
@@ -87,6 +95,12 @@ function predictMode(text, hint = '', base = 'voice') {
     )
       return result('voice', 'Concept or approach question');
     const implementation =
+      /^given\b.{0,160}\b(array|list|integers?|string|linked list|binary tree|matrix|nums)\b.{0,180}\b(return|compute|find|output)\b/.test(
+        s,
+      ) ||
+      /^(?:solve|implement|complete|code)\b.{0,40}\b(?:leetcode|two sum|dsa|coding problem)\b|^leetcode\s*(?:#|:|\d)/.test(
+        s,
+      ) ||
       /\bimplement\b|(?:write|build|create|complete|define|code)\b.{0,30}\b(function|algorithm|method|program|code|solution)\b|function solve|code editor|coding (task|challenge)|compiler (?:required|enabled)|(?:code|function) (?:likh|bana)|^two sum\b/.test(
         s,
       );

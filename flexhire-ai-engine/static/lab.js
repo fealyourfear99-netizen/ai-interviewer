@@ -5,7 +5,9 @@ function labShell(q) {
     { notebook: 'Python · Notebook', whiteboard: 'Architecture canvas', repo: 'Project files' }[
       q.mode
     ] +
-    '</b><small>Local workspace</small></div><div id="labBody"></div></div><label>Design notes / explanation<textarea id="answer" maxlength="3000" rows="3"></textarea></label>'
+    '</b><small>Local workspace</small></div><div id="labBody"></div></div><label>' +
+    (q.mode === 'repo' ? 'Review notes and test plan' : 'Design notes / explanation') +
+    '<textarea id="answer" maxlength="3000" rows="3"></textarea></label>'
   );
 }
 function action(label, fn, el, title) {
@@ -25,11 +27,21 @@ function highlight(el) {
   box.append(layer, el);
   el.spellcheck = false;
   layer.setAttribute('aria-hidden', 'true');
+  const gutter = document.createElement('div');
+  gutter.className = 'lineNumbers';
+  gutter.setAttribute('aria-hidden', 'true');
+  if (document.body.classList.contains('candidate')) box.prepend(gutter);
   const sync = () => {
+    gutter.scrollTop = el.scrollTop;
     layer.scrollTop = el.scrollTop;
     layer.scrollLeft = el.scrollLeft;
   };
   const paint = () => {
+    if (gutter.isConnected)
+      gutter.textContent = el.value
+        .split('\n')
+        .map((_, i) => i + 1)
+        .join('\n');
     layer.innerHTML =
       el.value
         .split(
@@ -58,13 +70,56 @@ function highlight(el) {
 function repoLab(root, q, d, save) {
   d.files ||= { ...q.files };
   if (!Object.keys(d.files).length) d.files = { 'notes.md': '', 'changes.js': '' };
-  d.active ||= Object.keys(d.files)[0];
+  if (!Object.hasOwn(d.files, d.active)) d.active = Object.keys(d.files)[0];
   root.innerHTML =
-    '<p>Editable excerpts · filtered, may be partial. Changes stay here.</p><div class="ide"><aside></aside><div><nav></nav><textarea rows="16" aria-label="Source editor"></textarea></div></div>';
+    '<p>Edit the provided excerpts. Changes stay in this interview.</p><div class="ide"><aside></aside><div><nav></nav><textarea rows="16" aria-label="Source editor"></textarea></div></div><div class="boardTools"><button id="changes" aria-expanded="false" aria-controls="fileDiff">Review changes</button><small id="diffCount"></small></div><div hidden id="fileDiff"></div>';
   const edit = root.querySelector('textarea'),
     nav = root.querySelector('nav'),
     list = root.querySelector('aside'),
     paint = highlight(edit);
+  const changes = root.querySelector('#changes'),
+    diff = root.querySelector('#fileDiff');
+  function updateDiff() {
+    const changed = Object.keys(d.files).filter(
+      (name) => (q.files?.[name] ?? '') !== d.files[name],
+    );
+    root.querySelector('#diffCount').textContent = changed.length + ' changed';
+    if (diff.hidden) return;
+    diff.replaceChildren();
+    if (!changed.length) diff.textContent = 'No changes yet.';
+    for (const file of changed) {
+      const oldLines = (q.files?.[file] ?? '').split('\n'),
+        lines = d.files[file].split('\n');
+      let first = 0;
+      while (first < oldLines.length && oldLines[first] === lines[first]) first++;
+      while (oldLines.length > first && lines.length > first && oldLines.at(-1) === lines.at(-1)) {
+        oldLines.pop();
+        lines.pop();
+      }
+      const title = document.createElement('b');
+      title.textContent = file + ' · from line ' + (first + 1);
+      diff.append(title);
+      for (const [sign, block] of [
+        ['−', oldLines],
+        ['+', lines],
+      ]) {
+        if (block.length <= first) continue;
+        const part = document.createElement('pre');
+        part.className = sign === '+' ? 'added' : 'deleted';
+        part.textContent = block
+          .slice(first)
+          .map((line) => sign + ' ' + line)
+          .join('\n');
+        diff.append(part);
+      }
+    }
+  }
+  changes.onclick = () => {
+    diff.hidden = !diff.hidden;
+    changes.setAttribute('aria-expanded', String(!diff.hidden));
+    changes.textContent = diff.hidden ? 'Review changes' : 'Hide changes';
+    updateDiff();
+  };
   function select(file) {
     d.active = file;
     edit.value = d.files[file];
@@ -104,9 +159,11 @@ function repoLab(root, q, d, save) {
       list,
     );
     select(d.active);
+    updateDiff();
   }
   edit.oninput = () => {
     d.files[d.active] = edit.value;
+    updateDiff();
     save();
   };
   draw();

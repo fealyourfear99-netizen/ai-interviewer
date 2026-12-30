@@ -1275,6 +1275,13 @@
         "dependsOn": ["A01"]
       },
       {
+        "id": "CR01",
+        "title": "Mixed candidate interview room",
+        "how": "Use the saved Studio answer format for each turn. Verify voice captions, dictation recovery, code runs, repository edits and a custom prompt in one interview.",
+        "check": "Run TEST_ROOM=1 node tests/test_studio.mjs with Playwright. Desktop and mobile submit all six modes and recover a coding draft. Confirm the recruiter receives each answer. Distinguish simulated speech from live audio.",
+        "stage": "Pending"
+      },
+      {
         "id": "A03",
         "title": "Mode switching & Monaco editor",
         "how": "Piyush ke question.ready event se voice, MCQ ya editor kholo. Monaco mein language selector, starter code, syntax highlighting, line numbers aur keyboard shortcuts configure karo.",

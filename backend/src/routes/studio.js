@@ -311,6 +311,9 @@ export function registerStudio(app) {
           await storeStudio(i.job_id, i.id, result.state, record?.version, client);
           if (result.state.attempt.done) await saveFinished(session, result.state);
         }
+        if (action === 'ready' && result.data.question) {
+          result.data.draftScope = crypto.createHash('sha256').update(i.id).digest('hex');
+        }
         return result.data;
       });
       if (!res.headersSent) res.json(data);
