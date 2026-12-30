@@ -313,5 +313,23 @@
     "commit": "d1bdcef99a794beb9b0cf1d033c091adad695f4c",
     "definition": "cd0c779dd18767a0364792f00a2c0f99e6f4757817b2b3e98c371664c36ee6ee",
     "evidence": "Local Chromium at 1280 and 375 passed 15-question interviews with simulated speech and offline fixtures. Checked new file, duplicate guard, undo, file switching, line citation, diff, server draft restore, recruiter answers and graded candidate scorecard. Recruiter builder, formats, npm test, typecheck, build and pytest passed (116, two Windows-only skips). Real preview email login tracked separately in CR04."
+  },
+  {
+    "id": "CR06",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-30T15:32:27.440Z",
+    "commit": "66f499b2544b0daca27fd0f41e41e2837eefdbb7",
+    "definition": "e8603c81a459065955b3191895570acfbd79bf8a848e0402d7832d2f6891e3bb",
+    "evidence": "Built React shell at 1280 and 375 passed fullscreen dimensions, inert interruption, resume and no iframe referrer. Offline 15-question Studio interviews with synthetic users and simulated browser speech passed recording interruption, repo edits, draft recovery, saved answers, pending and graded report UI after refresh. Seven auth, profile, fullscreen and link tests passed with simulated SMTP, plus npm test, typecheck, build, formatting and credential scan. No live mailbox claim."
+  },
+  {
+    "id": "CR04",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-30T15:32:27.486Z",
+    "commit": "66f499b2544b0daca27fd0f41e41e2837eefdbb7",
+    "definition": "546fb7489996abec80c2d760ab51091860c3992704317b2d54644e0b995787cb",
+    "evidence": "Recruiter and candidate email requests returned 503 on Vercel preview 64253a8. Hosted email also failed. Branch-scoped sender support added in 66f499b and tested with mock SMTP. Awaiting valid sender and server-side Supabase credentials. See docs/AGE_AND_EMAIL.md. Verify both inboxes, actual audio, submission and scores on preview before closing. No live interview or credit spent."
   }
 ]
