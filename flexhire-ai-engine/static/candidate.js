@@ -189,6 +189,41 @@ async function advance(state, backup = false) {
     $('#retry').onclick = () => busy(() => advance(state));
   }
 }
+const roomIcons = {
+  repo: 'GitFork',
+  code: 'Code2',
+  debug: 'SquareTerminal',
+  hybrid: 'Braces',
+  custom: 'LayoutList',
+  email: 'Send',
+  mcq: 'CircleCheck',
+  multi: 'CheckCheck',
+  voice: 'AudioLines',
+  roleplay: 'MessagesSquare',
+  written: 'PenLine',
+  workspace: 'PanelsTopLeft',
+  sql: 'Database',
+  whiteboard: 'GitBranch',
+  notebook: 'ChartNoAxesColumn',
+};
+const toolIcons = {
+  sheet: 'LayoutList',
+  chart: 'ChartNoAxesColumn',
+  calculator: 'Braces',
+  voice: 'Mic',
+  email: 'Send',
+  notes: 'FileText',
+  diagram: 'GitBranch',
+};
+function taskEmblem(mode) {
+  return `<div class="emblem" aria-hidden="true">
+  <svg viewBox="0 0 240 100" fill="none" stroke="currentColor">
+  <path d="M0 50h51l30-17h80l30 17h49M20 78h37l32-17h62l32 17h37" stroke-dasharray="3 4"/>
+  <path d="M73 64l47 25 47-25-47-25z" fill="#125346"/>
+  <path d="M73 51l47 25 47-25-47-25z" fill="#177360"/>
+  <path d="M73 38l47 25 47-25-47-25z" fill="#b8f4cb"/>
+  <circle cx="51" cy="50" r="3" fill="#b8f4cb"/><circle cx="189" cy="50" r="3" fill="#b8f4cb"/></svg>${icons[roomIcons[mode]]}</div>`;
+}
 function show(data) {
   window.scrollTo(0, 0);
   if (data.done) {
@@ -295,20 +330,26 @@ function show(data) {
       .join('') || '';
   view.innerHTML = `<div class="turnBody ${mode.wide ? 'split' : voice ? 'spoken' : ''}">
       <section class="brief">
-        <div class="meta"><div class="roomType">${mode.label}</div>${q.marks ? '<span>' + esc(q.marks) + ' pts' + (q.penalty ? ' · −' + esc(q.penalty) + ' incorrect' : '') + '</span>' : ''}</div>${voice ? voiceRibbon() : ''}${dialogue}
+        <div class="meta"><div class="roomType">${icons[roomIcons[q.mode]]}${mode.label}</div>${q.marks ? '<span>' + esc(q.marks) + ' pts' + (q.penalty ? ' · −' + esc(q.penalty) + ' incorrect' : '') + '</span>' : ''}</div>${voice ? voiceRibbon() : taskEmblem(q.mode)}${dialogue}
         ${voice && data.transition ? '<p class="bridge">' + esc(data.transition) + '</p>' : ''}
         <h1 id="prompt" tabindex="-1">${esc(q.text)}</h1>
-        ${q.minutes ? '<div class="taskInfo">' + esc(q.difficulty) + ' · ' + esc(q.minutes) + ' min target</div>' : ''}
-        ${q.mode === 'workspace' ? '<div class="wbPath">' + q.tools.map((t) => '<button type="button" data-jump="' + esc(t) + '">' + esc(benchLabels[t]) + '</button>').join('') + '</div>' : ''}
+        ${q.minutes ? '<div class="taskInfo"><span>' + icons.ChartNoAxesColumn + esc(q.difficulty) + '</span><span>' + icons.Clock3 + esc(q.minutes) + ' min target</span></div>' : ''}
+        ${q.mode === 'workspace' ? '<div class="wbPath">' + q.tools.map((t) => '<button type="button" data-jump="' + esc(t) + '">' + icons[toolIcons[t]] + esc(benchLabels[t]) + icons.ChevronRight + '</button>').join('') + '</div>' : ''}
         ${q.evidence ? '<blockquote>Resume · Page ' + esc(q.page) + (q.text.includes(q.evidence) ? '' : '<br>' + esc(q.evidence)) + '</blockquote>' : ''}
-        ${q.mode === 'repo' && q.repo ? '<p><a href="' + esc(q.repo) + '" target="_blank" rel="noopener noreferrer">Open source on GitHub ↗</a></p>' : ''}
         ${q.expectedOutput && q.expectedOutput !== mode.label && !defaultOutputs.has(q.expectedOutput) ? '<p>' + esc(q.expectedOutput) + '</p>' : ''}
         ${q.mode === 'sql' ? sampleTables(q) : ''}
         ${q.phase === 'explain' ? '<details><summary>Your submitted code</summary><pre>' + esc(q.starter) + '</pre></details>' : ''}
       </section>
-      <section class="response">${voice ? '<div class="transcriptHead"><strong>Transcript</strong><small id="wordCount">0 words</small></div>' : q.mode === 'written' ? '<small id="wordCount">0 words</small>' : ''}${mode.render(q)}</section>
+      <section class="response">${voice ? '<div class="transcriptHead"><strong>' + icons.Mic + ' Transcript</strong><small id="wordCount">0 words</small></div>' : q.mode === 'written' ? '<div class="transcriptHead"><strong>' + icons.PenLine + ' Response</strong><small id="wordCount">0 words</small></div>' : ''}${mode.render(q)}</section>
     </div>
     <div class="submitRow"><small id="autosave">Auto-save on</small><button id="skip">Skip</button><button id="sendAnswer" class="primary">Submit answer</button></div>`;
+  if (q.mode === 'repo') {
+    const notes = $('.response > label');
+    notes.className = 'reviewNotes';
+    notes.insertAdjacentHTML('afterbegin', icons.MessageSquare);
+    $('#answer').placeholder = 'Explain what you changed and how you would test it…';
+    $('.turnBody').append(notes);
+  }
   $('#prompt').focus({ preventScroll: true });
   const tools = document.createElement('div');
   tools.className = 'boardTools';
@@ -364,6 +405,7 @@ function show(data) {
       tools,
     );
     help.disabled = work.hints >= 2;
+    help.insertAdjacentHTML('afterbegin', icons.Lightbulb);
   }
   if (q.mode === 'workspace') bench = mountBench(view, q, work.answer, keep);
   else if ($('#answer') && work.answer !== undefined) $('#answer').value = work.answer;

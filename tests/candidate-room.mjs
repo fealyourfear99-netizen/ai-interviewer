@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { chromium } from 'playwright';
+import { resetRateLimits } from '../backend/src/middleware/rateLimit.js';
 
 const tools = { window: { addEventListener() {} }, starter: 'function solve(input) {}' };
 vm.createContext(tools);
@@ -70,7 +71,23 @@ export async function exerciseRoom({ base, app, db, request, notice }) {
       kind: 'repo',
       mode: 'repo',
       repo: 'https://github.com/example/invoices/blob/' + 'a'.repeat(40) + '/src/cart.js',
-      files: { 'src/cart.js': 'const price = 30 + 5;', 'README.md': 'Subtract the discount.' },
+      files: {
+        'src/cart.js': `import { round } from "./money.js";
+
+// Calculate the total after a coupon is applied.
+export function invoiceTotal(items, discount = 0) {
+  const subtotal = items.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0
+  );
+
+  const total = subtotal + discount;
+  return round(total);
+}`,
+        'src/money.js': 'export const round = n => Math.round(n * 100) / 100;',
+        'tests/cart.test.js': 'assert.equal(invoiceTotal([{ price: 30, quantity: 1 }], 5), 25);',
+        'README.md': 'Subtract the discount.',
+      },
     },
     { ...custom, modeOverride: true },
     {
@@ -140,6 +157,8 @@ export async function exerciseRoom({ base, app, db, request, notice }) {
   const browser = await chromium.launch({ headless: true });
   try {
     for (const width of [1280, 375]) {
+      // Independent interview fixtures share localhost. Keep limits active within each run.
+      resetRateLimits('studio');
       const token = crypto.randomUUID(),
         id = 'mix' + width;
       db.prepare("INSERT INTO candidates(id,org_id,name,email) VALUES(?,'org_one',?,?)").run(
@@ -297,15 +316,56 @@ addEventListener('message',async e=>{
         assert.equal(await button('Approach hint').isDisabled(), true);
         await click('#sendAnswer');
         await check('repo');
-        await el('.ide button').filter({ hasText: 'cart.js' }).first().click();
-        await el('[aria-label="Source editor"]').fill('const price = 30 - 5;');
-        await el('.ide button').filter({ hasText: 'README.md' }).first().click();
-        assert.match(await el('[aria-label="Source editor"]').inputValue(), /Subtract/);
+        const source = el('[aria-label="Source editor"]');
+        const beforeEdit = await source.inputValue();
+        const edited = beforeEdit.replace('subtotal + discount', 'subtotal - discount');
+        await click('.filesToggle');
+        assert.equal(await el('.ide aside').isVisible(), width <= 820);
+        await click('.filesToggle');
+        if (width === 375) await click('.filesToggle');
+        await click('.newFile');
+        const pathInput = el('.fileCreator input');
+        await pathInput.fill('src/cart.js');
+        await pathInput.press('Enter');
+        assert.match(await el('.fileCreator small').innerText(), /already exists/);
+        await pathInput.fill('tests/discount.js');
+        await pathInput.press('Enter');
+        assert.equal(await source.inputValue(), '');
+        await source.fill('test()');
+        assert.equal(await el('#diffCount').innerText(), '1');
+        page.once('dialog', (dialog) => dialog.accept());
+        await click('.undoFile');
+        assert.equal(await el('#diffCount').innerText(), '0');
+        await el('.ide nav button').filter({ hasText: 'cart.js' }).first().click();
+        await source.fill(edited);
+        assert.equal(await el('#diffCount').innerText(), '1');
+        await source.press('Control+Home');
+        await button('Cite line').click();
+        assert.match(await el('#answer').inputValue(), /src\/cart.js:1/);
+        await el('#answer').fill(
+          'Subtract the coupon before rounding. Test a cart of 30 with a discount of 5. Expected total 25.',
+        );
+        await el('.ide nav button').filter({ hasText: 'README.md' }).first().click();
+        assert.match(await source.inputValue(), /Subtract/);
         await click('#changes');
         await el('#fileDiff')
-          .getByText(/30 - 5/)
+          .getByText(/subtotal - discount/)
           .waitFor();
-        await el('#answer').fill('Subtract the discount.');
+        assert.match(await el('#fileDiff .deleted').innerText(), /subtotal \+ discount/);
+        assert.equal(await el('#fileDiff .added').count(), 1);
+        if (process.env.ROOM_SHOTS)
+          await page.screenshot({
+            animations: 'disabled',
+            path: '/tmp/fh-room-' + width + '-diff.png',
+          });
+        await click('.diffHead');
+        assert.equal(await source.inputValue(), edited);
+        await el('#autosave').getByText('Saved on server').waitFor();
+        await el('body').evaluate(() => sessionStorage.clear());
+        await page.reload();
+        await check('repo');
+        assert.equal(await source.inputValue(), edited);
+        assert.match(await el('#answer').inputValue(), /Expected total 25/);
         await click('#sendAnswer');
         await check('written');
         await el('#answer').fill('I will update the customer today.');
@@ -428,7 +488,7 @@ addEventListener('message',async e=>{
         assert.match(history[13].answer, /Decision: Approve.*45.25.*Duplicate/s);
         assert.match(history[0].answer, /agreed/);
         assert.equal(history[1].answer, solution);
-        assert.match(history[2].answer, /30 - 5/);
+        assert.match(history[2].answer, /subtotal - discount/);
         assert.match(history[3].answer, /customer/);
         assert.equal(history[4].answer, '200');
         assert.match(history[5].answer, /SUM/);

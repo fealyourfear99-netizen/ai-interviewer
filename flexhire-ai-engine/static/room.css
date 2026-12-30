@@ -1,0 +1,551 @@
+/* Interview room. A prompt stays alongside a working surface for the entire turn. */
+body.candidate {
+  --desk: #f0f4f2;
+  --gutter: clamp(20px, 2.3vw, 36px);
+  --card-shadow: 0 2px 3px #0d302508, 0 12px 24px -16px #0d302523;
+  background: var(--desk);
+}
+body.candidate article {
+  width: min(100%, 1620px);
+  padding-bottom: 0;
+}
+.candidate .mast {
+  min-height: 80px;
+  background: #fff;
+  box-shadow: 0 0 0 100vmax white;
+  clip-path: inset(0 -100vmax);
+}
+.identity svg {
+  background: #0c624d;
+  color: #c2f6da;
+  border-radius: 10px;
+  padding: 5px;
+  width: 35px;
+  height: 35px;
+  margin-right: 5px;
+}
+.journey #step {
+  font-weight: 600;
+}
+.candidate #track i {
+  height: 6px;
+}
+.candidate #track .now {
+  background: #12a375;
+  box-shadow: 0 0 0 2px #c8f5df;
+}
+#interviewClock > div {
+  font-variant-numeric: tabular-nums;
+}
+.candidate #interviewClock b {
+  color: #123a32;
+  font-size: 20px;
+}
+.candidate #interviewClock.urgent b {
+  color: #ae3425;
+}
+.candidate .turnBody {
+  margin-top: clamp(18px, 3vh, 34px);
+  gap: 20px;
+  align-items: start;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
+}
+.candidate .turnBody.split {
+  gap: 18px;
+  grid-template-columns: clamp(292px, 27vw, 415px) minmax(0, 1fr);
+}
+.candidate .turnBody.expanded {
+  grid-template-columns: minmax(0, 1fr);
+}
+.candidate .brief,
+.candidate .response,
+.candidate .reviewNotes {
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+}
+.candidate .brief {
+  background:
+    radial-gradient(ellipse at 75% 5%, #185d4a80, transparent 69%),
+    linear-gradient(145deg, #0a3c32, #082822);
+  color: #f4fff9;
+  border-color: #0d4539;
+  overflow: hidden;
+}
+.brief .meta,
+.brief .meta .roomType,
+.brief .taskInfo,
+.brief > p {
+  color: #b3e4d4;
+}
+.brief .meta {
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.brief .meta > span {
+  font-size: 12px;
+  padding: 4px 8px;
+  background: #0c2f28;
+  color: #c2f6da;
+  border: 1px solid #ffffff38;
+  border-radius: 7px;
+}
+.brief .meta .roomType {
+  font-size: 11px;
+  letter-spacing: 0.11em;
+}
+.brief .meta .roomType:before {
+  display: none;
+}
+.emblem {
+  position: relative;
+  align-self: center;
+  width: 100%;
+  background: radial-gradient(#99ffd755 0.8px, transparent 1px) 50%/14px 14px;
+  margin: 4px auto 19px;
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+}
+.emblem svg:first-child {
+  width: 100%;
+  display: block;
+  height: clamp(85px, 13vh, 139px);
+  color: #62c19e;
+}
+.emblem svg + svg {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  width: 29px;
+  height: 29px;
+  transform: translate(-50%, -50%) scaleY(0.77) rotate(-28deg) skewX(17deg);
+  color: #0a4839;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .emblem svg:first-child path:not(:first-child) {
+    animation: stack-in 0.45s ease-out both;
+  }
+  .emblem svg:first-child path:nth-child(3) {
+    animation-duration: 0.56s;
+  }
+  .emblem svg:first-child path:nth-child(4) {
+    animation-duration: 0.7s;
+  }
+  .emblem svg + svg {
+    animation: fade-mark 0.65s ease-out both;
+  }
+  @keyframes stack-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+  @keyframes fade-mark {
+    from {
+      opacity: 0;
+    }
+  }
+}
+.candidate .brief #prompt {
+  color: white;
+  font-size: clamp(22px, 2.15vw, 34px);
+  line-height: 1.29;
+  letter-spacing: -0.032em;
+  font-weight: 500;
+}
+.candidate .split .brief #prompt {
+  font-size: clamp(20px, 1.75vw, 28px);
+}
+.taskInfo,
+.taskInfo span,
+.transcriptHead strong,
+.entryParts strong,
+.editorHeader label,
+.outputLabel {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.taskInfo {
+  gap: 12px;
+  flex-wrap: wrap;
+  text-transform: none;
+}
+.taskInfo span {
+  gap: 5px;
+  font-size: 12px;
+}
+.taskInfo span:first-child {
+  text-transform: capitalize;
+}
+.taskInfo svg {
+  width: 15px;
+}
+.brief .boardTools button {
+  color: #fff;
+  background: #ffffff0c;
+  border-color: #ffffff42;
+  min-height: 38px;
+}
+.brief .boardTools button:hover {
+  color: white;
+  background: #ffffff24;
+}
+.brief .boardTools button:disabled {
+  opacity: 0.72;
+}
+.brief :is(blockquote, details) {
+  color: var(--ink);
+  background: white;
+}
+.brief .wbPath {
+  margin-top: 22px;
+  gap: 6px;
+}
+.brief .wbPath button {
+  background: #ffffff0d;
+  border: 1px solid #ffffff29;
+  border-radius: 8px;
+  color: #dbfff1;
+  padding: 10px 12px;
+  gap: 10px;
+}
+.brief .wbPath button:hover {
+  background: #ffffff22;
+  text-decoration: none;
+}
+.brief .wbPath button:before,
+.brief .wbPath button:after,
+.brief .wbPath button:not(:last-child):after {
+  display: none;
+}
+.wbPath button svg:last-child {
+  margin-left: auto;
+}
+.response:has(.editorHeader) {
+  padding: 0;
+}
+.candidate .editorHeader {
+  margin: 0;
+  background: #172629;
+  color: #deeee9;
+  border-radius: 15px 15px 0 0;
+  padding: 11px 16px;
+  border-bottom: 1px solid #35494b;
+}
+.candidate .editorHeader label {
+  font-weight: 500;
+  font-size: 14px;
+}
+.candidate .editorHeader svg {
+  color: #9fe2ce;
+}
+.candidate #resetEditor {
+  background: #24383b;
+  border: 1px solid #405659;
+  color: white;
+}
+.candidate #resetEditor:hover {
+  background: #2f4a4b;
+}
+.candidate .syntax,
+.candidate .syntax pre,
+.candidate .lab .syntax pre {
+  background: #10191c;
+}
+.candidate .editorHeader + .syntax {
+  margin: 0;
+  border-radius: 0;
+}
+.candidate .syntax pre b.keyword {
+  color: #8ff0cf;
+}
+.candidate .syntax pre b.literal {
+  color: #ffdca1;
+}
+.candidate .editorHeader + .syntax textarea {
+  height: clamp(205px, 33vh, 480px);
+}
+.candidate .runTools {
+  margin: 0;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  background: #f8fbfa;
+}
+.candidate #runTask {
+  background: #e0f6ec;
+  color: #006047;
+  border: 1px solid #96d2be;
+  font-weight: 600;
+}
+.candidate #runTask:hover {
+  background: #c3eedb;
+}
+.candidate #custom {
+  margin: 0;
+  background: transparent;
+  padding: 15px 18px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+.resultPanel {
+  padding: 18px;
+}
+.outputLabel {
+  font-weight: 600;
+}
+.candidate #runOutput:empty {
+  display: block;
+}
+#runOutput:empty:after {
+  content: attr(data-empty);
+  display: block;
+  color: var(--muted);
+  margin-top: 10px;
+}
+#runOutput:not(:empty) {
+  margin-top: 10px;
+}
+.candidateOptions legend {
+  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  margin-bottom: 12px;
+}
+.candidateOptions {
+  margin: 0;
+}
+.candidateOptions label input {
+  order: 2;
+  margin-left: auto;
+}
+.optionLetter {
+  display: grid;
+  place-items: center;
+  font: 600 14px Geist;
+  background: #edf2f0;
+  color: #405e55;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  flex: none;
+}
+.candidateOptions label:has(:checked) .optionLetter {
+  color: white;
+  background: var(--brand);
+}
+.transcriptHead strong svg,
+.entryParts strong svg,
+.outputLabel svg,
+.reviewNotes svg {
+  color: var(--brand);
+}
+.transcriptHead strong svg,
+.entryParts strong svg {
+  width: 23px;
+  height: 23px;
+}
+#wordCount {
+  font-variant-numeric: tabular-nums;
+  border-radius: 7px;
+  padding: 4px 8px;
+  background: #f0f5f2;
+}
+.candidate .transcriptHead {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 15px;
+  margin-bottom: 18px;
+}
+.candidate .voiceTools {
+  gap: 10px;
+}
+.candidate #mic {
+  box-shadow: 0 2px 5px #0c45361a;
+}
+.listening #mic {
+  background: #ad3829;
+  color: white;
+}
+.candidate .shuffleLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #f1f5f3;
+  padding: 9px;
+  border-radius: 8px;
+}
+.candidate .shuffleLabel input {
+  flex: none;
+}
+.candidate .entryParts small {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+.candidate .entryParts label {
+  font-weight: 500;
+}
+.candidate .entryParts :is(textarea, input, select) {
+  font-weight: 400;
+  background: #fafcfb;
+}
+.candidate #content[data-mode='email'] #part1 {
+  line-height: 1.7;
+}
+.candidate .labHead {
+  background: #172629;
+}
+.candidate .lab:not(.reviewDesk) .boardTools {
+  background: #eef6f1;
+  padding: 10px;
+  gap: 6px;
+}
+.candidate .reviewNotes {
+  margin: 0;
+  background: white;
+  padding: 18px;
+  border: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 600;
+  min-width: 0;
+}
+.reviewNotes svg {
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.candidate .reviewNotes #answer {
+  margin-bottom: 0;
+  font-weight: 400;
+  line-height: 1.5;
+  font-size: 15px;
+  min-height: 126px;
+  background: #fcfdfc;
+}
+#content[data-mode='repo'] .response {
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+#content[data-mode='repo'] .lab {
+  margin: 0;
+}
+@media (min-width: 821px) {
+  #content[data-mode='repo'] .turnBody:not(.expanded) {
+    grid-template-rows: auto 1fr;
+  }
+  #content[data-mode='repo'] .turnBody:not(.expanded) .response {
+    grid-area: 1/2/3/3;
+  }
+  #content[data-mode='repo'] .reviewNotes {
+    align-self: stretch;
+  }
+}
+.candidate .submitRow {
+  background: var(--desk);
+  margin-top: 18px;
+  padding-block: 15px;
+  box-shadow: 0 -12px 12px -10px #0a312006;
+}
+.candidate #sendAnswer {
+  background: #07694f;
+  box-shadow: 0 3px 4px #042d2015;
+  font-size: 14px;
+  gap: 18px;
+}
+.candidate #sendAnswer:hover {
+  background: #04523d;
+}
+.candidate #skip {
+  border: 1px solid var(--line);
+  background: #fff;
+  min-height: 45px;
+  padding-inline: 19px;
+}
+.candidate #skip:hover {
+  background: #e7efeb;
+}
+.candidate #autosave {
+  font-weight: 500;
+}
+.candidate #autosave:before {
+  background: #1c9969;
+  box-shadow: 0 0 0 4px #d7ecdf;
+}
+@media (max-width: 820px) {
+  body.candidate {
+    --gutter: 14px;
+  }
+  .candidate .mast {
+    min-height: 0;
+    padding: 10px 0;
+  }
+  .identity svg {
+    width: 29px;
+    height: 29px;
+  }
+  .identity strong {
+    font-size: 18px;
+  }
+  .candidate #interviewClock b {
+    font-size: 15px;
+  }
+  .candidate .turnBody,
+  .candidate .turnBody.split {
+    margin-top: 14px;
+  }
+  .candidate .brief,
+  .candidate .response,
+  .candidate .reviewNotes {
+    border-radius: 12px;
+  }
+  .candidate .reviewNotes {
+    margin-top: 12px;
+    display: block;
+  }
+  .emblem {
+    display: none;
+  }
+  .candidate .brief #prompt,
+  .candidate .split .brief #prompt {
+    font-size: 20px;
+    line-height: 1.32;
+    margin-bottom: 12px;
+  }
+  .candidate .brief .boardTools:not(:empty) {
+    padding-top: 12px;
+  }
+  .candidate .brief .boardTools button {
+    min-height: 39px;
+  }
+  .candidate .submitRow {
+    padding-block: 10px;
+  }
+  .candidate #skip {
+    padding-inline: 12px;
+  }
+  .candidate #sendAnswer {
+    gap: 8px;
+  }
+  .candidate .editorHeader {
+    padding: 9px 12px;
+    gap: 5px;
+  }
+  .candidate .editorHeader label {
+    font-size: 12px;
+  }
+  .candidate .editorHeader button {
+    font-size: 12px;
+  }
+  .brief .wbPath {
+    flex-flow: row wrap;
+    gap: 6px;
+    margin-top: 13px;
+  }
+  .brief .wbPath button {
+    padding: 9px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .wbPath button svg:last-child {
+    display: none;
+  }
+}

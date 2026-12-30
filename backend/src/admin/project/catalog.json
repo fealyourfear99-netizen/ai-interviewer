@@ -1306,6 +1306,14 @@
         "dependsOn": ["CR03"]
       },
       {
+        "id": "CR05",
+        "title": "Candidate workspace and source review",
+        "how": "Show the task brief beside the right tools. Let candidates browse approved repo files, edit copies, cite lines in their notes and review a diff without writing to GitHub.",
+        "check": "Run TEST_ROOM=1 node tests/test_studio.mjs at desktop and mobile widths. Check file navigation, changed lines, citations, draft recovery after refresh and submitted answers. Validate the other question types and recruiter previews. Record simulated providers separately.",
+        "stage": "Pending",
+        "dependsOn": ["CR03"]
+      },
+      {
         "id": "A03",
         "title": "Mode switching & Monaco editor",
         "how": "Piyush ke question.ready event se voice, MCQ ya editor kholo. Monaco mein language selector, starter code, syntax highlighting, line numbers aur keyboard shortcuts configure karo.",

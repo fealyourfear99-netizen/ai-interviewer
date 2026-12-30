@@ -39,8 +39,11 @@ function choiceFields(q) {
           '" name="selection" value="' +
           i +
           '">' +
+          '<span class="optionLetter" aria-hidden="true">' +
+          String.fromCharCode(65 + i) +
+          '</span><span>' +
           esc(v) +
-          '</label>',
+          '</span></label>',
       )
       .join('') +
     '</fieldset>'
@@ -68,13 +71,13 @@ function sampleTables(q) {
 function editorFields(q, preview = false) {
   const sql = q.mode === 'sql';
   const label = sql ? 'SQLite · SELECT query' : 'JavaScript · solve(input)';
-  return `<div class="editorHeader"><label for="answer">${label}</label>
-    ${preview ? '' : '<button id="resetEditor" class="outline">Reset</button>'}</div>
+  return `<div class="editorHeader"><label for="answer">${sql ? icons.Database : icons.FileCode2}${label}</label>
+    ${preview ? '' : '<button id="resetEditor" class="outline">' + icons.RotateCcw + ' Reset</button>'}</div>
     <textarea id="answer" maxlength="${sql ? 5000 : 20000}" rows="13" class="code" spellcheck="false">${sql ? '' : esc(q.starter)}</textarea>
     <div class="runTools"><button type="button" class="outline" id="runTask">${sql ? 'Run query' : 'Run tests'}</button>
     ${preview ? '' : '<small>Ctrl / ⌘ + Enter</small>'}</div>
     ${sql ? '' : '<details id="custom"><summary>Custom input</summary><label>Input (JSON)<textarea id="customInput" maxlength="3000" rows="2" placeholder="e.g. [2, 7, 11]"></textarea></label><button type="button" class="outline" id="runCustom">Run input</button></details>'}
-    <div role="status" id="runOutput"></div>`;
+    <div class="resultPanel"><div class="outputLabel">${icons.SquareTerminal} ${sql ? 'Query results' : 'Test results'}</div><div role="status" id="runOutput" data-empty="${sql ? 'Run your query to see the rows here.' : 'Run tests to check your solution.'}"></div></div>`;
 }
 function mountEditor(q) {
   const input = $('#answer');
@@ -144,7 +147,7 @@ function taskFields(q) {
     : q.parts;
   return (
     '<div class="entryParts"><strong>' +
-    (email ? 'New message' : 'Your response') +
+    (email ? icons.Send + ' New message' : icons.LayoutList + ' Your response') +
     '</strong><small>' +
     (email ? 'Draft only · No email will be sent' : parts.length + ' required fields') +
     '</small>' +

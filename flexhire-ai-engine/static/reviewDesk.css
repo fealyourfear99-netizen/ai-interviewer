@@ -1,0 +1,365 @@
+.lab.reviewDesk {
+  --coal: #10191c;
+  --edge: #304046;
+  --light: #dce9e6;
+  --accent: #7ee6c4;
+  container-type: inline-size;
+  background: var(--coal);
+  color: var(--light);
+  border: 1px solid #182828;
+  box-shadow: 0 10px 26px #11272710;
+}
+.reviewDesk [hidden] {
+  display: none !important;
+}
+.reviewDesk
+  :is(.repoTop, .tabStrip, .fileBar, .crumb, .repoFoot, .localOnly, .repoTop > span, .repoTop a) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.reviewDesk .repoTop {
+  padding: 13px 16px;
+  gap: 14px;
+  background: #192528;
+  border-bottom: 1px solid var(--edge);
+  flex-wrap: wrap;
+}
+.reviewDesk .repoTop > span {
+  font-size: 15px;
+  color: #bcd0cf;
+  overflow-wrap: anywhere;
+}
+.repoTop b {
+  color: white;
+}
+.reviewDesk .repoTop a {
+  font: 12px monospace;
+  color: #b7d2cc;
+  text-decoration: none;
+  background: #273638;
+  border: 1px solid #405354;
+  padding: 4px 7px;
+  border-radius: 6px;
+  gap: 4px;
+}
+.repoTop a:hover {
+  color: white;
+}
+.reviewDesk .repoTop a svg {
+  width: 14px;
+}
+.lab.reviewDesk button {
+  background: transparent;
+  color: var(--light);
+  margin: 0;
+  border: 0;
+  border-radius: 5px;
+  padding: 7px;
+  min-width: 0;
+  font-size: 13px;
+}
+.lab.reviewDesk button:hover {
+  background: #2a4144;
+  color: white;
+}
+.lab.reviewDesk button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.lab.reviewDesk #changes {
+  margin-left: auto;
+  background: #233b37;
+  border: 1px solid #40746a;
+  color: #aef4dd;
+  padding: 6px 10px;
+}
+.lab.reviewDesk #changes:hover,
+.lab.reviewDesk #changes[aria-expanded='true'] {
+  background: #31534a;
+  color: white;
+}
+#diffCount {
+  background: #ffffff20;
+  color: inherit;
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.lab.reviewDesk .ide {
+  display: grid;
+  background: var(--coal);
+  grid-template-columns: clamp(150px, 22%, 240px) minmax(0, 1fr);
+}
+.lab.reviewDesk .ide.noTree {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ide.noTree aside {
+  display: none !important;
+}
+.reviewDesk .ide aside {
+  background: #162125;
+  display: block;
+  padding: 0;
+  border-right: 1px solid var(--edge);
+  min-width: 0;
+}
+.reviewDesk .fileBar {
+  justify-content: space-between;
+  padding: 6px 10px 6px 16px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #adc2c1;
+  height: 47px;
+}
+.fileTree {
+  padding: 5px 8px;
+}
+.reviewDesk .fileTree details {
+  background: none;
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+.reviewDesk .fileTree summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0 8px 5px;
+  font:
+    500 13px Geist,
+    sans-serif;
+}
+.reviewDesk .fileTree summary svg {
+  width: 15px;
+  color: #a0c3ba;
+}
+.fileTree details[open] > summary svg {
+  transform: rotate(90deg);
+}
+.reviewDesk .fileTree details > :not(summary) {
+  width: calc(100% - 13px);
+  margin-left: 13px;
+}
+.reviewDesk .ide [data-file] {
+  justify-content: flex-start;
+  width: 100%;
+  gap: 7px;
+  color: #c2cfce;
+  padding: 8px;
+}
+.reviewDesk .ide [data-file] span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.reviewDesk .ide [data-file] svg {
+  width: 16px;
+  color: #ebc67c;
+}
+.reviewDesk .ide [data-file$='.md'] svg {
+  color: #9ed7cf;
+}
+.reviewDesk .ide button.active {
+  background: #20433e;
+  color: #caffef;
+}
+.reviewDesk .modified:after {
+  content: '';
+  background: #f2c16d;
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 100%;
+  margin-left: auto;
+}
+.reviewDesk .codePane {
+  min-width: 0;
+}
+.reviewDesk .tabStrip {
+  background: #162125;
+  gap: 0;
+  border-bottom: 1px solid var(--edge);
+}
+.lab.reviewDesk .ide nav {
+  display: flex;
+  flex: 1;
+  padding: 0;
+  gap: 0;
+  min-width: 0;
+  overflow: auto;
+  flex-wrap: nowrap;
+  position: relative;
+  scrollbar-width: thin;
+}
+.reviewDesk .ide nav button[data-file] {
+  flex: none;
+  border-radius: 0;
+  border-right: 1px solid var(--edge);
+  max-width: 200px;
+  width: auto;
+  padding: 12px 16px;
+  min-height: 46px;
+}
+.reviewDesk .ide nav button.active {
+  background: var(--coal);
+  box-shadow: inset 0 2px var(--accent);
+}
+.reviewDesk .filesToggle {
+  margin: 0 6px !important;
+  flex: none;
+}
+.reviewDesk .crumb,
+.reviewDesk .repoFoot,
+.reviewDesk .localOnly {
+  font:
+    12px Geist,
+    sans-serif;
+  color: #a9bfbe;
+  padding: 4px 14px;
+}
+.reviewDesk .crumb {
+  justify-content: space-between;
+}
+.reviewDesk .crumb span {
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reviewDesk .syntax,
+.reviewDesk .syntax pre {
+  background: var(--coal);
+  border-radius: 0;
+  margin: 0;
+}
+.reviewDesk .syntax textarea {
+  height: clamp(260px, 44dvh, 580px);
+}
+.reviewDesk .repoFoot {
+  justify-content: flex-end;
+  background: #182528;
+  border-top: 1px solid var(--edge);
+  font-variant-numeric: tabular-nums;
+}
+.reviewDesk .cursorPos {
+  white-space: pre;
+}
+.reviewDesk .language {
+  padding-left: 10px;
+  border-left: 1px solid #536865;
+}
+.reviewDesk .repoFoot .lineNote {
+  margin-right: auto;
+  color: #97e2c9;
+}
+.reviewDesk .localOnly {
+  border-top: 1px solid var(--edge);
+  padding-block: 13px;
+}
+.reviewDesk .localOnly svg {
+  width: 15px;
+}
+.lab.reviewDesk #fileDiff {
+  background: var(--coal);
+  color: var(--light);
+  padding: 16px;
+  max-height: none;
+  min-height: clamp(260px, 44dvh, 580px);
+}
+.reviewDesk #fileDiff .diffHead {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+  text-align: left;
+  margin: 0 0 6px;
+}
+.diffHead span:first-child {
+  margin-left: auto;
+  color: #78ebae;
+}
+.diffHead span + span {
+  color: #ffac9e;
+}
+.reviewDesk #fileDiff pre {
+  font: 13px/1.65 monospace;
+  border-radius: 4px;
+  margin-block: 2px;
+  max-height: none;
+  padding: 7px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.reviewDesk .added {
+  color: #baf5d3;
+  background: #174431;
+}
+.reviewDesk .deleted {
+  color: #ffc6bb;
+  background: #492d30;
+}
+@container (max-width:600px) {
+  .lab.reviewDesk .ide {
+    grid-template-columns: 100%;
+  }
+  .reviewDesk .fileTree {
+    max-height: 215px;
+    overflow: auto;
+  }
+  .reviewDesk .repoTop {
+    padding: 10px;
+    gap: 8px;
+  }
+  .reviewDesk .repoTop > span {
+    font-size: 13px;
+  }
+  .reviewDesk .repoTop a {
+    margin-left: auto;
+  }
+  .reviewDesk .repoFoot {
+    padding: 4px 7px;
+    flex-wrap: wrap;
+  }
+  .reviewDesk .syntax textarea {
+    height: 245px;
+  }
+  .lab.reviewDesk #changes {
+    margin-left: 0;
+    min-height: 40px;
+  }
+  .reviewDesk .localOnly {
+    padding: 10px;
+  }
+}
+
+.reviewDesk .fileCreator {
+  padding: 0 8px 8px;
+}
+.lab.reviewDesk .fileCreator input {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  font: 13px monospace;
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  background: var(--coal);
+  color: white;
+  padding: 8px;
+}
+.reviewDesk .fileCreator small {
+  display: block;
+  color: #ffbfb3;
+  font-size: 12px;
+  padding: 4px 0;
+}
+.lab.reviewDesk .fileCreator .addFile {
+  background: var(--accent);
+  color: var(--coal);
+}
+.reviewDesk .fileTree {
+  overflow: auto;
+}
