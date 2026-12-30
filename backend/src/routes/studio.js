@@ -1,3 +1,5 @@
+import { studioEvaluations } from '../interview/studioReport.js';
+import { withTransaction } from '../db/postgres.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -134,13 +136,8 @@ async function saveFinished(session, state) {
     candidate_verdict: 'Review required',
     recommendation: 'Pending reviewer assessment',
     summary: 'Prompt interview complete. Open Performance review for evidence and grading.',
-    question_evaluations: r.responses.map((x) => ({
-      question: x.question,
-      candidate_answer: x.answer,
-      coverage_score: null,
-      covered_points: [],
-      missing_points: [],
-    })),
+    assessment_type: 'studio',
+    question_evaluations: studioEvaluations(r.responses),
   };
   await runSql(
     session.client,
@@ -244,25 +241,36 @@ export function registerStudio(app) {
       if (!match) fail(404, 'No matching attempt.');
       const record = await loadStudio(id);
       const result = await dispatch({ path: route, scope: scope(req), state: record.state, body });
-      if (route !== 'resume/related') await storeStudio(job, id, result.state, record.version);
       if (route === 'resume/grade') {
         const grade = result.data;
-        const score = grade.maximum ? Math.round((100 * grade.score) / grade.maximum) : null;
-        const [row] = await runSql(
-          pool(),
-          "SELECT json FROM reports WHERE interview_id=? AND model='prompt_studio'",
-          [id],
-        );
-        if (row) {
+        const report = result.state.room.reports.find((r) => r.attemptId === body.attemptId);
+        if (!report) fail(404, 'No matching submission.');
+        const saveGrade = async (client) => {
+          const [row] = await runSql(
+            client,
+            "SELECT json FROM reports WHERE interview_id=? AND model='prompt_studio'",
+            [id],
+          );
+          if (!row) fail(409, 'Report not ready. Refresh and retry.');
           const summary = typeof row.json === 'string' ? JSON.parse(row.json) : row.json;
-          summary.overall_score = score;
+          summary.overall_score = grade.maximum
+            ? Math.round((100 * grade.score) / grade.maximum)
+            : null;
           summary.summary = 'Reviewer score saved. ' + grade.pending + ' ungraded submissions.';
-          await runSql(
-            pool(),
+          summary.assessment_type = 'studio';
+          summary.question_evaluations = studioEvaluations(report.responses, grade.outcomes);
+          await storeStudio(job, id, result.state, record.version, client);
+          const rows = await runSql(
+            client,
             "UPDATE reports SET json=? WHERE interview_id=? AND model='prompt_studio' RETURNING id",
             [JSON.stringify(summary), id],
           );
-        }
+          if (!rows.length) fail(409, 'Report changed. Refresh and retry.');
+        };
+        if (pool()) await withTransaction(saveGrade);
+        else await saveGrade(null);
+      } else if (route !== 'resume/related') {
+        await storeStudio(job, id, result.state, record.version);
       }
       res.json(result.data);
     }),

@@ -42,6 +42,7 @@ export function candidateScorecard(raw) {
   if (!raw) return null;
   const report = typeof raw === 'string' ? JSON.parse(raw) : raw;
   return {
+    ...(report.assessment_type === 'studio' ? { assessment: 'studio' } : {}),
     score: report.overall_score,
     questions: (report.question_evaluations || []).map((q) => ({
       question: q.question,

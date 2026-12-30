@@ -358,7 +358,9 @@ export function CandidateProfilePage() {
                     <details className="fh-assessment mt-4 border-t border-[var(--border)] pt-3">
                       <summary className="cursor-pointer font-semibold">
                         <span>
-                          View AI report
+                          {i.scorecard.assessment === 'studio'
+                            ? 'View interview report'
+                            : 'View AI report'}
                           {i.scorecard.score != null && <> · {i.scorecard.score}/100</>}
                         </span>
                         <ChevronDown size={16} aria-hidden="true" />

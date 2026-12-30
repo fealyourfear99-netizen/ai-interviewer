@@ -118,6 +118,10 @@ try {
     eventId: 'test',
   });
   assert.ok(done.done);
+  const { candidateHistory } = await import('../backend/src/candidate/candidateReports.js');
+  const scorecard = async () =>
+    (await candidateHistory('candidate@example.test')).interviews[0].scorecard;
+  assert.equal((await scorecard()).questions[0].score, null);
   const reports = await request(review, { route: 'resume/reports' });
   assert.equal(reports[0].candidateName, 'Test');
   assert.equal(reports[0].memory.turns[0].answer, 'A tree reduces lookups.');
@@ -132,6 +136,47 @@ try {
     body: { attemptId: done.attemptId, recordId: 'i', outcomes: { q1: 'correct' } },
   });
   assert.equal((await request(review, { route: 'resume/reports' }))[0].grade.score, 10);
+  const graded = await scorecard();
+  assert.equal(graded.score, 100);
+  assert.equal(graded.questions[0].score, 100);
+  assert.equal(graded.questions[0].answer, 'A tree reduces lookups.');
+  assert.ok(!JSON.stringify(graded).includes('PRIVATE_RUBRIC'));
+  await request(review, {
+    route: 'resume/grade',
+    body: {
+      attemptId: done.attemptId,
+      recordId: 'i',
+      outcomes: { q1: 'incorrect' },
+      reason: 'Missing index lookup explanation.',
+    },
+  });
+  const corrected = await scorecard();
+  assert.equal(corrected.score, 0);
+  assert.equal(corrected.questions[0].score, 0);
+  assert.equal(corrected.questions[0].answer, graded.questions[0].answer);
+  const { studioEvaluations } = await import('../backend/src/interview/studioReport.js');
+  const incomplete = studioEvaluations(
+    [{ questionId: 'q2', insufficient: true, answer: 'Partial' }],
+    { q2: 'incorrect' },
+  );
+  assert.equal(incomplete[0].coverage_score, null);
+  const [task] = studioEvaluations([
+    {
+      mode: 'workspace',
+      answer: JSON.stringify({
+        diagram: {
+          nodes: [
+            { id: 'c', text: 'Browser' },
+            { id: 's', text: 'API' },
+          ],
+          edges: [['c', 's']],
+        },
+        email: { subject: 'Next steps', message: 'Test approved.' },
+        notes: 'Use HTTPS.',
+      }),
+    },
+  ]);
+  assert.match(task.candidate_answer, /Browser → API.*Next steps.*Test approved.*Use HTTPS/s);
   const updated = await request(
     '/jobs/' + job.id,
     { studioPlan: { ...studioPlan, role: 'Backend engineer' } },

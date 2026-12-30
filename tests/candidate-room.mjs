@@ -432,7 +432,33 @@ addEventListener('message',async e=>{
         assert.match(history[3].answer, /customer/);
         assert.equal(history[4].answer, '200');
         assert.match(history[5].answer, /SUM/);
-        console.log('Mixed interview passed at', width);
+        const { candidateHistory } = await import('../backend/src/candidate/candidateReports.js');
+        const view = async () =>
+          (await candidateHistory(id + '@example.test')).interviews[0].scorecard;
+        const before = await view();
+        assert.equal(before.assessment, 'studio');
+        assert.equal(before.questions.length, items.length);
+        assert.match(
+          before.questions[14].answer,
+          /North · 120.*West · 125.*South · 145.*Line chart.*South leads/s,
+        );
+        assert.equal(before.questions[14].score, null);
+        const outcomes = Object.fromEntries(
+          history
+            .filter((x) => x.questionId && x.answer.trim() && !x.insufficient && !x.auto)
+            .map((x) => [x.questionId, x === history[0] ? 'incorrect' : 'correct']),
+        );
+        const grade = await request('/api/studio/review/' + job.id, {
+          route: 'resume/grade',
+          body: { attemptId: report.attemptId, recordId: id, outcomes },
+        });
+        const after = await view();
+        assert.equal(after.questions[14].score, 100);
+        assert.equal(after.questions[0].score, 0);
+        assert.equal(after.questions[4].score, 100);
+        assert.equal(after.score, Math.round((100 * grade.score) / grade.maximum));
+        assert.equal(after.questions[14].answer, before.questions[14].answer);
+        console.log('Mixed interview and graded candidate report passed at', width);
       } catch (err) {
         console.error(
           await el('body')
