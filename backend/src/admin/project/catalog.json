@@ -1298,6 +1298,14 @@
         "dependsOn": ["CR02"]
       },
       {
+        "id": "CR04",
+        "title": "Live workspace interview on preview",
+        "how": "Sign in to the deployed preview as recruiter and test candidate. Select different tools, approve each combined workspace, save, answer and review the submitted interview.",
+        "check": "Verify preview callbacks, separate real logins, tool selection, approval, saved answers and the final report on both sides. Note pending grading or access blockers. Keep production unchanged.",
+        "stage": "Pending",
+        "dependsOn": ["CR03"]
+      },
+      {
         "id": "A03",
         "title": "Mode switching & Monaco editor",
         "how": "Piyush ke question.ready event se voice, MCQ ya editor kholo. Monaco mein language selector, starter code, syntax highlighting, line numbers aur keyboard shortcuts configure karo.",

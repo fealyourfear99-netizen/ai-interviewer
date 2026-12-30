@@ -75,6 +75,14 @@ test('candidate mailbox, tenant scope and final-report publication', async (t) =
   const link = new URL(sent.html.match(/href="([^"]+)"/)[1]);
   assert.equal(link.origin + link.pathname, 'https://roundone.test/portal/profile');
   const session = new URLSearchParams(link.hash.slice(1)).get('session');
+  delete process.env.PUBLIC_APP_URL;
+  delete process.env.APP_URL;
+  Object.assign(process.env, { VERCEL_ENV: 'preview', VERCEL_URL: 'flexhire-test.vercel.app' });
+  assert.equal((await call('/sign-in', null, { email: 'sam@example.org' }, 'POST')).status, 200);
+  assert.ok(sent.html.includes('https://flexhire-test.vercel.app/portal/profile#session='));
+  delete process.env.VERCEL_ENV;
+  delete process.env.VERCEL_URL;
+  process.env.PUBLIC_APP_URL = 'https://roundone.test';
   assert.equal((await call('/recruiter', session)).status, 401);
   assert.equal(
     (await call('/profile', signToken({ email: 'sam@example.org', org_id: 'org-a' }))).status,

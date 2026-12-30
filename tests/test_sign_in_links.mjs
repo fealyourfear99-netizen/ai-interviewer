@@ -97,8 +97,14 @@ test('sign-in links use the registered mailbox, fixed callback and existing perm
   assert.deepEqual(issued, [address]);
   const path = '/api/auth/supabase/magic-link';
   assert.equal((await send('recruiter@example.org', path)).status, 400);
+  delete process.env.PUBLIC_APP_URL;
+  delete process.env.APP_URL;
+  Object.assign(process.env, { VERCEL_ENV: 'preview', VERCEL_URL: 'flexhire-test.vercel.app' });
   assert.equal((await send('recruiter@example.org', path, true)).status, 200);
   assert.match(mails[1].html, /destination=workspace/);
+  const { getSupabasePublicConfig } = await import('../backend/src/services/supabaseService.js');
+  assert.equal(getSupabasePublicConfig().publicAppUrl, 'https://flexhire-test.vercel.app');
+  assert.ok(mails[1].html.includes('https://flexhire-test.vercel.app/auth/callback#sign_in='));
   assert.equal((await send('mismatch@example.org')).status, 503);
   assert.equal(mails.length, 2);
   assert.equal((await send('failed@example.org')).status, 503);
@@ -106,4 +112,25 @@ test('sign-in links use the registered mailbox, fixed callback and existing perm
   assert.deepEqual(mails[2].to, ['failed@example.org']);
   assert.equal((await send('recruiter@example.org')).status, 200);
   assert.equal((await send('recruiter@example.org')).status, 429);
+});
+
+test('preview sign-in links and OAuth use the same server-selected deployment', async () => {
+  const { signInOrigin } = await import('../backend/src/services/security/signInOrigin.js');
+  const fallback = 'https://www.flexhire.live';
+  const env = { VERCEL_ENV: 'preview', VERCEL_URL: 'flexhire-test.vercel.app' };
+  assert.equal(signInOrigin(fallback, env), 'https://flexhire-test.vercel.app');
+  assert.equal(signInOrigin(fallback, { ...env, VERCEL_ENV: 'production' }), fallback);
+  assert.equal(
+    signInOrigin(fallback, { ...env, PUBLIC_APP_URL: 'https://test.example.org/' }),
+    'https://test.example.org',
+  );
+  for (const host of [
+    '',
+    'example.org',
+    'dev.vercel.app.example.org',
+    'dev.vercel.app/path',
+    'x@dev.vercel.app',
+  ]) {
+    assert.throws(() => signInOrigin(fallback, { ...env, VERCEL_URL: host }));
+  }
 });

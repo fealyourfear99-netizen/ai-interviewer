@@ -1,3 +1,4 @@
+import { signInOrigin } from '../services/security/signInOrigin.js';
 import { recordLogin } from '../services/security/loginHistory.js';
 import { Router } from 'express';
 import { requireAuth } from '../auth/auth.js';
@@ -35,12 +36,11 @@ candidateRouter.post('/sign-in', mailLimit, mailboxLimit, async (req, res) => {
     return res.status(400).json({ error: 'Enter your interview invitation email.' });
   }
   try {
-    const origin =
-      process.env.PUBLIC_APP_URL ||
-      process.env.APP_URL ||
-      (process.env.NODE_ENV === 'production' || process.env.VERCEL
+    const origin = signInOrigin(
+      process.env.NODE_ENV === 'production' || process.env.VERCEL
         ? 'https://flexhire.live'
-        : 'http://localhost:5173');
+        : 'http://localhost:5173',
+    );
     const link = new URL('/portal/profile', origin);
     link.hash = new URLSearchParams({ session: issueCandidateSession(email) }).toString();
     const delivery = await sendPlatformEmail({

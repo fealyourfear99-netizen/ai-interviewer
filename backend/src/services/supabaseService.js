@@ -1,3 +1,4 @@
+import { signInOrigin } from './security/signInOrigin.js';
 import { getPlatformSettingsMap } from './platform/platformConfigService.js';
 /**
  * Supabase Unified Service
@@ -62,11 +63,7 @@ export function getSupabasePublicConfig() {
     isConfigured: creds.isConfigured,
     supabaseUrl: creds.url,
     supabaseAnonKey: creds.anonKey,
-    publicAppUrl: (
-      process.env.PUBLIC_APP_URL ||
-      process.env.APP_URL ||
-      'https://ai-interviewer-omega-topaz.vercel.app'
-    ).replace(/\/$/, ''),
+    publicAppUrl: signInOrigin('https://ai-interviewer-omega-topaz.vercel.app'),
   };
 }
 

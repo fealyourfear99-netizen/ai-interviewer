@@ -1,3 +1,4 @@
+import { signInOrigin } from './signInOrigin.js';
 import { isPostgresConfigured, pgQueryOne } from '../../db/database.js';
 import { createRateLimiter } from '../../middleware/rateLimit.js';
 import { getEmailConfig, sendSignInEmail } from '../notifications/emailService.js';
@@ -41,22 +42,12 @@ async function findRecipient(email, admin) {
   );
 }
 
-function publicOrigin() {
-  const base =
-    process.env.PUBLIC_APP_URL ||
-    process.env.APP_URL ||
-    (process.env.VERCEL || process.env.NODE_ENV === 'production'
-      ? 'https://www.flexhire.live'
-      : 'http://localhost:5173');
-  const url = new URL(base);
-  if (url.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(url.hostname)) {
-    throw new Error('HTTPS is required for sign-in links');
-  }
-  return url.origin;
-}
-
 async function deliver(email, admin, captchaToken) {
-  const origin = publicOrigin();
+  const origin = signInOrigin(
+    process.env.VERCEL || process.env.NODE_ENV === 'production'
+      ? 'https://www.flexhire.live'
+      : 'http://localhost:5173',
+  );
   const settings = await getSupabaseAuthSettings();
   if (settings.external?.email === false) throw new Error('Email sign-in disabled');
   const { serviceRoleKey } = getSupabaseCredentials();
