@@ -304,5 +304,14 @@
     "commit": "53a81b3ef469485134d9541c4b8287f0acfd6ab7",
     "definition": "546fb7489996abec80c2d760ab51091860c3992704317b2d54644e0b995787cb",
     "evidence": "Preview callback now matches the deployment. Separate recruiter and candidate email sign-ins both returned 503 on preview ee74f59. No live submission. Restore mail delivery before retrying. Local TEST_ROOM=1 node tests/test_studio.mjs passed at 1280 and 375 with synthetic users, simulated speech, 15 answers and graded reports. Verified score corrections, incomplete stays pending, candidate workspace formatting, sign-in origin, npm test, build and typecheck. Live report pending."
+  },
+  {
+    "id": "CR05",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-30T15:08:17.656Z",
+    "commit": "d1bdcef99a794beb9b0cf1d033c091adad695f4c",
+    "definition": "cd0c779dd18767a0364792f00a2c0f99e6f4757817b2b3e98c371664c36ee6ee",
+    "evidence": "Local Chromium at 1280 and 375 passed 15-question interviews with simulated speech and offline fixtures. Checked new file, duplicate guard, undo, file switching, line citation, diff, server draft restore, recruiter answers and graded candidate scorecard. Recruiter builder, formats, npm test, typecheck, build and pytest passed (116, two Windows-only skips). Real preview email login tracked separately in CR04."
   }
 ]
