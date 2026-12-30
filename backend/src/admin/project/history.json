@@ -331,5 +331,14 @@
     "commit": "66f499b2544b0daca27fd0f41e41e2837eefdbb7",
     "definition": "546fb7489996abec80c2d760ab51091860c3992704317b2d54644e0b995787cb",
     "evidence": "Recruiter and candidate email requests returned 503 on Vercel preview 64253a8. Hosted email also failed. Branch-scoped sender support added in 66f499b and tested with mock SMTP. Awaiting valid sender and server-side Supabase credentials. See docs/AGE_AND_EMAIL.md. Verify both inboxes, actual audio, submission and scores on preview before closing. No live interview or credit spent."
+  },
+  {
+    "id": "CR07",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-30T15:43:55.763Z",
+    "commit": "14a171e59077e71d97e2781e1f4bca1e65ad6da2",
+    "definition": "5a091555830c93cb6294ecf701a11ef1ba7a60919b61c8b7068aed21b3f2315a",
+    "evidence": "Local Chrome at 1280 and 375 passed full-screen question editing, tool navigation, Escape, approval, next and previous preview, submit row placement, 15 saved answers and report refresh. Isolated React edit and outline components also filled 1800px. Synthetic identities, mock preview questions and simulated speech. Live email remains under CR04."
   }
 ]
