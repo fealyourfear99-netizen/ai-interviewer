@@ -161,7 +161,7 @@ function mountSpeech(q, autoplay) {
                 return;
               }
               field.value = transcript;
-              keep();
+              field.dispatchEvent(new Event('input', { bubbles: true }));
             }
           }
           $('#interim').textContent = interim;

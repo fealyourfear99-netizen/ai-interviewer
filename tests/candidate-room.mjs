@@ -321,6 +321,7 @@ addEventListener('message',async e=>{
             'repository editor fills available space',
           );
         }
+        assert.equal(await el('.roomGuide summary').count(), 1, 'tool guide for ' + mode);
         const bounds = await el('.submitRow').evaluate((row) => ({
           bottom: row.getBoundingClientRect().bottom,
           viewport: innerHeight,
@@ -558,12 +559,17 @@ addEventListener('message',async e=>{
         await el('[aria-label="Operation"]').selectOption('÷');
         await el('[aria-label="Second number"]').fill('3');
         assert.equal(await el('.wbMath output').innerText(), '130');
+        await click('.wbInsert');
+        assert.equal(await el('#answer').inputValue(), '130');
+        assert.equal(await el('.wbWords').innerText(), '1 word');
         await el('#autosave').getByText('Saved on server').waitFor();
         await el('body').evaluate(() => sessionStorage.clear());
         await page.reload();
         await check('workspace');
         assert.equal(await el('[aria-label="Row 2 value"]').inputValue(), '125');
         assert.equal(await el('.wbShape').inputValue(), 'line');
+        assert.equal(await el('#answer').inputValue(), '130');
+        assert.equal(await el('[aria-label="First number"]').inputValue(), '');
         await click('#mic');
         await click('#mic');
         assert.match(await el('#answer').inputValue(), /agreed/);

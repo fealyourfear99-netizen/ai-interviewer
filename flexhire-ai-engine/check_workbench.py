@@ -52,6 +52,30 @@ def exercise(browser, width):
         assert "PRIVATE" not in page.inner_text("#wbPreview")
         fills_screen("#wbPreview")
         shot("builder")
+        preview = page.locator("#wbPreview")
+        preview.locator(".roomGuide summary").click()
+        assert "two complete rows" in preview.locator(".roomGuide").inner_text()
+        preview.locator(".roomGuide summary").click()
+        preview.locator('.wbAdd').click()
+        preview.locator('[aria-label="Row 4 value"]').fill('700')
+        assert "Excluded rows (4)" in preview.locator(".wbError").inner_text()
+        assert "30,900" in preview.locator(".wbTotals").inner_text()
+        assert preview.locator(".wbPlot rect").count() == 3
+        preview.locator('[aria-label="Row 4 label"]').fill('July')
+        assert "31,600" in preview.locator(".wbTotals").inner_text()
+        assert preview.locator(".wbPlot rect").count() == 4
+        preview.locator('[aria-label="Remove row 4"] svg').click()
+        preview.locator(".wbUndo").click()
+        assert preview.locator('[aria-label="Row 4 label"]').input_value() == "July"
+        preview.locator('[aria-label="Operation"]').select_option("change")
+        preview.locator('[aria-label="First number"]').fill("0")
+        preview.locator('[aria-label="Second number"]').fill("12600")
+        assert preview.locator(".wbInsert").is_disabled()
+        preview.locator('[aria-label="First number"]').fill("8400")
+        assert preview.locator("output").inner_text() == "50%"
+        preview.locator(".wbInsert").click()
+        assert preview.locator('[aria-label="Transcript preview"]').input_value() == "50%"
+        assert preview.locator(".wbWords").inner_text() == "1 word"
         page.click('#wbPreview [data-jump="voice"]')
         assert page.locator('[aria-label="Transcript preview"]').evaluate(
             "(el) => el === document.activeElement && el.getBoundingClientRect().top < innerHeight"

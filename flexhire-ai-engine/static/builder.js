@@ -5,10 +5,10 @@ function builderMarkup(q) {
  <div class="wbChoices">${Object.entries(benchLabels)
    .map(
      ([id, label]) =>
-       `<label><input type="checkbox" value="${id}" ${q.tools.includes(id) ? 'checked' : ''}>${label}</label>`,
+       `<label><input type="checkbox" value="${id}" ${q.tools.includes(id) ? 'checked' : ''}>${icons[toolIcons[id]]}${label}</label>`,
    )
    .join('')}</div>
- <label class="seed" ${q.tools.includes('sheet') ? '' : 'hidden'}>Starting data · optional
+ <small class="wbDependency"></small><label class="seed" ${q.tools.includes('sheet') ? '' : 'hidden'}>Starting data · optional
  <textarea rows="3" maxlength="1750" placeholder="North, 120&#10;South, 90">${esc((q.seedRows || []).map((row) => row.join(', ')).join('\n'))}</textarea>
  <small>One label and number per line. Candidates can edit up to 20 rows.</small></label>
  <div class="wbTitle"><button type="button" class="outline" id="previewTools">Preview workspace</button><span id="wbState" role="status"></span></div>
@@ -17,6 +17,9 @@ function builderMarkup(q) {
 function refreshApproval(q) {
   const root = $('.wbBuilder');
   if (!root) return;
+  root.querySelector('.wbDependency').textContent = q.tools.includes('chart')
+    ? 'Chart uses the spreadsheet. Removing the spreadsheet also removes its chart.'
+    : 'Selecting Chart includes a spreadsheet.';
   $('#wbCount').textContent = q.tools.length + ' selected';
   $('#wbState').textContent = layoutIssue(q) ? 'Review required' : 'Approved';
   $('#wbPreview').close();
@@ -80,9 +83,7 @@ function bindBuilder(q) {
     const preview = $('#wbPreview');
     preview.innerHTML = `<div class="wbPreviewBar"><button id="backToEditor" type="button" class="outline">Back to editor</button><span>Preview answers are discarded.</span>
     <button id="approveTools" class="primary" type="button">Approve workspace</button></div>
-    <div class="wbPreviewContent"><div class="wbPreviewHead"><small>Candidate preview</small><h3>${esc(q.text)}</h3>${esc(q.outputHint || '')}
-    <div class="wbPath">${q.tools.map((t) => ' <button type="button" data-jump="' + esc(t) + '">' + esc(benchLabels[t]) + '</button>').join('')}</div></div>
-    ${benchMarkup(q, true)}</div>`;
+    ${benchPreview(q)}`;
     mountBench(preview, q);
     $('#approveTools').onclick = () => {
       collect();

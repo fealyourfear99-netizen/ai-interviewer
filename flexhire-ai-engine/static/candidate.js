@@ -206,15 +206,6 @@ const roomIcons = {
   whiteboard: 'GitBranch',
   notebook: 'ChartNoAxesColumn',
 };
-const toolIcons = {
-  sheet: 'LayoutList',
-  chart: 'ChartNoAxesColumn',
-  calculator: 'Braces',
-  voice: 'Mic',
-  email: 'Send',
-  notes: 'FileText',
-  diagram: 'GitBranch',
-};
 function taskEmblem(mode) {
   return `<div class="emblem" aria-hidden="true">
   <svg viewBox="0 0 240 100" fill="none" stroke="currentColor">
@@ -334,7 +325,7 @@ function show(data) {
         ${voice && data.transition ? '<p class="bridge">' + esc(data.transition) + '</p>' : ''}
         <h1 id="prompt" tabindex="-1">${esc(q.text)}</h1>
         ${q.minutes ? '<div class="taskInfo"><span>' + icons.ChartNoAxesColumn + esc(q.difficulty) + '</span><span>' + icons.Clock3 + esc(q.minutes) + ' min target</span></div>' : ''}
-        ${q.mode === 'workspace' ? '<div class="wbPath">' + q.tools.map((t) => '<button type="button" data-jump="' + esc(t) + '">' + icons[toolIcons[t]] + esc(benchLabels[t]) + icons.ChevronRight + '</button>').join('') + '</div>' : ''}
+        ${q.mode === 'workspace' ? benchNavigation(q) : roomGuide(q.mode)}
         ${q.evidence ? '<blockquote>Resume · Page ' + esc(q.page) + (q.text.includes(q.evidence) ? '' : '<br>' + esc(q.evidence)) + '</blockquote>' : ''}
         ${q.expectedOutput && q.expectedOutput !== mode.label && !defaultOutputs.has(q.expectedOutput) ? '<p>' + esc(q.expectedOutput) + '</p>' : ''}
         ${q.mode === 'sql' ? sampleTables(q) : ''}
