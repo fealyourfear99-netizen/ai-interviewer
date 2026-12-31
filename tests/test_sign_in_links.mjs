@@ -111,7 +111,14 @@ test('sign-in links use the registered mailbox, fixed callback and existing perm
   assert.ok(mails[1].html.includes('https://flexhire-test.vercel.app/auth/callback#sign_in='));
   assert.equal((await send('mismatch@example.org')).status, 503);
   assert.equal(mails.length, 2);
-  assert.equal((await send('failed@example.org')).status, 503);
+  const rejected = await send('failed@example.org');
+  assert.equal(rejected.status, 503);
+  assert.doesNotMatch(await rejected.text(), /example.org|resend|one-time-test-value/);
+  const { getServerEvents } =
+    await import('../backend/src/services/platform/serverMonitorService.js');
+  const [event] = getServerEvents(1);
+  assert.equal(event.source, 'auth.email-link');
+  assert.deepEqual(JSON.parse(event.details), { code: 'resend_delivery_failed', status: 403 });
   assert.equal(mails.length, 3);
   assert.deepEqual(mails[2].to, ['failed@example.org']);
   assert.equal((await send('recruiter@example.org')).status, 200);

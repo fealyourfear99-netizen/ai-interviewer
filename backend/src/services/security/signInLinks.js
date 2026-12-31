@@ -6,7 +6,7 @@ import {
   previewLoginMail,
   sendSignInEmail,
 } from '../notifications/emailService.js';
-import { recordServerEvent } from '../platform/serverMonitorService.js';
+import { reportSignInFailure } from './signInFailure.js';
 import {
   getSupabaseAdmin,
   getSupabaseAuthSettings,
@@ -107,12 +107,13 @@ async function deliver(email, admin, captchaToken) {
     destination: admin ? 'admin' : 'workspace',
   }).toString();
   const delivery = await sendSignInEmail(email, link.href, admin);
-  if (!delivery.sent) throw new Error('Sign-in mail unavailable');
+  if (!delivery.sent) return delivery;
 }
 
 export function registerSignInLink(router, path, { admin = false, verifyCaptcha } = {}) {
   router.post(path, limitByIp, limitByAddress, async (req, res) => {
     res.set('Cache-Control', 'no-store');
+    let failure;
     try {
       if (!admin) {
         const check = await verifyCaptcha(req, { requireChallenge: true });
@@ -122,26 +123,12 @@ export function registerSignInLink(router, path, { admin = false, verifyCaptcha 
       if (email.length > 254 || !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(email)) {
         return res.status(400).json({ error: 'Enter a valid email address.' });
       }
-      await deliver(email, admin, req.body?.captchaToken);
+      failure = await deliver(email, admin, req.body?.captchaToken);
+      if (failure) throw new Error('Sign-in mail unavailable');
       res.json({ success: true, message: notice });
     } catch (error) {
       const rateLimited = error?.status === 429;
-      // Do not expose provider details, tokens or recipient addresses in errors.
-      recordServerEvent({
-        source: 'auth.email-link',
-        message: 'Could not send sign-in link',
-        details: {
-          status: Number.isInteger(error?.status) ? error.status : undefined,
-          code: [
-            'preview_provider_unavailable',
-            'over_email_send_rate_limit',
-            'email_address_not_authorized',
-            'email_provider_disabled',
-          ].includes(error?.code)
-            ? error.code
-            : 'delivery_failed',
-        },
-      });
+      reportSignInFailure('auth.email-link', error, failure);
       res.status(rateLimited ? 429 : 503).json({
         error: rateLimited
           ? 'Please wait before requesting another sign-in link.'

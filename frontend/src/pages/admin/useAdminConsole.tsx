@@ -338,7 +338,7 @@ export function useAdminConsole() {
         setProviderError('Too many email requests. Please wait before requesting another link.');
       } else {
         setProviderError(
-          'We couldn’t send a sign-in link. Check your address or use your Admin ID to get an email code.',
+          'We couldn’t send the link. Try your password or another sign-in method. Your admin access code is still required.',
         );
       }
     } finally {

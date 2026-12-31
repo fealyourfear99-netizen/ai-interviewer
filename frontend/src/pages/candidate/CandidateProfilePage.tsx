@@ -60,6 +60,7 @@ export function CandidateProfilePage() {
   const [error, setError] = useState('');
   const [email, setEmail] = useState('');
   const [sentTo, setSentTo] = useState('');
+  const [mailUnavailable, setMailUnavailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -77,6 +78,7 @@ export function CandidateProfilePage() {
   // A private email link can also be opened in the already active reports tab.
   useEffect(() => {
     if (!linkSession) return;
+    setMailUnavailable(false);
     if (linkSession !== token) {
       setData(null);
       setToken(linkSession);
@@ -133,6 +135,7 @@ export function CandidateProfilePage() {
     setBusy(true);
     setError('');
     setSentTo('');
+    setMailUnavailable(false);
     try {
       await apiFetch('/api/candidate/sign-in', {
         method: 'POST',
@@ -143,8 +146,9 @@ export function CandidateProfilePage() {
       setSentTo(email.trim());
     } catch (err) {
       if (err instanceof ApiError && err.status === 503) {
+        setMailUnavailable(true);
         setError(
-          'We couldn’t send your sign-in link. Try again in a few minutes or contact the hiring team. You don’t need to retake your interview.',
+          'We couldn’t email your reports link. Try again later or contact the hiring team. You don’t need to retake your interview.',
         );
       } else {
         setError(err instanceof Error ? err.message : 'Unable to send the link.');
@@ -164,6 +168,14 @@ export function CandidateProfilePage() {
               <p role="alert" className="mt-4 text-[var(--status-red-text)]">
                 {error}
               </p>
+            )}
+            {error && mailUnavailable && (
+              <Link
+                to="/interview"
+                className="mt-2 inline-flex min-h-11 items-center font-semibold underline"
+              >
+                Open an interview with your invitation
+              </Link>
             )}
             {sentTo ? (
               <div role="status">

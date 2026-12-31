@@ -253,9 +253,11 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                     <button
                       type="button"
                       className="mt-1 min-h-10 font-semibold underline underline-offset-4"
-                      onClick={() => switchMode('login')}
+                      onClick={() =>
+                        passwordMode ? switchMode('login') : switchMode('provider', true)
+                      }
                     >
-                      Use Admin ID instead
+                      {passwordMode ? 'Use Admin ID instead' : 'Use password instead'}
                     </button>
                   </div>
                 )}

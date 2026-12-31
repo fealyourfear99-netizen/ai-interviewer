@@ -1,3 +1,4 @@
+import { reportSignInFailure } from '../services/security/signInFailure.js';
 import { signInOrigin } from '../services/security/signInOrigin.js';
 import { recordLogin } from '../services/security/loginHistory.js';
 import { Router } from 'express';
@@ -35,6 +36,7 @@ candidateRouter.post('/sign-in', mailLimit, mailboxLimit, async (req, res) => {
   if (email.length > 254 || !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(email)) {
     return res.status(400).json({ error: 'Enter your interview invitation email.' });
   }
+  let delivery;
   try {
     const preview = previewLoginMail(email);
     if (preview && !preview.allowed) return res.json({ sent: true });
@@ -45,7 +47,7 @@ candidateRouter.post('/sign-in', mailLimit, mailboxLimit, async (req, res) => {
     );
     const link = new URL('/portal/profile', origin);
     link.hash = new URLSearchParams({ session: issueCandidateSession(email) }).toString();
-    const delivery = await sendPlatformEmail({
+    delivery = await sendPlatformEmail({
       to: email,
       subject: 'Open your FlexHire candidate profile',
       html: `<p>Open your candidate profile to see your interview history and published reports.</p>
@@ -55,12 +57,8 @@ candidateRouter.post('/sign-in', mailLimit, mailboxLimit, async (req, res) => {
     });
     if (!delivery.sent) throw new Error('Candidate sign-in email delivery unavailable');
     return res.json({ sent: true });
-  } catch {
-    recordServerEvent({
-      level: 'error',
-      source: 'candidate.signin',
-      message: 'Candidate sign-in delivery failed',
-    });
+  } catch (error) {
+    reportSignInFailure('candidate.signin', error, delivery);
     return res.status(503).json({
       error: 'We could not send your sign-in email. Please try again or contact the hiring team.',
     });

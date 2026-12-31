@@ -186,5 +186,11 @@ test('candidate mailbox, tenant scope and final-report publication', async (t) =
   db.prepare("UPDATE candidates SET deleted_at = CURRENT_TIMESTAMP WHERE id = 'person'").run();
   assert.equal((await (await call('/profile', session)).json()).interviews.length, 0);
   deliveryFails = true;
-  assert.equal((await call('/sign-in', null, { email: 'sam@example.org' }, 'POST')).status, 503);
+  const rejected = await call('/sign-in', null, { email: 'sam@example.org' }, 'POST');
+  assert.equal(rejected.status, 503);
+  assert.doesNotMatch(await rejected.text(), /example.org|resend|session=/);
+  const { getServerEvents } = await load('services/platform/serverMonitorService.js');
+  const [event] = getServerEvents(1);
+  assert.equal(event.source, 'candidate.signin');
+  assert.deepEqual(JSON.parse(event.details), { code: 'resend_delivery_failed', status: 403 });
 });

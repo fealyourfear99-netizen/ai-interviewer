@@ -215,6 +215,7 @@ export async function sendPlatformEmail({
       });
       const data = await res.json();
       if (!res.ok) {
+        if (signIn) return { sent: false, provider: 'resend', status: res.status };
         throw new Error(
           data.message ||
             (data.name ? `${data.name}: ${data.message}` : 'Resend API delivery error'),
@@ -222,6 +223,7 @@ export async function sendPlatformEmail({
       }
       return { sent: true, provider: 'resend', messageId: data.id };
     } catch (err) {
+      if (signIn) return { sent: false, provider: 'resend' };
       return { sent: false, provider: 'resend', error: err.message };
     }
   }
@@ -246,6 +248,7 @@ export async function sendPlatformEmail({
       });
       return { sent: true, provider: 'smtp', messageId: info.messageId };
     } catch (err) {
+      if (signIn) return { sent: false, provider: 'smtp', status: err.responseCode };
       const authHint = (err.message || '').match(
         /535|Username and Password not accepted|Invalid login/i,
       )

@@ -19,7 +19,7 @@ try {
     p.setDefaultTimeout(19000);
     await p.addInitScript(() => {
       localStorage.setItem('flexhire_theme_pref', 'light');
-      if (location.pathname === '/admin')
+      if (location.pathname === '/admin' && !location.search)
         localStorage.setItem(
           'roundone_admin_token',
           'fh-admin-00000000-0000-4000-8000-000000000001',
@@ -51,6 +51,10 @@ try {
       const u = new URL(r.request().url());
       if (u.origin !== origin) return r.abort();
       if (!['fetch', 'xhr'].includes(r.request().resourceType())) return r.continue();
+      if (u.pathname === '/api/auth/supabase/config' && p.url().includes('/admin?guest'))
+        return r.fulfill({ json: { isConfigured: true } });
+      if (['/api/admin/auth/email-link', '/api/candidate/sign-in'].includes(u.pathname))
+        return r.fulfill({ status: 503, json: { error: 'Unavailable' } });
       const a =
         p.url().includes('/admin') || r.request().headers().authorization?.includes('fh-admin');
       const data = {
@@ -189,6 +193,27 @@ try {
         await p.evaluate(() => localStorage.removeItem('fh.rememberEmail'));
       }
     }
+    await p.evaluate(() => localStorage.clear());
+    await p.goto(origin + '/admin?guest=1');
+    const send = p.getByRole('button', { name: 'Email me a sign-in link' });
+    const email = p.getByRole('textbox', { name: 'Admin email' });
+    await email.fill('qa@example.test');
+    await send.click();
+    await p.getByRole('button', { name: 'Use password instead' }).click();
+    assert.equal(await email.inputValue(), 'qa@example.test');
+    await p.getByRole('button', { name: 'Sign in with password' }).waitFor();
+    assert.equal(await p.getByRole('alert').count(), 0);
+    await checkLayout('admin email fallback');
+    await p.goto(origin + '/portal/profile');
+    await p.getByRole('textbox', { name: 'Email address' }).fill('qa@example.test');
+    await send.click();
+    await p
+      .getByRole('alert')
+      .filter({ hasText: /couldn’t email/ })
+      .waitFor();
+    await checkLayout('candidate email fallback');
+    await p.getByRole('link', { name: 'Open an interview with your invitation' }).click();
+    await p.locator('#candidate-token-input').waitFor();
     assert.deepEqual(errors, []);
     await p.close();
   }
