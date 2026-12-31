@@ -385,5 +385,23 @@
     "commit": "b0ba4979e7347bbbf11a45710c9f39eb1680f91b",
     "definition": "c72f72e11ab789dc6d05b1f83ceb3e89af9e8e84f10bf16d7f99e683456d9947",
     "evidence": "Offline Studio test_question_quality 7/7 passed, including JD, budget, duplicate flags, sensitive prompt rejection and mock critic fallback. TEST_TEMPLATES=1 verified three refund questions, private rating reload and 26/26 tools at 375 and 1280 px with synthetic SQLite users. TEST_ROOM=1 reports after refresh, npm test, build and typecheck passed. Live provider and human relevance remain AQ2/Q7."
+  },
+  {
+    "id": "AQ2B",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-31T13:35:53.510Z",
+    "commit": "aaee9f0259a3de77638d99512e100d169762f327",
+    "definition": "dfc4b1c80b3d572af9e7903ebc89405b26a51e93d7a25f427c79fac3d1bb9db7",
+    "evidence": "Gemma 4 26B drafts and 31B review on 116 synthetic roles. First run 102 roles passed, 2212/2320 relevant. Re-reviewed 14 revised roles including 18 Codex edits. All roles now have 18+ with every skill covered, 2285/2320 relevant and 35 flagged. Offline checks reproduced docs/project/aq2-results.csv. Automated only."
+  },
+  {
+    "id": "AQ2",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-31T13:35:53.580Z",
+    "commit": "aaee9f0259a3de77638d99512e100d169762f327",
+    "definition": "716c814b9cf153c1e6d158b2a583250b491a881ddf2fb1db07d0503da68a9c80",
+    "evidence": "Six reviewed questions saved, reopened and answered in isolated Studio tests. Both viewport tests covered batches and 26 templates. Still need a signed-in preview recruiter to generate, edit, approve and reopen a real draft and record timings. Local Qwen timed out. Keep Q7 for human ratings."
   }
 ]
