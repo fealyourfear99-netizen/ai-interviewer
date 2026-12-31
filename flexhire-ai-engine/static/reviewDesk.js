@@ -40,13 +40,24 @@ function reviewLines(before, after) {
 function repoLab(root, q, d, save) {
   const get = (s) => root.querySelector(s);
   const original = q.files || {};
+  const openPatch = q.reviewPatch && !d.files && original['src/cart.js'];
   d.files ||= { ...original };
+  if (openPatch)
+    d.files['src/cart.js'] = original['src/cart.js'].replace(
+      'subtotal + discount',
+      'subtotal - discount',
+    );
   if (!Object.keys(d.files).length) d.files = { 'notes.md': '', 'changes.js': '' };
   if (!Object.hasOwn(d.files, d.active)) d.active = Object.keys(d.files)[0];
   const match = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/blob\/([0-9a-f]{40})\//i.exec(
     q.repo,
   );
-  const name = match ? esc(match[1]) + ' / <b>' + esc(match[2]) + '</b>' : 'Project files';
+  const name =
+    q.repo === 'sample:invoice'
+      ? 'Sample / <b>Invoices</b>'
+      : match
+        ? esc(match[1]) + ' / <b>' + esc(match[2]) + '</b>'
+        : 'Project files';
   // Candidates stay inside the proctored room. Only the recruiter can open GitHub.
   const source = match && !document.body.classList.contains('candidate');
   root.parentElement.classList.add('reviewDesk');
@@ -287,4 +298,5 @@ function repoLab(root, q, d, save) {
     save();
   };
   draw();
+  if (openPatch) setReview(true);
 }

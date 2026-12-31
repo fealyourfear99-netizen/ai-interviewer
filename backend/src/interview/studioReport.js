@@ -1,6 +1,34 @@
 // Keep the exact response in the encrypted attempt. Render only the candidate's own work here.
+function diagramAnswer({ nodes, edges }) {
+  const names = new Map(nodes.map((node) => [node.id, node.text]));
+  return [
+    'Diagram',
+    ...names.values(),
+    ...edges.map(([a, b]) => names.get(a) + ' → ' + names.get(b)),
+  ].join('\n');
+}
+
 function displayAnswer(response) {
   if (!response.answer) return response.answer;
+  if (['whiteboard', 'notebook'].includes(response.mode)) {
+    try {
+      const work = JSON.parse(response.answer);
+      if (response.mode === 'whiteboard')
+        return [diagramAnswer(work), work.notes].filter(Boolean).join('\n\n');
+      const cells = work.cells.map((cell, i) =>
+        ['Cell ' + (i + 1), cell, work.results?.[i] && 'Output\n' + work.results[i]]
+          .filter(Boolean)
+          .join('\n'),
+      );
+      return (
+        [work.notes, ...cells, work.csv && 'Submitted CSV\n' + work.csv]
+          .filter(Boolean)
+          .join('\n\n') || response.answer
+      );
+    } catch {
+      return response.answer;
+    }
+  }
   if (response.mode === 'repo') {
     try {
       const { notes, files } = JSON.parse(response.answer);
@@ -19,11 +47,7 @@ function displayAnswer(response) {
         ['Spreadsheet', ...sheet.map(([label, value]) => label + ' · ' + value)].join('\n'),
       );
     if (chart) sections.push(chart === 'line' ? 'Line chart' : 'Bar chart');
-    if (diagram) {
-      const names = new Map(diagram.nodes.map((node) => [node.id, node.text]));
-      const links = diagram.edges.map(([a, b]) => names.get(a) + ' → ' + names.get(b));
-      sections.push(['Diagram', ...names.values(), ...links].join('\n'));
-    }
+    if (diagram) sections.push(diagramAnswer(diagram));
     if (email) sections.push(['Email draft', email.subject, email.message].join('\n'));
     if (notes) sections.push('Written response\n' + notes);
     if (voice) sections.push('Spoken explanation\n' + voice);

@@ -188,6 +188,10 @@ try {
     'PUT',
   );
   assert.equal(updated.title, 'Backend engineer');
+  if (process.env.TEST_TEMPLATES === '1') {
+    const { exerciseTemplates } = await import('./interview-templates.mjs');
+    await exerciseTemplates({ base, app, db, request, notice });
+  }
   if (process.env.TEST_ROOM === '1') {
     const { exerciseRoom } = await import('./candidate-room.mjs');
     await exerciseRoom({ base, app, db, request, notice });

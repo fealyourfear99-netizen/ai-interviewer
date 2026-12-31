@@ -40,7 +40,9 @@ export function CandidateScorecard({ report }: { report: FinalReport }) {
           </summary>
           <div>
             <h4>Your answer</h4>
-            <p className="whitespace-pre-wrap">{q.answer || 'No answer recorded.'}</p>
+            <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+              {q.answer || 'No answer recorded.'}
+            </p>
             <h4>Question score · {displayScore(q.score)}</h4>
             {q.covered.length > 0 && (
               <>

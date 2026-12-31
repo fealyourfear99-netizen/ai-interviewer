@@ -107,10 +107,13 @@ export function CreateInterview({
               {step === 0 && (
                 <>
                   <p>
-                    Turn a prompt into an interview for any role. Tell us what you want to assess
-                    and AI will draft the questions.
+                    Enter a role, then choose Browse templates, write your own questions or ask AI
+                    for a draft.
                   </p>
-                  <p>You can edit every question before sharing.</p>
+                  <p>
+                    Candidates get the right tools for each question, from a microphone to a code
+                    editor.
+                  </p>
                 </>
               )}
               {step === 1 && (
@@ -126,7 +129,8 @@ export function CreateInterview({
                   </li>
                   <li>
                     <ListChecks />
-                    Review the draft. Ask AI to change a question or adjust its difficulty and time.
+                    Preview combined tools, approve the workspace and review each question before
+                    sharing.
                   </li>
                 </ol>
               )}

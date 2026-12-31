@@ -659,3 +659,83 @@
     order: 3;
   }
 }
+dialog.templateLibrary[open] {
+  width: min(880px, 96vw);
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+}
+.templateLibrary :is(h2, p) {
+  margin: 0;
+}
+.templateSetup,
+.templateList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.templateLibrary .templateList {
+  min-height: min(220px, 40vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 2px;
+  align-content: start;
+}
+.templateLibrary .templateList button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 12px;
+  text-align: left;
+  white-space: normal;
+  background: #f7fbf9;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 16px;
+  height: auto;
+  font:
+    400 14px/1.45 Geist,
+    sans-serif;
+}
+.templateList button[hidden] {
+  display: none !important;
+}
+.templateLibrary .templateList button:hover,
+.templateLibrary .templateList button:focus-visible {
+  border-color: var(--brand);
+  background: #edf8f2;
+}
+.templateList b,
+.templateList small {
+  display: block;
+}
+.templateList b {
+  font-size: 16px;
+}
+.templateList small {
+  color: #00604c;
+  margin: 3px 0 8px;
+  font-size: 13px;
+}
+.templateList svg {
+  color: var(--brand);
+  margin-top: 2px;
+}
+@media (max-width: 680px) {
+  .templateList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  dialog.templateLibrary[open] {
+    padding: 16px;
+    gap: 8px;
+  }
+  .templateLibrary .templateList button {
+    padding: 12px;
+  }
+  .templateSetup input {
+    min-width: 0;
+  }
+}

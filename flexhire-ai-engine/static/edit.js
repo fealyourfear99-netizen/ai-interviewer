@@ -8,6 +8,10 @@ function openEditor(kind = 'voice', i = -1, text = '', url = '', minutes = null)
     url: url || old?.repositoryUrl || '',
   };
   editor.item.kind = kind;
+  if (!old && kind === 'voice' && !url && text) {
+    const sample = exactTemplate(text);
+    if (sample) editor.item = templateQuestion(sample, editor.item);
+  }
   if (!old && kind !== 'voice') {
     editor.item.modeOverride = true;
     editor.item.mode = kind;
@@ -89,6 +93,10 @@ function drawEditor() {
     )
     .join('');
   let html =
+    btn('replaceTemplate', 'Browse templates', 'BookOpen', 'outline') +
+    (q.source?.startsWith('Template · ')
+      ? '<p class="templateOrigin">' + esc(q.source) + ' · Review the sample before sharing.</p>'
+      : '') +
     formatControls(q) +
     field(
       'Section · optional',
@@ -223,6 +231,7 @@ async function editorAction(a, i) {
   if (a === 'analyze') {
     if (!editor.url) throw Error('Paste a public GitHub repository URL.');
     const repo = await api('repository', { text: editor.url });
+    delete q.reviewPatch;
     q.repo = repo.url;
     q.files = repo.editable || {};
     q.sourceFiles = repo.reviewed || [repo.file];
@@ -280,6 +289,8 @@ async function editorAction(a, i) {
     }
     if (q.kind !== 'repo') {
       q.repo = '';
+      delete q.reviewPatch;
+      delete q.files;
       delete q.analysis;
       delete q.repositoryUrl;
     }

@@ -16,7 +16,7 @@ export function buildPractice(destination, { offline = false } = {}) {
     copy(practice, name + '.js');
   copy(practice, 'practice.css');
   copy(practice, 'gallery.css');
-  for (const name of ['icons', 'workbench', 'reviewDesk', 'lab', 'workspaces'])
+  for (const name of ['interviewExamples', 'icons', 'workbench', 'reviewDesk', 'lab', 'workspaces'])
     copy(studio, name + '.js');
   for (const name of ['formats', 'candidate', 'reviewDesk', 'room', 'workbench'])
     copy(studio, name + '.css');

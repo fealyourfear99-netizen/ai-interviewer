@@ -32,6 +32,7 @@ class Settings(BaseModel):
     mode: Mode|None=None
     fallback:bool=False
     files:dict[str,str]=Field(default_factory=dict,max_length=8)
+    reviewPatch: bool = False
     dataset:str=Field(default="",max_length=25000)
     modeOverride: bool=False
     modeConfidence: Literal["high","medium","low"]="high"
@@ -190,7 +191,10 @@ def candidate(q):
     if q.mode in ("custom", "email"):
         item["parts"] = [part.model_dump() for part in task_fields.fields(q)]
     if q.mode in CODE:item["starter"]=q.starter
-    if q.mode=="repo":item.update(repo=q.repo,files=q.files)
+    if q.mode=="repo":
+        item.update(repo=q.repo,files=q.files)
+        if q.repo == "sample:invoice" and q.reviewPatch:
+            item["reviewPatch"] = True
     if q.mode=="notebook":item.update(dataset=q.dataset)
     item["fallback"]=q.fallback
     if q.mode=="sql":item["tables"]=q.tables

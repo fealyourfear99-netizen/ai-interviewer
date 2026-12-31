@@ -44,18 +44,22 @@ async function submit(text) {
   if (busy || !text.trim()) return;
   window.speechSynthesis?.cancel();
   pendingText = text;
-  await pending(async () => {
-    try {
-      await send(text.trim());
-    } catch (error) {
-      if (!window.websiteCall || websiteMode !== 'builder' || dialog.open) throw error;
-      // A transient toast can disappear before a recruiter sees why the turn stopped.
-      if (state.history.at(-1)?.[1] !== error.message) {
-        if (input.value.trim() === text.trim()) message(text.trim(), 'user');
-        message(error.message || 'I couldn’t process that message. Please try again.');
+  await pending(
+    async () => {
+      try {
+        await send(text.trim());
+      } catch (error) {
+        if (!window.websiteCall || websiteMode !== 'builder' || dialog.open) throw error;
+        // A transient toast can disappear before a recruiter sees why the turn stopped.
+        if (state.history.at(-1)?.[1] !== error.message) {
+          if (input.value.trim() === text.trim()) message(text.trim(), 'user');
+          message(error.message || 'I couldn’t process that message. Please try again.');
+        }
       }
-    }
-  }, null, 'Thinking…');
+    },
+    null,
+    'Thinking…',
+  );
   pendingText = '';
   if (!dialog.open && innerWidth > 760) input.focus();
 }
@@ -258,6 +262,11 @@ document.onclick = async (e) => {
         state = undo.pop();
         $('#toast').hidden = true;
         break;
+      case 'templates':
+        return browseTemplates();
+      case 'replaceTemplate':
+        collect();
+        return browseTemplates(editor);
       case 'manual':
         return openEditor('voice');
       case 'repo':

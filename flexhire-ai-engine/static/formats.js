@@ -590,6 +590,26 @@ function bindFormat(q) {
       pos = el.selectionStart;
     if (el.id === 'question' && $('#expectedAnswer').value === q.expectedAnswer)
       $('#expectedAnswer').value = '';
+    // In an empty manual editor, pasting a known prompt can also load its data.
+    // Existing questions and explicit format selections keep the recruiter's settings.
+    if (
+      el.id === 'question' &&
+      editor.i === -1 &&
+      !q.text &&
+      !q.modeOverride &&
+      !$('#outputHint').value.trim()
+    ) {
+      const sample = exactTemplate(el.value);
+      if (sample) {
+        collect();
+        editor.item = templateQuestion(sample, q);
+        editor.item.expectedAnswer = q.expectedAnswer;
+        drawEditor();
+        $('#question').focus();
+        $('#question').setSelectionRange(pos, pos);
+        return;
+      }
+    }
     const old = q.mode;
     const previous = JSON.stringify(q.tools);
     collect();

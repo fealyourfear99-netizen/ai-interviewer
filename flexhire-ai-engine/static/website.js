@@ -88,19 +88,25 @@ function websiteChat(prompt, options) {
     return [
       field[1],
       field[2].map((t) => btn('role', t, '', 'mainChoice')).join('') +
-        btn('role', 'Use defaults', '', ''),
+        btn('role', 'Use defaults', '', '') +
+        (!state.items.length ? templateButton() : ''),
     ];
   if (state.role && !state.items.length && state.count)
     return [
       'Ready to draft your questions.',
       btn('role', 'Generate questions', 'Sparkles', 'mainChoice') +
-        btn('manual', 'Add my own question', 'Plus'),
+        btn('manual', 'Add my own question', 'Plus') +
+        templateButton(),
     ];
   if (state.role && state.items.length)
     return [
       remaining() ? 'Describe the next question or ask me to fill the remaining slots.' : prompt,
-      options.replace(/<button[^>]*data-action="(?:manual|chooseManual)"[^>]*>.*?<\/button>/g, '') +
-        (remaining() ? btn('manual', 'Add my own question', 'Plus') : '') +
+      (readyToFinish() ? btn('review', 'Review interview', 'CheckCheck', 'mainChoice') : '') +
+        options.replace(
+          /<button[^>]*data-action="(?:manual|chooseManual)"[^>]*>.*?<\/button>/g,
+          '',
+        ) +
+        (remaining() ? btn('manual', 'Add my own question', 'Plus') + templateButton() : '') +
         btn('role', 'Change setup'),
     ];
   return [prompt, options];
@@ -158,7 +164,7 @@ async function websiteConversation(text) {
       'I couldn’t reach the AI for that question. Your draft is unchanged. Retry, or ask about the current role, timing or question count.',
   );
 }
-async function websiteSend(text) {
+async function websiteSend(text, fromTemplates = false) {
   const field = setupField();
   const choice =
     field?.[2].includes(text) || /^(?:use defaults|change setup|generate questions)$/i.test(text);
@@ -173,7 +179,7 @@ async function websiteSend(text) {
     input.value = '';
     return true;
   }
-  if (!field && !/^generate questions$/i.test(text)) return false;
+  if (!fromTemplates && !field && !/^generate questions$/i.test(text)) return false;
   if (field) {
     const [k] = field;
     const defaults = /^use defaults$/i.test(text);
@@ -246,7 +252,7 @@ async function websiteSend(text) {
         skills: state.role,
         jd_text: state.role,
         assessment_rules: 'No outside assistance',
-        tools: 'Spoken',
+        tools: fromTemplates ? 'Mixed' : 'Spoken',
         ...meta,
       };
       state.count ||= Math.min(5, state.budget || 5);
@@ -268,6 +274,11 @@ async function websiteSend(text) {
   state.brief = (state.preferences + ' ' + (state.brief || '')).slice(0, 2400);
   if (state.items.length) {
     message('Updated setup. ' + setupSummary());
+    return true;
+  }
+  if (fromTemplates) {
+    state.creationMode = 'manual';
+    message('Choose a template and review its tools. ' + setupSummary());
     return true;
   }
   message('Preparing ' + state.count + ' questions. ' + setupSummary());

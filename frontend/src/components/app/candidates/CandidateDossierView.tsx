@@ -540,7 +540,7 @@ export function CandidateDossierView({
                       </div>
                       <p className="mt-1.5 font-semibold text-[var(--text)]">{q.question}</p>
                       {q.candidate_answer && (
-                        <p className="mt-1.5 border-l-2 border-[var(--border-strong)] pl-2.5 text-[12px] italic text-[var(--muted)]">
+                        <p className="mt-1.5 whitespace-pre-wrap [overflow-wrap:anywhere] border-l-2 border-[var(--border-strong)] pl-2.5 text-[12px] text-[var(--muted)]">
                           &ldquo;{q.candidate_answer}&rdquo;
                         </p>
                       )}
