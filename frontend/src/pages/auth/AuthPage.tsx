@@ -1,10 +1,12 @@
 import { PrivacyLink, TermsLink, CookieSettings } from '@/components/layout/PrivacyLink';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
   BriefcaseBusiness,
+  ChevronDown,
+  Laptop,
   Eye,
   EyeOff,
   KeyRound,
@@ -397,75 +399,48 @@ export function AuthPage() {
       <main className="fh-account">
         <InterviewSpread page={mode}>
           {roleStep === 'choose' && mode === 'signin' && !otpStep ? (
-            <div className="space-y-5">
+            <div className="fh-role-picker">
               <div className="fh-access-title">
-                <h1>Are you a Candidate or Recruiter?</h1>
+                <h1>{isAuthenticated ? 'Choose your workspace' : 'Sign in to FlexHire'}</h1>
               </div>
-              <p className="text-[14px] text-[var(--muted)]">
-                Choose how you want to continue on FlexHire.
-              </p>
-
+              <p>Choose the account you want to use.</p>
+              <Link className="fh-role-choice" to="/portal/profile">
+                <span className="fh-role-symbol">
+                  <UserRound aria-hidden="true" />
+                </span>
+                <span>
+                  <strong>Candidate</strong>View your interviews and feedback
+                </span>
+                <ArrowRight aria-hidden="true" />
+              </Link>
+              <button
+                type="button"
+                className="fh-role-choice"
+                onClick={() => {
+                  if (isAuthenticated) navigate(nextPath, { replace: true });
+                  else setRoleStep('recruiter');
+                }}
+              >
+                <span className="fh-role-symbol">
+                  <BriefcaseBusiness aria-hidden="true" />
+                </span>
+                <span>
+                  <strong>Recruiter</strong>
+                  {isAuthenticated
+                    ? 'Continue as ' +
+                      (user?.fullName || user?.full_name || user?.email || 'recruiter')
+                    : 'Set up interviews and review answers'}
+                </span>
+                <ArrowRight aria-hidden="true" />
+              </button>
               {isAuthenticated && (
-                <button className="mb-3 text-sm underline" onClick={() => void signOut()}>
+                <button className="text-sm underline" onClick={() => void signOut()}>
                   Use another account
                 </button>
               )}
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => navigate('/portal/profile')}
-                  className="group flex flex-col justify-between rounded-[12px] border border-[var(--border-strong)] bg-[var(--bg)] p-5 text-left transition hover:border-[var(--accent)] hover:bg-[var(--surface-subtle)]"
-                >
-                  <div>
-                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--accent-tint)] text-[var(--accent)]">
-                      <UserRound className="h-5 w-5" />
-                    </div>
-                    <strong className="mt-3.5 block text-[16px] text-[var(--text)]">
-                      I&apos;m a Candidate
-                    </strong>
-                    <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">
-                      Join your interview, complete audio/device checks, or view your profile &amp;
-                      scorecards.
-                    </p>
-                  </div>
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--accent)]">
-                    Continue to Candidate Sign in
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isAuthenticated) {
-                      navigate(nextPath, { replace: true });
-                    } else {
-                      setRoleStep('recruiter');
-                    }
-                  }}
-                  className="group flex flex-col justify-between rounded-[12px] border border-[var(--border-strong)] bg-[var(--bg)] p-5 text-left transition hover:border-[var(--accent)] hover:bg-[var(--surface-subtle)]"
-                >
-                  <div>
-                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--accent-tint)] text-[var(--accent)]">
-                      <BriefcaseBusiness className="h-5 w-5" />
-                    </div>
-                    <strong className="mt-3.5 block text-[16px] text-[var(--text)]">
-                      I&apos;m a Recruiter
-                    </strong>
-                    <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">
-                      Sign in to your hiring workspace, create interview rounds, and review
-                      candidate scorecards.
-                    </p>
-                  </div>
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--accent)]">
-                    {isAuthenticated
-                      ? 'Continue as ' +
-                        (user?.fullName || user?.full_name || user?.email || 'recruiter')
-                      : 'Continue to Recruiter Sign in'}
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                  </span>
-                </button>
-              </div>
+              <p className="fh-invite-shortcut">
+                Have an invitation? <Link to="/interview">Join an interview</Link>
+              </p>
             </div>
           ) : (
             <>
@@ -480,7 +455,7 @@ export function AuthPage() {
                   className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--muted)] transition hover:text-[var(--text)]"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
-                  Change role (Candidate / Recruiter)
+                  Switch account type
                 </button>
               )}
               <div
@@ -498,7 +473,7 @@ export function AuthPage() {
                 </h1>
               </div>
               {mode === 'signup' && !otpStep && (
-                <p className="mt-2 text-[var(--muted)]">Your first 10 interviews are free</p>
+                <p className="mt-2 text-[var(--muted)]">Start with 10 free interviews</p>
               )}
               {!otpStep && method !== 'reset' && (
                 <div role="tablist" aria-label="Authentication mode" className="fh-account-tabs">
@@ -516,7 +491,9 @@ export function AuthPage() {
                         disabled={busy}
                         onClick={() => {
                           if (!busy && item.value !== mode) {
-                            navigate('/' + item.value + location.search);
+                            const params = new URLSearchParams(location.search);
+                            if (item.value === 'signin') params.set('role', 'recruiter');
+                            navigate({ pathname: '/' + item.value, search: params.toString() });
                           }
                         }}
                       >
@@ -526,31 +503,46 @@ export function AuthPage() {
                   })}
                 </div>
               )}
-              <div className="mb-4 grid gap-2 text-sm">
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    defaultChecked={localStorage.getItem('fh.trust') === 'yes'}
-                    onChange={(e) =>
-                      localStorage.setItem('fh.trust', e.target.checked ? 'yes' : 'no')
-                    }
-                  />
-                  Keep me signed in for 30 days on this device
-                </label>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    defaultChecked={localStorage.getItem('fh.rememberEmail') === 'yes'}
-                    onChange={(e) => {
-                      localStorage.setItem('fh.rememberEmail', e.target.checked ? 'yes' : 'no');
-                      if (!e.target.checked) localStorage.removeItem('fh.email');
-                    }}
-                  />
-                  Remember my email on this device
-                </label>
-              </div>
+              {!otpStep && method !== 'reset' && (
+                <details
+                  className="fh-device-settings"
+                  open={
+                    localStorage.getItem('fh.trust') === 'yes' ||
+                    localStorage.getItem('fh.rememberEmail') === 'yes'
+                  }
+                >
+                  <summary>
+                    <Laptop size={17} aria-hidden="true" />
+                    Remember this device
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </summary>
+                  <div>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        defaultChecked={localStorage.getItem('fh.trust') === 'yes'}
+                        onChange={(e) =>
+                          localStorage.setItem('fh.trust', e.target.checked ? 'yes' : 'no')
+                        }
+                      />
+                      Keep me signed in for 30 days
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        defaultChecked={localStorage.getItem('fh.rememberEmail') === 'yes'}
+                        onChange={(e) => {
+                          localStorage.setItem('fh.rememberEmail', e.target.checked ? 'yes' : 'no');
+                          if (!e.target.checked) localStorage.removeItem('fh.email');
+                        }}
+                      />
+                      Remember my email
+                    </label>
+                  </div>
+                </details>
+              )}
               {method !== 'reset' && !otpStep && (googleEnabled || githubEnabled) && (
-                <div className="mt-5">
+                <div className="mt-3">
                   <div className="fh-provider-row">
                     {googleEnabled && (
                       <button
@@ -588,7 +580,7 @@ export function AuthPage() {
                     )}
                   </div>
 
-                  <div className="my-5 flex items-center gap-3 text-[12px] text-[var(--muted)]">
+                  <div className="my-4 flex items-center gap-3 text-[13px] text-[var(--muted)]">
                     <span className="h-px flex-1 bg-[var(--border)]" />
                     <span className="font-sans">or use your work email</span>
                     <span className="h-px flex-1 bg-[var(--border)]" />
@@ -804,7 +796,7 @@ export function AuthPage() {
                       </button>
                     </form>
                   ) : (
-                    <form onSubmit={handlePasswordSubmit} className="space-y-4">
+                    <form onSubmit={handlePasswordSubmit} className="space-y-3">
                       {mode === 'signup' && (
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                           <div>

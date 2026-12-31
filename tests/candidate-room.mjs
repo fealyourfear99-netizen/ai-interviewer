@@ -344,6 +344,11 @@ addEventListener('message',async e=>{
         await check('voice');
         assert.equal(await el('body').evaluate(() => window.spoken[0]), items[0].text);
         await el('h1 .speaking').waitFor();
+        await el('#jumpResponse').focus();
+        await el('#jumpResponse').press('Enter');
+        assert.ok(
+          await el('.turnBody > .response').evaluate((node) => node === document.activeElement),
+        );
         await click('#mic');
         assert.equal(await el('#sendAnswer').isDisabled(), true);
         await el('body').evaluate(() => {

@@ -6,10 +6,10 @@ function spokenFields() {
     ${dictation ? '<button type="button" id="mic" class="primary">Speak</button>' : ''}
     <span id="voiceStatus" role="status"></span>
     </div>
-    <p class="speechNote">${dictation ? 'Browser dictation may use an external service. Check your words before submitting.' : 'Dictation is unavailable in this browser. Type your answer below.'}</p>
-    <label>Your answer<textarea id="answer" rows="4" maxlength="20000" placeholder="${dictation ? 'Speak or type your answer here' : 'Type your answer here'}"></textarea></label>
+    <p class="speechNote">${dictation ? 'Your browser may send audio to a dictation service. Check the text before submitting.' : 'Dictation is unavailable in this browser. Type your answer below.'}</p>
+    <label>Your answer<textarea id="answer" rows="4" maxlength="20000" placeholder="${dictation ? 'Tap Speak or type your answer' : 'Type your answer here'}"></textarea></label>
     <p id="interim"></p>
-    <label class="shuffleLabel"><input id="incomplete" type="checkbox" ${work.incomplete ? 'checked' : ''}> Transcript incomplete · leave ungraded</label>`;
+    <label class="shuffleLabel"><input id="incomplete" type="checkbox" ${work.incomplete ? 'checked' : ''}> Transcript incomplete? Leave this answer ungraded.</label>`;
 }
 let roomPaused = false;
 let pauseVoice;

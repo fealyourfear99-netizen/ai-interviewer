@@ -74,7 +74,7 @@ export function HiringWorkshop({
               </p>
             </>
           ) : (
-            <p>Describe the role and interview you want in a prompt.</p>
+            <p>Start with a role template or describe the job and skills you want to assess.</p>
           )}
           <div className="fh-workshop-actions">
             <button type="button" className="r1-btn-primary" onClick={onCreate}>
@@ -113,13 +113,13 @@ export function HiringWorkshop({
           </div>
         ) : (
           <div className="r1-workbench-tasks" key={role.id}>
-            <h2>Next steps</h2>
+            <h2>Interview steps</h2>
             <ol>
               <li>
                 <SlidersHorizontal aria-hidden="true" />
                 <div>
-                  <h3>Prepare the interview</h3>
-                  <p>Choose skills and edit questions.</p>
+                  <h3>Prepare</h3>
+                  <p>Choose skills and questions.</p>
                 </div>
                 {!loading && !error && (
                   <Link to={path} className="r1-btn-secondary">
@@ -134,7 +134,7 @@ export function HiringWorkshop({
                   <p>
                     {role.hiring_closed
                       ? 'Reopen this role before you invite candidates.'
-                      : 'Send an email or share a link.'}
+                      : 'Email or share a link.'}
                   </p>
                 </div>
                 {!loading &&
@@ -156,8 +156,8 @@ export function HiringWorkshop({
               <li>
                 <FileCheck2 aria-hidden="true" />
                 <div>
-                  <h3>Review results</h3>
-                  <p>Compare scores and read interview answers.</p>
+                  <h3>Review</h3>
+                  <p>Compare scores and answers.</p>
                 </div>
                 {!loading && !error && (
                   <Link to={`${path}/results`} className="r1-btn-secondary">

@@ -320,20 +320,21 @@ function show(data) {
       )
       .join('') || '';
   view.innerHTML = `<div class="turnBody ${mode.wide ? 'split' : voice ? 'spoken' : ''}">
-      <section class="brief">
+      <section class="brief" aria-labelledby="prompt">
         <div class="meta"><div class="roomType">${icons[roomIcons[q.mode]]}${mode.label}</div>${q.marks ? '<span>' + esc(q.marks) + ' pts' + (q.penalty ? ' · −' + esc(q.penalty) + ' incorrect' : '') + '</span>' : ''}</div>${voice ? voiceRibbon() : taskEmblem(q.mode)}${dialogue}
         ${voice && data.transition ? '<p class="bridge">' + esc(data.transition) + '</p>' : ''}
         <h1 id="prompt" tabindex="-1">${esc(q.text)}</h1>
-        ${q.minutes ? '<div class="taskInfo"><span>' + icons.ChartNoAxesColumn + esc(q.difficulty) + '</span><span>' + icons.Clock3 + esc(q.minutes) + ' min target</span></div>' : ''}
+        <button type="button" id="jumpResponse">Go to answer</button>
+        ${q.minutes ? '<div class="taskInfo"><span>' + icons.ChartNoAxesColumn + esc(q.difficulty) + '</span><span>' + icons.Clock3 + esc(q.minutes) + ' min target</span>' + (data.clock?.mode === 'flexible' ? '<span>Unused time carries forward</span>' : '') + '</div>' : ''}
         ${q.mode === 'workspace' ? benchNavigation(q) : roomGuide(q.mode)}
         ${q.evidence ? '<blockquote>Resume · Page ' + esc(q.page) + (q.text.includes(q.evidence) ? '' : '<br>' + esc(q.evidence)) + '</blockquote>' : ''}
         ${q.expectedOutput && q.expectedOutput !== mode.label && !defaultOutputs.has(q.expectedOutput) ? '<p>' + esc(q.expectedOutput) + '</p>' : ''}
         ${q.mode === 'sql' ? sampleTables(q) : ''}
         ${q.phase === 'explain' ? '<details><summary>Your submitted code</summary><pre>' + esc(q.starter) + '</pre></details>' : ''}
       </section>
-      <section class="response">${voice ? '<div class="transcriptHead"><strong>' + icons.Mic + ' Transcript</strong><small id="wordCount">0 words</small></div>' : q.mode === 'written' ? '<div class="transcriptHead"><strong>' + icons.PenLine + ' Response</strong><small id="wordCount">0 words</small></div>' : ''}${mode.render(q)}</section>
+      <section class="response" aria-label="Answer workspace" tabindex="-1">${voice ? '<div class="transcriptHead"><strong>' + icons.Mic + ' Transcript</strong><small id="wordCount">0 words</small></div>' : q.mode === 'written' ? '<div class="transcriptHead"><strong>' + icons.PenLine + ' Response</strong><small id="wordCount">0 words</small></div>' : ''}${mode.render(q)}</section>
     </div>
-    <div class="submitRow"><small id="autosave">Auto-save on</small><button id="skip">Skip</button><button id="sendAnswer" class="primary">Submit answer</button></div>`;
+    <div class="submitRow" role="group" aria-label="Answer actions"><small id="autosave" role="status">Auto-save on</small><button id="skip">Skip</button><button id="sendAnswer" class="primary">Submit answer</button></div>`;
   if (q.mode === 'repo') {
     const notes = $('.response > label');
     notes.className = 'reviewNotes';
@@ -342,6 +343,11 @@ function show(data) {
     $('.turnBody').append(notes);
   }
   $('#prompt').focus({ preventScroll: true });
+  $('#jumpResponse').onclick = () => {
+    const response = $('.turnBody > .response');
+    response.focus({ preventScroll: true });
+    response.scrollIntoView({ block: 'start' });
+  };
   const tools = document.createElement('div');
   tools.className = 'boardTools';
   $('.brief').append(tools);

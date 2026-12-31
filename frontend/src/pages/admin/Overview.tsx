@@ -1,99 +1,66 @@
-import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import { WorkspaceSummary } from '@/components/shared/WorkspaceSummary';
+import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import type { AdminConsoleModel } from './useAdminConsole';
+const activityTime = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+function formatActivityTime(value?: string | null) {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : activityTime.format(date);
+}
 export function Overview({ model }: { model: AdminConsoleModel }) {
   const { tab, statsData, activities } = model;
   return (
     <>
       {tab === 'overview' && statsData && (
-        <div className="space-y-8">
-          <MagicBento
-            columns={4}
-            minCellWidth={190}
-            rowHeight={132}
-            autoHeight
-            interactive
-            intro={false}
-            textAutoHide={false}
-            gap={16}
-            radius={14}
+        <div className="grid min-w-0 grid-cols-1 gap-6">
+          <WorkspaceSummary
             items={[
               {
-                id: 'adm-users',
-                title: 'Recruiter accounts',
-                content: (
-                  <div>
-                    <span className="font-mono text-xs text-[var(--muted)]">
-                      Recruiter accounts
-                    </span>
-                    <p className="mt-2 font-display text-[32px] tabular-nums leading-none">
-                      {statsData.users.total}
-                    </p>
-                    <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                      {statsData.orgs}{' '}
-                      {Number(statsData.orgs) === 1 ? 'organization' : 'organizations'} ·{' '}
-                      {statsData.users.pending} pending
-                    </p>
-                  </div>
+                label: 'Recruiter accounts',
+                value: statsData.users.total,
+                detail: (
+                  <>
+                    {statsData.orgs}{' '}
+                    {Number(statsData.orgs) === 1 ? 'organization' : 'organizations'} ·{' '}
+                    {statsData.users.pending} pending
+                  </>
                 ),
               },
               {
-                id: 'adm-interviews',
-                title: 'Interviews',
-                content: (
-                  <div>
-                    <span className="font-mono text-xs text-[var(--muted)]">Interviews</span>
-                    <p className="mt-2 font-display text-[32px] tabular-nums leading-none">
-                      {statsData.interviews.total}
-                    </p>
-                    <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                      {Number(statsData.interviews.total) > 0
-                        ? `${statsData.interviews.completed} completed (${statsData.completionRate}%)`
-                        : 'No interviews yet'}
-                    </p>
-                  </div>
+                label: 'Interviews',
+                value: statsData.interviews.total,
+                detail:
+                  Number(statsData.interviews.total) > 0
+                    ? `${statsData.interviews.completed} completed (${statsData.completionRate}%)`
+                    : 'No interviews yet',
+              },
+              {
+                label: 'Average score',
+                value: statsData.avgScore ?? '—',
+                detail: (
+                  <>
+                    {statsData.candidates}{' '}
+                    {Number(statsData.candidates) === 1 ? 'candidate' : 'candidates'} ·{' '}
+                    {statsData.jobs} {Number(statsData.jobs) === 1 ? 'role' : 'roles'}
+                  </>
                 ),
               },
               {
-                id: 'adm-score',
-                title: 'Average score',
-                content: (
-                  <div>
-                    <span className="font-mono text-xs text-[var(--muted)]">Average score</span>
-                    <p className="mt-2 font-display text-[32px] tabular-nums leading-none">
-                      {statsData.avgScore ?? 'N/A'}
-                    </p>
-                    <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                      {statsData.candidates}{' '}
-                      {Number(statsData.candidates) === 1 ? 'candidate' : 'candidates'} ·{' '}
-                      {statsData.jobs} {Number(statsData.jobs) === 1 ? 'role' : 'roles'}
-                    </p>
-                  </div>
-                ),
-              },
-              {
-                id: 'adm-spend',
-                title: 'Estimated AI cost',
-                content: (
-                  <div>
-                    <span className="font-mono text-xs text-[var(--muted)]">Estimated AI cost</span>
-                    <p className="mt-2 font-display text-[32px] tabular-nums leading-none">
-                      {Number(statsData.tokens.estCostInr).toLocaleString('en-IN', {
-                        style: 'currency',
-                        currency: 'INR',
-                        maximumFractionDigits: 2,
-                      })}
-                    </p>
-                    <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                      ${statsData.tokens.estCostUsd} USD
-                    </p>
-                  </div>
-                ),
+                label: 'Estimated AI cost',
+                value: Number(statsData.tokens.estCostInr).toLocaleString('en-IN', {
+                  style: 'currency',
+                  currency: 'INR',
+                }),
+                detail: `$${statsData.tokens.estCostUsd} USD`,
               },
             ]}
           />
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <MagicBentoPanel bodyClassName="p-6" radius={12}>
+            <MagicBentoPanel bodyClassName="p-4 sm:p-6" radius={12}>
               <h2 className="font-sans text-[16px] font-semibold">Top organizations</h2>
               <div className="mt-4 divide-y divide-[var(--border)]">
                 {(statsData.topCompanies || []).map((c) => (
@@ -108,7 +75,14 @@ export function Overview({ model }: { model: AdminConsoleModel }) {
                         {c.included_interviews ?? 0} credits
                       </p>
                     </div>
-                    <span className="font-mono text-[13px] text-[var(--text)]">
+                    <span className="fh-org-result">
+                      {Number(c.interview_count) > 0 && (
+                        <progress
+                          aria-label={c.name + ' interviews completed'}
+                          value={Number(c.completed_count) || 0}
+                          max={Number(c.interview_count)}
+                        />
+                      )}
                       {Number(c.interview_count) > 0
                         ? `${c.completed_count} of ${c.interview_count} completed`
                         : 'No interviews yet'}
@@ -123,16 +97,16 @@ export function Overview({ model }: { model: AdminConsoleModel }) {
               </div>
             </MagicBentoPanel>
 
-            <MagicBentoPanel bodyClassName="p-6" radius={12}>
+            <MagicBentoPanel bodyClassName="p-4 sm:p-6" radius={12}>
               <h2 className="font-sans text-[16px] font-semibold">Recent admin activity</h2>
-              <div className="mt-4 max-h-80 space-y-2.5 overflow-y-auto">
+              <div className="mt-4 max-h-80 overflow-y-auto">
                 {!activities.length && (
                   <p className="text-sm text-[var(--muted)]">No recent activity.</p>
                 )}
                 {activities.map((a, i) => (
                   <div
                     key={a.id || i}
-                    className="flex flex-wrap items-start justify-between gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-[13px]"
+                    className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] last:border-b-0 py-3 text-sm"
                   >
                     <div className="min-w-0">
                       <p className="text-[13px] font-semibold [overflow-wrap:anywhere]">
@@ -145,9 +119,13 @@ export function Overview({ model }: { model: AdminConsoleModel }) {
                         {a.actor_email || a.actor_name || 'System'}
                       </p>
                     </div>
-                    <span className="shrink-0 font-mono text-xs text-[var(--muted)]">
-                      {String(a.created_at || '').slice(0, 16)}
-                    </span>
+                    <time
+                      className="text-xs tabular-nums text-[var(--muted)]"
+                      dateTime={a.created_at || undefined}
+                      title={a.created_at || undefined}
+                    >
+                      {formatActivityTime(a.created_at)}
+                    </time>
                   </div>
                 ))}
               </div>

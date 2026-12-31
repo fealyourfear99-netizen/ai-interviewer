@@ -32,3 +32,240 @@
     font-size: 16px;
   }
 }
+
+/* Keep totals in one reading order across both workspaces. */
+.fh-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.fh-summary > div {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  gap: 6px;
+  padding: 20px;
+}
+.fh-summary > div + div {
+  border-inline-start: 1px solid var(--border);
+}
+.fh-summary dt {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.fh-summary dd {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.fh-summary dd:first-of-type {
+  font: 500 clamp(24px, 2vw, 32px)/1.2 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.fh-summary a {
+  display: inline-block;
+  text-underline-offset: 3px;
+  color: var(--accent);
+}
+.fh-summary a:hover {
+  text-decoration: underline;
+}
+.fh-admin-heading {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.fh-admin-heading .r1-operations-title {
+  margin: 0;
+  line-height: 1.25;
+}
+.fh-admin-heading .r1-operations-title::after {
+  content: none;
+}
+.fh-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fh-admin-actions button {
+  min-height: 44px;
+  padding-inline: 16px;
+  font-size: 14px;
+}
+.fh-org-result {
+  display: grid;
+  gap: 5px;
+  min-width: 130px;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.fh-org-result progress {
+  width: 100%;
+  height: 6px;
+  border: 0;
+  background: var(--surface-subtle);
+  accent-color: var(--accent);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.fh-org-result progress::-webkit-progress-bar {
+  background: var(--surface-subtle);
+}
+.fh-org-result progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 3px;
+}
+.fh-org-result progress::-moz-progress-bar {
+  background: var(--accent);
+}
+.fh-admin-login .r1-entry-sheet h1 {
+  font: 400 36px/1.15 var(--heading-face);
+}
+.fh-admin-login .r1-entry-sheet input {
+  font-size: 16px;
+}
+.fh-admin-login button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.r1-workspace .r1-workbench-tasks li > svg {
+  stroke-width: 1.7;
+  background: var(--surface-subtle);
+}
+.r1-workspace .r1-workbench-tasks .r1-btn-secondary {
+  min-width: 124px;
+}
+.r1-workspace .r1-workbench .magic-bento__card {
+  border-color: var(--border);
+}
+.r1-workspace .r1-workbench-role label {
+  font-size: 14px;
+}
+.r1-workspace .r1-workbench-role select {
+  min-height: 48px;
+}
+.r1-workspace .r1-workbench-role .fh-workshop-actions {
+  margin-top: 8px;
+}
+@media (max-width: 1100px) {
+  .fh-summary > div {
+    padding: 16px;
+  }
+}
+@media (max-width: 800px), (min-width: 1024px) and (max-width: 1150px) {
+  .fh-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fh-summary > div:nth-child(odd) {
+    border-inline-start: 0;
+  }
+  .fh-summary > div:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
+  }
+}
+@media (max-width: 640px) {
+  .fh-admin main.r1-container {
+    padding-top: 20px;
+  }
+  .fh-admin-heading {
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .fh-admin-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fh-admin-actions button {
+    font-size: 13px;
+    padding-inline: 8px;
+    white-space: normal;
+  }
+  .fh-admin-actions button:last-child {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .fh-admin .fh-org-result {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+  }
+  .fh-summary > div {
+    padding: 14px;
+    gap: 4px;
+  }
+  .fh-summary dt {
+    font-size: 13px;
+  }
+  .fh-summary dd {
+    font-size: 12px;
+  }
+  .r1-workspace .r1-workbench-tasks ol {
+    margin-top: 8px;
+  }
+  .r1-workspace .r1-workbench-tasks li {
+    padding-block: 10px;
+  }
+}
+@media (max-width: 520px) {
+  .r1-workspace .r1-workbench-tasks li {
+    grid-template-columns: auto 1fr auto;
+    column-gap: 8px;
+    row-gap: 0;
+  }
+  .r1-workspace .r1-workbench-tasks li > svg {
+    padding: 8px;
+    width: 16px;
+    height: 16px;
+  }
+  .r1-workspace .r1-workbench-tasks li:not(:last-child)::after {
+    left: 16px;
+  }
+  .r1-workspace .r1-workbench-tasks .r1-btn-secondary {
+    grid-column: 3;
+    min-width: 0;
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  .r1-workspace .r1-workbench-tasks h3 {
+    font-size: 15px;
+  }
+  .r1-workspace .r1-workbench-tasks p {
+    font-size: 13px;
+  }
+}
+@media (max-width: 359px) {
+  .r1-workspace .r1-workbench-tasks li {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .r1-workspace .r1-workbench-tasks .r1-btn-secondary {
+    grid-column: 2;
+  }
+  .fh-admin-actions button svg {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .r1-workspace .fh-workspace-bar :is(#workspace-menu-button, .fh-inbox, a[href='/app/profile']),
+  .fh-admin > header > div:first-child button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .fh-admin > header > div:first-child {
+    gap: 8px;
+  }
+}

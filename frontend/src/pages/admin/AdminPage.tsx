@@ -207,9 +207,41 @@ export function AdminPage() {
           <ProjectTree key={teamRevision} token={adminToken} user={adminUser} />
         ) : (
           <>
-            <h1 key={tab} className="r1-operations-title">
-              {TABS.find((item) => item.id === tab)?.label}
-            </h1>
+            <div className="fh-admin-heading">
+              <h1 key={tab} className="r1-operations-title">
+                {TABS.find((item) => item.id === tab)?.label}
+              </h1>
+              {isOwner && tab === 'overview' && (
+                <div role="group" aria-label="Quick actions" className="fh-admin-actions">
+                  <button
+                    type="button"
+                    className={pendingAccounts ? 'r1-btn-secondary' : 'r1-btn-primary'}
+                    onClick={() => setTab('team')}
+                  >
+                    <UserPlus size={17} /> Manage team
+                  </button>
+                  <button
+                    type="button"
+                    className="r1-btn-secondary"
+                    onClick={() => setTab('support')}
+                  >
+                    <LifeBuoy size={17} /> Support inbox
+                  </button>
+                  <button
+                    type="button"
+                    className={pendingAccounts ? 'r1-btn-primary' : 'r1-btn-secondary'}
+                    onClick={() => {
+                      setUserSearch('');
+                      setUserStatusFilter(pendingAccounts ? 'pending_approval' : 'all');
+                      setTab('users');
+                    }}
+                  >
+                    <Users size={17} />
+                    {pendingAccounts ? 'Review pending (' + pendingAccounts + ')' : 'View accounts'}
+                  </button>
+                </div>
+              )}
+            </div>
             <MagicBentoGroup>
               {notice && (
                 <div
@@ -245,36 +277,6 @@ export function AdminPage() {
               )}
               {isOwner && tab === 'team' && (
                 <AdminTeam token={adminToken} revision={teamRevision} />
-              )}
-              {isOwner && tab === 'overview' && (
-                <div
-                  role="group"
-                  aria-label="Quick actions"
-                  className="mb-6 grid gap-2 sm:grid-cols-3"
-                >
-                  <button type="button" className="r1-btn-primary" onClick={() => setTab('team')}>
-                    <UserPlus size={17} /> Manage team
-                  </button>
-                  <button
-                    type="button"
-                    className="r1-btn-secondary"
-                    onClick={() => {
-                      setUserSearch('');
-                      setUserStatusFilter(pendingAccounts ? 'pending_approval' : 'all');
-                      setTab('users');
-                    }}
-                  >
-                    <Users size={17} />
-                    {pendingAccounts ? 'Review pending (' + pendingAccounts + ')' : 'View accounts'}
-                  </button>
-                  <button
-                    type="button"
-                    className="r1-btn-secondary"
-                    onClick={() => setTab('support')}
-                  >
-                    <LifeBuoy size={17} /> Support inbox
-                  </button>
-                </div>
               )}
               {tab === 'overview' && loadingData && !statsData && (
                 <p role="status" className="text-sm text-[var(--muted)]">

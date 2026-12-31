@@ -20,7 +20,8 @@ import { HiringWorkshop } from '@/components/app/interviews/HiringWorkshop';
 import { RoleWizardModal } from '@/components/app/interviews/RoleWizardModal';
 import { ShareJobModal } from '@/components/app/interviews/ShareJobModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
-import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import { WorkspaceSummary } from '@/components/shared/WorkspaceSummary';
+import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import SwipeRow from '@/components/reactbits/SwipeRow';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
@@ -307,91 +308,39 @@ export function OverviewPage() {
         </section>
       ) : (
         <>
-          <MagicBento
-            className="fh-metrics"
-            columns={4}
-            minCellWidth={190}
-            rowHeight={136}
-            autoHeight
-            interactive
-            intro={false}
-            textAutoHide={false}
-            gap={16}
-            radius={14}
+          <WorkspaceSummary
             items={[
               {
-                id: 'kpi-credits',
-                title: 'Credits left',
-                content: (
-                  <div className="flex h-full flex-col justify-between">
-                    <div className="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
-                      <span>Credits left</span>
-                    </div>
-                    <p className="mt-2 font-display text-[32px] leading-none text-[var(--text)] tabular-nums">
-                      {typeof balance?.creditsRemaining === 'number'
-                        ? balance.creditsRemaining
-                        : 'N/A'}
-                    </p>
-                    <Link
-                      to="/app/billing"
-                      className="mt-2 inline-flex items-center gap-1 font-mono text-[12px] text-[var(--muted)] no-underline hover:text-[var(--text)]"
-                    >
-                      {(balance?.plan || 'free_trial').replace(/_/g, ' ')} plan · Manage billing
-                    </Link>
-                  </div>
+                label: 'Credits left',
+                value: balance?.creditsRemaining ?? '—',
+                detail: (
+                  <Link to="/app/billing">
+                    {(balance?.plan || 'free_trial').replace(/_/g, ' ')} · Manage billing
+                  </Link>
                 ),
               },
               {
-                id: 'kpi-roles',
-                title: 'Interview roles',
-                content: (
-                  <div className="flex h-full flex-col justify-between">
-                    <div className="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
-                      <span>Interview roles</span>
-                    </div>
-                    <p className="mt-2 font-display text-[32px] leading-none text-[var(--text)] tabular-nums">
-                      {jobs.length || usage?.totalJobs || 0}
-                    </p>
-                    <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                      Roles in this workspace
-                    </p>
-                  </div>
+                label: 'Interview roles',
+                value: jobs.length || usage?.totalJobs || 0,
+                detail: <Link to="/app/interviews">View interviews</Link>,
+              },
+              {
+                label: 'Completed interviews',
+                value: completedCount,
+                detail: (
+                  <>
+                    {responses.length} {responses.length === 1 ? 'response' : 'responses'}
+                    {avgScore !== null && ` · Average ${avgScore}/100`}
+                  </>
                 ),
               },
               {
-                id: 'kpi-calls',
-                title: 'Completed interviews',
-                content: (
-                  <div className="flex h-full flex-col justify-between">
-                    <div className="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
-                      <span>Completed interviews</span>
-                    </div>
-                    <p className="mt-2 font-display text-[32px] leading-none text-[var(--text)] tabular-nums">
-                      {completedCount}
-                    </p>
-                    <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                      {responses.length} {responses.length === 1 ? 'response' : 'responses'}
-                      {avgScore !== null && ` · Average ${avgScore}/100`}
-                    </p>
-                  </div>
-                ),
-              },
-              {
-                id: 'kpi-spend',
-                title: 'AI usage',
-                content: (
-                  <div className="flex h-full flex-col justify-between">
-                    <div className="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
-                      <span>AI usage cost</span>
-                    </div>
-                    <p className="mt-2 font-display text-[32px] leading-none text-[var(--text)] tabular-nums">
-                      ₹{(usage?.stats?.total_est_cost_inr || 0).toFixed(2)}
-                    </p>
-                    <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                      {totalTokens.toLocaleString()} tokens used
-                    </p>
-                  </div>
-                ),
+                label: 'AI usage cost',
+                value: (usage?.stats?.total_est_cost_inr ?? 0).toLocaleString('en-IN', {
+                  style: 'currency',
+                  currency: 'INR',
+                }),
+                detail: totalTokens.toLocaleString() + ' tokens used',
               },
             ]}
           />

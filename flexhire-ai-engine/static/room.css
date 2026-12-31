@@ -1,8 +1,8 @@
 /* Interview room. A prompt stays alongside a working surface for the entire turn. */
 body.candidate {
-  --desk: #f0f4f2;
+  --desk: #f6f7f3;
   --gutter: clamp(20px, 2.3vw, 36px);
-  --card-shadow: 0 2px 3px #0d302508, 0 12px 24px -16px #0d302523;
+  --card-shadow: 0 1px 2px #0d30250a;
   background: var(--desk);
 }
 body.candidate article {
@@ -78,7 +78,8 @@ body.candidate article:has(.turnBody) {
 }
 .candidate #track .now {
   background: #12a375;
-  box-shadow: 0 0 0 2px #c8f5df;
+  outline: 2px solid #116048;
+  outline-offset: 1px;
 }
 #interviewClock > div {
   font-variant-numeric: tabular-nums;
@@ -110,9 +111,7 @@ body.candidate article:has(.turnBody) {
   box-shadow: var(--card-shadow);
 }
 .candidate .brief {
-  background:
-    radial-gradient(ellipse at 75% 5%, #185d4a80, transparent 69%),
-    linear-gradient(145deg, #0a3c32, #082822);
+  background: #0c392f;
   color: #f4fff9;
   border-color: #0d4539;
   overflow: hidden;
@@ -136,8 +135,9 @@ body.candidate article:has(.turnBody) {
   border-radius: 7px;
 }
 .brief .meta .roomType {
-  font-size: 11px;
-  letter-spacing: 0.11em;
+  font-size: 14px;
+  text-transform: none;
+  letter-spacing: normal;
 }
 .brief .meta .roomType:before {
   display: none;
@@ -194,7 +194,7 @@ body.candidate article:has(.turnBody) {
   color: white;
   font-size: clamp(22px, 2.15vw, 34px);
   line-height: 1.29;
-  letter-spacing: -0.032em;
+  letter-spacing: -0.018em;
   font-weight: 500;
 }
 .candidate .split .brief #prompt {
@@ -514,7 +514,7 @@ body.candidate article:has(.turnBody) {
 }
 .candidate #autosave:before {
   background: #1c9969;
-  box-shadow: 0 0 0 4px #d7ecdf;
+  box-shadow: none;
 }
 @media (max-width: 820px) {
   body.candidate {
@@ -593,5 +593,89 @@ body.candidate article:has(.turnBody) {
   }
   .wbPath button svg:last-child {
     display: none;
+  }
+}
+
+/* The prompt and answer are adjacent on desktop and stacked on narrow screens. */
+.candidate #jumpResponse:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  padding: 0;
+}
+.candidate #jumpResponse:focus {
+  margin: 8px 0;
+  background: #fff;
+  color: #0c392f;
+}
+.candidate :is(button, summary, .response):focus-visible {
+  outline: 2px solid #156148;
+  outline-offset: 2px;
+}
+.candidate .brief :is(button, summary):focus-visible {
+  outline-color: #b7ebcd;
+}
+.candidate .response {
+  scroll-margin-top: 88px;
+}
+.candidate .brief .taskInfo {
+  font-size: 13px;
+  row-gap: 6px;
+}
+.candidate .voiceTools button,
+.candidate .shuffleLabel {
+  min-height: 44px;
+}
+.candidate .speechNote {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.candidate .shuffleLabel {
+  font-size: 14px;
+  gap: 10px;
+}
+.candidate .shuffleLabel input {
+  width: 17px;
+  height: 17px;
+  accent-color: #146047;
+}
+.candidate #answer:not(.code) {
+  font-size: 16px;
+}
+.candidate #interviewClock span {
+  font-weight: 500;
+}
+@media (max-width: 820px) {
+  .candidate .turnBody {
+    gap: 14px;
+  }
+  .candidate .brief .meta {
+    margin-bottom: 8px;
+  }
+  .candidate .brief .ribbon {
+    max-height: 44px;
+    margin-block: 0 4px;
+  }
+  .candidate .brief .bridge {
+    margin-block: 0 6px;
+  }
+  .candidate .brief .boardTools button {
+    min-height: 44px;
+  }
+  .candidate .transcriptHead {
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  .candidate .speechNote {
+    margin-block: 8px 12px;
+  }
+  .candidate .submitRow {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .candidate #answer {
+    scroll-margin-bottom: 96px;
   }
 }

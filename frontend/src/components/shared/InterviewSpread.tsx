@@ -5,19 +5,19 @@ import { InterviewNote } from './InterviewNote';
 
 const moments = {
   signin: {
-    title: 'Who would you',
-    emphasis: 'invite back?',
-    detail: 'Review answers and scores, then choose who to invite back',
+    title: 'Your interviews',
+    emphasis: 'in one place',
+    detail: 'Join an interview, check your feedback or manage hiring for your team.',
   },
   signup: {
     title: 'Your first round',
     emphasis: 'starts here',
-    detail: 'Choose a role, check the questions and share one interview link',
+    detail: 'Choose a role, check the questions and share one interview link.',
   },
   join: {
     title: 'Answer in',
     emphasis: 'your own words',
-    detail: 'Check your audio first. You can speak or type your answers',
+    detail: 'Check your device, then follow the instructions for each question.',
   },
   reports: {
     title: 'Look back at',

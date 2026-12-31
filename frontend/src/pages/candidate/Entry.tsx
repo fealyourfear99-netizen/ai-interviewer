@@ -9,7 +9,8 @@ export function Entry({ model }: { model: CandidatePortalModel }) {
       {stage === 'entry' && (
         <CandidateAccess page="join">
           <p className="mt-3 text-[15px] leading-[1.6] text-[var(--muted)]">
-            You’ll see the instructions and check your device before the interview starts.
+            Open the invitation from your recruiter. You’ll have time to check your device before
+            you start.
           </p>
           <form onSubmit={handleEntrySubmit} className="mt-6 space-y-4">
             <div>
@@ -33,7 +34,7 @@ export function Entry({ model }: { model: CandidatePortalModel }) {
                   setEntryInput(e.target.value);
                   clearEntryError();
                 }}
-                placeholder="Paste link or code"
+                placeholder="Paste your invitation here"
                 className="h-11 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] outline-none focus:border-[var(--accent)]"
               />
             </div>
@@ -50,7 +51,7 @@ export function Entry({ model }: { model: CandidatePortalModel }) {
           </form>
 
           <p className="mt-5 text-sm text-[var(--muted)]">
-            No invitation yet? Ask the recruiter to send you a link.
+            Missing your invitation? Check your spam folder or ask your recruiter for a new link.
           </p>
         </CandidateAccess>
       )}

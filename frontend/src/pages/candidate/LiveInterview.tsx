@@ -153,11 +153,12 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                   </div>
                 </div>
 
-                <h1 className="mt-4 font-display text-[28px] leading-[1.2] tracking-[-0.015em] sm:text-[32px]">
+                <h1 className="mt-4 font-display text-[24px] leading-[1.32] tracking-[-0.015em] sm:text-[30px]">
                   {lastAiTurn?.text || 'Preparing your next question…'}
                 </h1>
                 <p role="status" className="mt-3 text-sm text-[var(--muted)]">
-                  {assistance || 'You can say or type “Please clarify” or “Repeat the question”.'}
+                  {assistance ||
+                    'Say or type “Please clarify” or “Repeat the question” if you need help.'}
                 </p>
               </MagicBentoPanel>
 
