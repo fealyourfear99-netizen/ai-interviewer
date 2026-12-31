@@ -139,3 +139,116 @@ class QualityTests(unittest.TestCase):
             approve(Plan(role=draft.role, count=1, items=[question]))
         self.assertEqual(e.exception.status_code, 422)
         self.assertIn("personal", e.exception.detail)
+
+    def test_batch_carries_coverage_and_previous_questions(self):
+        first = "How do you check SQL for missing rows in a report?"
+        from engine.turn import Content
+
+        questions = [
+            Content(
+                text=text,
+                expectedPoints=["A concrete check", "A measurable outcome"],
+                followUps=["Why?"],
+            )
+            for text in [
+                first,
+                "How would you diagnose a Python worker that leaks memory?",
+            ]
+        ]
+        with (
+            patch.object(qa, "provider", return_value="Test"),
+            patch.object(qa, "write", return_value=questions) as writer,
+        ):
+            rows = qa.build(
+                self.draft(
+                    ai=True,
+                    skills=["SQL", "Python"],
+                    count=20,
+                    budget=21,
+                    previous=[first],
+                    batchSize=2,
+                )
+            )
+        self.assertEqual(len(rows), 2)
+        self.assertEqual([r["section"] for r in rows], ["Python", "SQL"])
+        self.assertEqual([r["minutes"] for r in rows], [1, 1])
+        self.assertEqual(rows[0]["source"], "AI · reviewed")
+        self.assertNotEqual(rows[1]["text"], first)
+        self.assertEqual(writer.call_args.args[3], [first])
+
+    def test_wrong_target_and_missing_skill_are_not_ai_passes(self):
+        from engine.turn import Content
+
+        bad = Content(
+            text="How do you build a React calendar?",
+            expectedPoints=["a", "b"],
+            followUps=["why"],
+        )
+        with (
+            patch.object(qa, "provider", return_value="Test"),
+            patch.object(qa, "write", return_value=[bad]),
+        ):
+            row = qa.build(self.draft(ai=True))[0]
+        self.assertEqual(row["source"], "Scenario library")
+
+    def test_twenty_in_four_batches(self):
+        from engine.turn import Content
+
+        skills = ["SQL", "Python", "React", "Redis", "Git"]
+        rows = []
+        for action in [
+            "diagnose a slow release",
+            "verify a backup",
+            "test an upgrade",
+            "review access",
+        ]:
+            tasks = [
+                "a query plan",
+                "a multiprocessing script",
+                "a form component",
+                "a cache entry",
+                "a release branch",
+            ]
+            questions = [
+                Content(
+                    text=f"How would you {action} using {s} and {tasks[i]}?",
+                    expectedPoints=["A concrete check", "A measurable outcome"],
+                    followUps=["Why?"],
+                )
+                for i, s in enumerate(skills)
+            ]
+            earlier = [r["text"] for r in rows]
+            with (
+                patch.object(qa, "provider", return_value="Test"),
+                patch.object(qa, "write", return_value=questions) as writer,
+            ):
+                rows.extend(
+                    qa.build(
+                        self.draft(
+                            ai=True,
+                            skills=skills,
+                            count=20,
+                            budget=61,
+                            previous=earlier,
+                            batchSize=5,
+                        )
+                    )
+                )
+            self.assertEqual(writer.call_args.args[3], earlier)
+        self.assertEqual([row["section"] for row in rows], skills * 4)
+        self.assertTrue(all(row["source"] == "AI · reviewed" for row in rows))
+        self.assertEqual(sum(row["minutes"] for row in rows), 61)
+
+    def test_rejects_sensitive_or_finished_batches_before_generation(self):
+        with patch.object(qa, "write") as writer:
+            for previous in [
+                ["Contact user@example.com"],
+                ["What is your age?"],
+                ["first", "last"],
+            ]:
+                with self.assertRaises(HTTPException) as e:
+                    qa.build(
+                        self.draft(ai=True, count=2, previous=previous, batchSize=1)
+                    )
+                self.assertEqual(e.exception.status_code, 422)
+            writer.assert_not_called()

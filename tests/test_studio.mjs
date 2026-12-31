@@ -201,6 +201,79 @@ try {
     'PUT',
   );
   assert.equal(updated.title, 'Backend engineer');
+  // Six model-generated questions from the AQ2 embedded systems holdout, replayed offline.
+  const prompts = [
+    'A watchdog timer resets your device constantly during a heavy calculation; how do you stabilize the loop?',
+    'A high-priority interrupt is starving your main loop; how do you reconfigure the priority levels?',
+    'Your application crashes when allocating a large buffer; what is your first step to check heap usage?',
+    "The SPI sensor returns garbage data intermittently; how do you verify the driver's timing parameters?",
+    'An oscilloscope shows unexpected ringing on a signal line; how do you determine if it is hardware or firmware?',
+    'A new feature causes a stack overflow; how do you identify the specific function causing it?',
+  ];
+  const skills = [
+    'Firmware',
+    'Interrupts',
+    'Memory limits',
+    'Device drivers',
+    'Hardware debugging',
+  ];
+  const plan = {
+    role: 'Embedded Systems Engineer',
+    count: 6,
+    budget: 30,
+    hiring: { skills: skills.join(', ') },
+    items: prompts.map((text, i) => ({
+      ...studioPlan.items[0],
+      id: 'aq2-' + i,
+      section: skills[i % skills.length],
+      text,
+      source: 'Gemma 4 review fixture',
+      expectedPoints: ['PRIVATE_RUBRIC', 'PRIVATE_REASON'],
+    })),
+    qualityVotes: { 'aq2-0': { rating: 'relevant', key: 'PRIVATE_FEEDBACK' } },
+  };
+  const saved = await request('/jobs', { studioPlan: plan });
+  const endpoint = '/api/studio/review/' + saved.id;
+  await request(endpoint, { route: 'load' }, 404, other);
+  const reopened = await request(endpoint, { route: 'load' });
+  assert.deepEqual(
+    reopened.items.map((q) => q.text),
+    prompts,
+  );
+  assert.deepEqual(reopened.qualityVotes, plan.qualityVotes);
+  const handle = crypto.randomUUID();
+  db.prepare(
+    "INSERT INTO interviews(id,job_id,candidate_id,token_hash,state,proctor_logs) VALUES('aq2',?,'c',?,'in_progress',?)",
+  ).run(
+    saved.id,
+    crypto.createHash('sha256').update(handle).digest('hex'),
+    JSON.stringify([{ type: 'consent', accepted: true, version: notice.version }]),
+  );
+  async function enter(action, body) {
+    const response = await request(
+      '/api/studio/candidate',
+      { route: 'candidate/' + action, body, token: handle },
+      200,
+      '',
+    );
+    assert.doesNotMatch(
+      JSON.stringify(response),
+      /PRIVATE_|"qualityVotes"|"expectedAnswer"|"expectedPoints"/,
+    );
+    return response;
+  }
+  assert.equal((await enter('website', null)).count, 6);
+  await enter('start', { useAI: false });
+  for (let turn = 0; turn < 6; turn++) {
+    assert.equal((await enter('ready', { turn, session: 'website' })).question.text, prompts[turn]);
+    const submitted = await enter('answer', {
+      turn,
+      answer: 'I would reproduce the issue and measure the change.',
+      eventId: 'answer-' + turn,
+    });
+    assert.equal(Boolean(submitted.done), turn === 5);
+  }
+  console.log('AQ2 six-question save, reload, organization boundary and candidate privacy passed');
   if (process.env.TEST_TEMPLATES === '1') {
     const { exerciseTemplates } = await import('./interview-templates.mjs');
     await exerciseTemplates({ base, app, db, request, notice });

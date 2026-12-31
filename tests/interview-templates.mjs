@@ -20,6 +20,8 @@ export async function exerciseTemplates({ base, app, db, request, notice }) {
       const id = 'templates' + width,
         token = crypto.randomUUID(),
         errors = [];
+      let exerciseBatches = true;
+      const offsets = [];
       let job,
         plan,
         step = 'start';
@@ -39,6 +41,32 @@ export async function exerciseTemplates({ base, app, db, request, notice }) {
               /"(?:correct|layoutApproval|expectedAnswer|tests)"\s*:/,
             );
             return data;
+          }
+          // Simulate the model boundary only. Verify client batching without provider calls.
+          if (exerciseBatches && route === 'status') return { provider: 'Test' };
+          if (exerciseBatches && route === 'quality/generate') {
+            assert.equal(body.ai, true);
+            assert.equal(body.batchSize, 5);
+            assert.deepEqual(
+              body.previous,
+              Array.from(
+                { length: offsets.length * 5 },
+                (_, i) => `How would you investigate SQL request ${i}?`,
+              ),
+            );
+            offsets.push(body.previous.length);
+            return Array.from({ length: 5 }, (_, i) => ({
+              id: crypto.randomUUID(),
+              kind: 'voice',
+              mode: 'voice',
+              difficulty: 'medium',
+              minutes: 3,
+              section: 'SQL',
+              text: `How would you investigate SQL request ${body.previous.length + i}?`,
+              expectedPoints: ['Reproduce the issue', 'Check the fix'],
+              expectedAnswer: 'Compare rows.',
+              source: 'AI · reviewed',
+            }));
           }
           if (route === 'approve') {
             plan = body;
@@ -68,6 +96,19 @@ export async function exerciseTemplates({ base, app, db, request, notice }) {
         fill = (s, v) => el(s).fill(v);
       try {
         await page.goto(base + '/' + id + '/builder');
+        step = '20-question batching';
+        await click('[data-action=scenarios]');
+        await fill('#skillNames', 'SQL');
+        await fill('#scenarioCount', '20');
+        await fill('#scenarioMinutes', '60');
+        await el('#scenarioSource').selectOption('ai');
+        await click('[data-action=createScenarios]');
+        await el('.qualityItem').nth(19).waitFor();
+        assert.equal(await el('.qualityItem').count(), 20);
+        assert.deepEqual(offsets, [0, 5, 10, 15]);
+        console.log(width, '20-question batching passed with test responses');
+        exerciseBatches = false;
+        await page.reload();
         step = 'skill-based scenarios';
         await click('[data-action=scenarios]');
         await fill('#scenario', 'Our delivery app handles refunds for late orders.');

@@ -395,10 +395,223 @@ export const CATEGORY_DEFAULT_SKILLS: Record<string, string> = {
     'Personal Background, Problem Solving, Motivation & Goals, Communication, Situational Judgment',
 };
 
+const roleSkills: Record<string, string> = {
+  'Mobile App Developer (Android / iOS / Flutter / React Native)':
+    'Mobile layouts, Offline sync, App lifecycle, Device testing, Crash reporting',
+  'DevOps Engineer':
+    'CI/CD, Deployment rollback, Infrastructure as code, Observability, Container builds',
+  'Cloud Engineer (AWS / Azure / GCP)':
+    'Cloud networking, Access control, Backup recovery, Cost monitoring, Autoscaling',
+  'Site Reliability Engineer (SRE)':
+    'Incident response, Service level objectives, Observability, Capacity planning, Error budgets',
+  'QA / Manual Testing':
+    'Test design, Regression testing, Defect reporting, Boundary cases, Exploratory testing',
+  'Automation Testing (Selenium / Cypress)':
+    'Test automation, Test isolation, Browser selectors, Flaky tests, CI/CD',
+  'Embedded Systems Engineer':
+    'Firmware, Interrupts, Memory limits, Device drivers, Hardware debugging',
+  'Game Developer (Unity / Unreal)':
+    'Game physics, Frame time, Game state, Collision detection, Asset loading',
+  'Blockchain / Web3 Developer':
+    'Contract testing, Transaction lifecycle, Wallet integration, Event indexing, User permissions',
+  'Database Administrator (DBA)':
+    'SQL, Backup recovery, Database monitoring, Indexing, Replication',
+  'System Administrator':
+    'Linux, Access management, System backups, Patch management, System monitoring',
+  'Software Architect':
+    'Architecture decisions, Service boundaries, Data consistency, Scalability, Reliability',
+  'Engineering Manager / Tech Lead':
+    'Engineering delivery, Mentoring, Prioritization, Technical debt, Team feedback',
+  'Data Engineer': 'Data pipelines, SQL, Schema evolution, Data quality, Batch processing',
+  'Machine Learning Engineer':
+    'Model deployment, Training pipelines, Model monitoring, Feature engineering, Inference latency',
+  'AI / Prompt Engineer':
+    'Prompt design, Evaluation datasets, Retrieval quality, Model safety, Response testing',
+  'NLP Engineer':
+    'Text preprocessing, Tokenization, Language models, Annotation quality, Error analysis',
+  'Computer Vision Engineer':
+    'Image preprocessing, Object detection, Data augmentation, Image annotation, Model evaluation',
+  'Business Intelligence (Power BI / Tableau)':
+    'Dashboard design, Data modeling, KPI definitions, Report refresh, Data validation',
+  'MIS / Excel Analyst':
+    'Excel, Pivot tables, Data reconciliation, Report automation, Spreadsheet validation',
+  'Research Scientist':
+    'Research design, Hypothesis testing, Experimental controls, Reproducibility, Literature review',
+  'Cybersecurity Analyst':
+    'Security monitoring, Incident triage, Access reviews, Risk assessment, Incident reporting',
+  'Ethical Hacker / Penetration Tester':
+    'Written authorization, Scope management, Test safety, Remediation reporting, Evidence handling',
+  'SOC Analyst': 'Alert triage, Log analysis, Incident escalation, False positives, Shift handover',
+  'Network Engineer':
+    'Routing, Network monitoring, Connectivity diagnosis, Network segmentation, Network capacity',
+  'IT Support / Helpdesk':
+    'Ticket triage, Device setup, User support, Access requests, Troubleshooting',
+  'UI/UX Designer': 'User research, Wireframes, Prototyping, Usability testing, Accessibility',
+  'Graphic Designer':
+    'Typography, Color contrast, Layout design, Brand guidelines, Print production',
+  'Motion Graphics / Animator': 'Storyboards, Keyframes, Motion timing, Compositing, Rendering',
+  'Video Editor': 'Video pacing, Footage selection, Audio sync, Color grading, Video export',
+  '3D Artist / Modeler': 'Topology, UV mapping, Texturing, Lighting, Render optimization',
+  'Game Designer': 'Game mechanics, Level design, Player feedback, Game balance, Playtesting',
+  'Photographer / Videographer':
+    'Camera settings, Composition, Lighting, Shot planning, Media backup',
+  'Product Designer':
+    'Product discovery, Interaction design, Design systems, Prototyping, Product usability',
+  'Interior Designer':
+    'Space planning, Material selection, Lighting design, Client brief, Project budget',
+  'Fashion Designer':
+    'Garment construction, Fabric selection, Pattern making, Fit testing, Collection planning',
+  'SEO Specialist':
+    'Search intent, Technical SEO, Keyword research, Internal linking, Organic traffic',
+  'Content Writer':
+    'Audience research, Article structure, Fact checking, Editorial voice, Content editing',
+  Copywriter: 'Brand voice, Headlines, Calls to action, Copy testing, Value proposition',
+  'Technical Writer':
+    'API documentation, User guides, Information architecture, Technical accuracy, Versioning',
+  'Creative / Script Writer':
+    'Character development, Dialogue, Narrative structure, Script pacing, Script revision',
+  'Social Media Manager':
+    'Content calendar, Community engagement, Social analytics, Platform strategy, Brand voice',
+  'Digital Marketing Executive':
+    'Campaign planning, Audience targeting, Conversion tracking, Channel selection, Campaign reporting',
+  'Performance Marketing (Google Ads / Meta Ads)':
+    'Ad targeting, Budget allocation, Conversion tracking, Creative testing, Return on ad spend',
+  'Email Marketing':
+    'Email segmentation, Deliverability, Subject lines, Email automation, Consent management',
+  'Influencer Marketing':
+    'Creator selection, Campaign briefs, Audience fit, Sponsorship disclosure, Campaign measurement',
+  'Brand Manager':
+    'Brand positioning, Consumer research, Brand consistency, Product launches, Brand awareness',
+  'Public Relations (PR)':
+    'Media relations, Press releases, Crisis communication, Spokesperson preparation, Media monitoring',
+  'Content Strategist':
+    'Content audit, Audience personas, Editorial planning, Content distribution, Content metrics',
+  'Community Manager':
+    'Community guidelines, Moderation, Member engagement, Conflict resolution, Community feedback',
+  'Affiliate Marketing':
+    'Affiliate recruitment, Commission structure, Referral tracking, Partner performance, Attribution',
+  'Sales Executive':
+    'Lead qualification, Sales discovery, Objection handling, Negotiation, Closing',
+  'Business Development Executive (BDE)':
+    'Prospect research, Outreach, Partnership development, Pipeline management, Lead qualification',
+  'Inside Sales / Telecaller':
+    'Call opening, Customer needs, Objection handling, Call documentation, Follow-up',
+  'Account Manager':
+    'Account planning, Client communication, Renewals, Upselling, Relationship management',
+  'Customer Success Manager':
+    'Customer onboarding, Product adoption, Churn prevention, Customer health, Success planning',
+  'Customer Support (Voice / Chat)':
+    'Ticket handling, Empathy, Issue resolution, Escalation, Response quality',
+  'Pre-Sales Consultant':
+    'Requirements discovery, Product demos, Solution fit, Technical proposals, Proof of concept',
+  'Retail / Store Manager':
+    'Inventory control, Store operations, Staff scheduling, Customer service, Merchandising',
+  'Real Estate Agent':
+    'Property listings, Buyer needs, Property viewings, Offer negotiation, Transaction coordination',
+  'Insurance Advisor':
+    'Needs assessment, Coverage options, Policy exclusions, Claims support, Client communication',
+  'HR Executive / Generalist':
+    'Employee onboarding, HR policies, Employee relations, Leave management, HR records',
+  'Talent Acquisition / Recruiter':
+    'Talent sourcing, Role intake, Interview planning, Candidate communication, Screening criteria',
+  'HR Business Partner':
+    'Workforce planning, Manager coaching, Employee engagement, Change management, HR metrics',
+  'Payroll & Compensation':
+    'Payroll reconciliation, Salary adjustments, Timesheets, Pay discrepancies, Payroll controls',
+  'Learning & Development (L&D)':
+    'Learning needs, Training design, Facilitation, Learning outcomes, Training evaluation',
+  'Project Manager':
+    'Project scope, Scheduling, Risk tracking, Stakeholder communication, Budget management',
+  'Program Manager':
+    'Program planning, Dependency management, Resource allocation, Governance, Benefits tracking',
+  'Scrum Master / Agile Coach':
+    'Sprint planning, Retrospectives, Team facilitation, Impediment removal, Agile metrics',
+  'Business Analyst':
+    'Requirements gathering, Process mapping, Stakeholder analysis, Acceptance criteria, Gap analysis',
+  'Operations Manager':
+    'Process improvement, Capacity planning, Operational KPIs, Staff allocation, Service delivery',
+  'Management Trainee / MBA Fresher':
+    'Business analysis, Teamwork, Problem solving, Prioritization, Learning agility',
+  Accountant:
+    'Journal entries, Bank reconciliation, Accounts payable, Month-end close, Financial statements',
+  'Chartered Accountant (CA) / Audit':
+    'Audit planning, Materiality, Audit evidence, Internal controls, Audit reporting',
+  'Financial Analyst':
+    'Financial modeling, Forecasting, Variance analysis, Financial statements, Valuation',
+  'Investment Banking':
+    'Company valuation, Comparable companies, Financial modeling, Due diligence, Deal execution',
+  'Tax Consultant':
+    'Tax documentation, Filing deadlines, Tax research, Reconciliation, Client communication',
+  'Banking (PO / Clerk)':
+    'Customer verification, Cash reconciliation, Account services, Transaction discrepancies, Branch operations',
+  'Legal Associate':
+    'Legal research, Contract review, Case preparation, Legal drafting, Client confidentiality',
+  'Compliance Officer':
+    'Regulatory monitoring, Compliance reviews, Risk assessment, Policy implementation, Issue escalation',
+  'Company Secretary':
+    'Corporate governance, Board meetings, Meeting minutes, Statutory records, Filing deadlines',
+  'Supply Chain / Logistics':
+    'Demand planning, Inventory management, Shipment tracking, Warehouse operations, Delivery delays',
+  'Procurement / Purchase':
+    'Supplier selection, Purchase orders, Cost analysis, Vendor negotiation, Supplier performance',
+  'Mechanical Engineer': 'Mechanical design, Material selection, Tolerances, CAD, Failure analysis',
+  'Civil Engineer':
+    'Site planning, Structural drawings, Material testing, Construction quality, Project estimation',
+  'Electrical Engineer':
+    'Circuit design, Load analysis, Electrical safety, Power distribution, Maintenance planning',
+  'Electronics Engineer':
+    'Circuit testing, PCB layout, Signal integrity, Component selection, Prototype debugging',
+  'Chemical Engineer':
+    'Process control, Mass balance, Heat transfer, Process safety, Production efficiency',
+  'Manufacturing / Production':
+    'Production planning, Line balancing, Equipment downtime, Lean manufacturing, Defect reduction',
+  'Quality Control (QC)':
+    'Sampling, Inspection methods, Root cause analysis, Corrective action, Quality documentation',
+  'Teacher / Tutor (School Subjects)':
+    'Lesson planning, Student engagement, Assessment design, Differentiated instruction, Learning feedback',
+  'Ed-Tech Counselor':
+    'Course selection, Learner needs, Enrollment support, Student follow-up, Learning goals',
+  'Academic Counselor (Study Abroad / MBBS)':
+    'University selection, Application timelines, Document review, Student guidance, Admissions planning',
+  'Nurse / Healthcare Staff':
+    'Patient handover, Clinical documentation, Care coordination, Patient privacy, Escalation',
+  Pharmacist:
+    'Prescription review, Medication safety, Stock control, Patient counseling, Pharmacy records',
+  'Medical Representative':
+    'Product knowledge, Ethical promotion, Territory planning, Clinician communication, Visit reporting',
+  'Hospital Administration':
+    'Patient flow, Staff scheduling, Hospital records, Service quality, Resource planning',
+  'Hospitality / Hotel Management':
+    'Guest service, Reservations, Housekeeping coordination, Complaint handling, Hotel operations',
+  'Airline / Cabin Crew':
+    'Passenger communication, Cabin readiness, Crew coordination, Service recovery, Passenger assistance',
+  'Government Exam Interviews (UPSC / SSC / State PSC)':
+    'Public administration, Ethical judgment, Policy analysis, Citizen service, Current affairs',
+  'College Admission Interview':
+    'Academic interests, Course motivation, Study habits, Extracurricular learning, College goals',
+  'Study Abroad / Visa Interview':
+    'Study plans, Course selection, Academic preparation, Study goals, Cultural adaptation',
+  'MBA / Masters Interview':
+    'Career goals, Program fit, Leadership experience, Teamwork, Academic readiness',
+  'Scholarship Interview':
+    'Academic goals, Community impact, Scholarship motivation, Learning achievements, Future plans',
+  'Startup Founder / Investor Pitch Practice':
+    'Customer problem, Market validation, Business model, Unit economics, Product traction',
+  'Freelancer Client Interview':
+    'Project brief, Client communication, Deliverables, Scope changes, Timeline estimation',
+  'English Communication / HR Round Practice':
+    'Clear explanations, Active listening, Conversation skills, Professional vocabulary, Constructive feedback',
+  'Internship Interview':
+    'Learning goals, Project experience, Teamwork, Time management, Receiving feedback',
+};
+
 export function getDefaultsForRole(roleTitle: string, category: string): RoleDefaultSpec {
   const exact = CATEGORY_ROLE_DEFAULTS[roleTitle];
   if (exact) return exact;
-  const skills = CATEGORY_DEFAULT_SKILLS[category] || CATEGORY_DEFAULT_SKILLS['Software & Tech'];
+  const skills =
+    roleSkills[roleTitle] ||
+    CATEGORY_DEFAULT_SKILLS[category] ||
+    CATEGORY_DEFAULT_SKILLS['Software & Tech'];
   const isTech = category === 'Software & Tech' || category === 'Data, AI & Analytics';
   return {
     skills,

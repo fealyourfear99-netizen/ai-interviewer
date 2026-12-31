@@ -77,14 +77,19 @@ export function HeroSection({
             </p>
             <div className="fh-hero-actions">
               <button type="button" onClick={onStartTrial} className="r1-btn-primary">
-                {isAuthenticated ? 'Sign in' : 'Start free trial'}
-                <ArrowRight size={17} aria-hidden="true" />
+                {isAuthenticated ? 'Open workspace' : 'Start free trial'}
+                <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
-              {!isAuthenticated && <TermsLink />}
               <SectionLink section="inside-interview" className="fh-text-link">
+                <Play size={16} strokeWidth={1.5} aria-hidden="true" />
                 Hear a sample
               </SectionLink>
             </div>
+            {!isAuthenticated && (
+              <div className="fh-trial-terms">
+                <TermsLink />
+              </div>
+            )}
           </div>
         </div>
         <div className="fh-film-frame">

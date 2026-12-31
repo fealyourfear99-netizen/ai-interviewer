@@ -1,0 +1,117 @@
+role,category,first,first_pass,revisions,edited_by,final,passed,missing_skills,questions_sha256
+Frontend Developer (React / Angular / Vue),Software & Tech,20,True,0,gemma-4-26b-a4b-it,20,True,,c0fca5bc38fe068dc9cbcd15503e506cbc9126f4c7c2c99c6e0727fa4be3f42a
+Backend Developer (Node.js / Java / Python / Go),Software & Tech,19,True,0,gemma-4-26b-a4b-it,19,True,,2949ce7a2fe58308c51e6b821adb138ad8e8c81347386740ad5595c2d0ae0592
+Full Stack Developer,Software & Tech,20,True,0,gemma-4-26b-a4b-it,20,True,,d44bed14454cdd6b36f3aadaf218d577e35cb73486baeda604cce0eb3b2eedb4
+Mobile App Developer (Android / iOS / Flutter / React Native),Software & Tech,20,True,0,gemma-4-26b-a4b-it,20,True,,cb37f71d39baf69e9621e4681835844abf906301239fdeaf782d14f94cd2e55f
+DevOps Engineer,Software & Tech,17,False,1,gemma-4-26b-a4b-it,18,True,,d84caeca8a7f947a930d0ddde39103400e8b541cb90eb124154d442227496c88
+Cloud Engineer (AWS / Azure / GCP),Software & Tech,20,True,0,gemma-4-26b-a4b-it,20,True,,7b856c8aa6909d40881c8aacac4a6b76aea8796c356a8035b070f0a10172f541
+Site Reliability Engineer (SRE),Software & Tech,20,True,0,gemma-4-26b-a4b-it,20,True,,e4049bd31546a5a61db3b6363ff8c690c73207512b7383683278e8e5b5cbed1f
+QA / Manual Testing,Software & Tech,20,True,0,gemma-4-26b-a4b-it,20,True,,7a91fc61153d18420a5fe64b12f2b50658a80c20d45f25d2b7ad515e42dd694c
+Automation Testing (Selenium / Cypress),Software & Tech,20,True,0,gemma-4-26b-a4b-it,20,True,,0a5efdd3024b80587b3c1b66453f278f7c3b592a75f93ced4d13c37cc9d9dbcc
+Embedded Systems Engineer,Software & Tech,20,True,0,gemma-4-26b-a4b-it,20,True,,a1d487c5907df5b1cd974bc3c3f2b21a49f8c442162df8a8cdbaeeac08375628
+Game Developer (Unity / Unreal),Software & Tech,20,True,0,gemma-4-26b-a4b-it,20,True,,7b0810b1172dfb74e3cc5eedd76b3eac68b32728baee1d1292e3afcb99de048d
+Blockchain / Web3 Developer,Software & Tech,20,True,0,gemma-4-26b-a4b-it,20,True,,64e35ff181b8d592d9338b6b3e2d2815065f4fd9ea083f4add06f58f043ac76a
+Database Administrator (DBA),Software & Tech,12,False,1,gemma-4-26b-a4b-it,20,True,,2361ab2a1762cd91a3ced6849dc035fdf4601cd3c8bcb097676429c86048d277
+System Administrator,Software & Tech,14,False,3,Codex,20,True,,579c70322b690ccb894ca33aa7033f9f006e3933f3125f23ca91b94e598f9f08
+Software Architect,Software & Tech,20,True,0,gemma-4-26b-a4b-it,20,True,,812cae73b2afdd2a81e2ed1274b8b9c0ffda004713add7cf0ca3e9ae063acf93
+Engineering Manager / Tech Lead,Software & Tech,20,True,0,gemma-4-26b-a4b-it,20,True,,8d178aa0ada62dbe49ed4f335aa86b774c51cb1e159b587bf22f9e4810a88fe7
+Competitive Programming / DSA Round,Software & Tech,18,True,0,gemma-4-26b-a4b-it,18,True,,0bdfff2643bac00f7b08022f15b38d08e431a4ffccfdce16dc77813f11304a73
+System Design Round,Software & Tech,20,True,0,gemma-4-26b-a4b-it,20,True,,20bf2312d4c64bb2ed83553667d31a174532883c6a0048670df6034b4e143b0b
+Data Analyst,"Data, AI & Analytics",20,True,0,gemma-4-26b-a4b-it,20,True,,97b38bfab360f7571b0f0467d1bc00f34a255f735ba125044642feefa4586b7b
+Data Scientist,"Data, AI & Analytics",20,True,0,gemma-4-26b-a4b-it,20,True,,191d0f7554375f0b9e42f92a2743e0837e0113f823fc607c09470337bbe0339d
+Data Engineer,"Data, AI & Analytics",20,True,0,gemma-4-26b-a4b-it,20,True,,2004138df6b819c741196f28b676663b63bd6f0bb317580a4a4b08f245e8f789
+Machine Learning Engineer,"Data, AI & Analytics",20,True,0,gemma-4-26b-a4b-it,20,True,,b273f45bbed1b134d4be8634d760fc1f2916603db157bafa80a41b0b00c1cd9e
+AI / Prompt Engineer,"Data, AI & Analytics",20,True,0,gemma-4-26b-a4b-it,20,True,,c626608d30c0b4ceb6811c2baa51a3cf3b3e97a3eab302e74c464d48bdcdc4aa
+NLP Engineer,"Data, AI & Analytics",20,True,0,gemma-4-26b-a4b-it,20,True,,7daeeeb456996f8d28137541cd627fdc1a27f0cde8d18d1a439bbcd24c9a21da
+Computer Vision Engineer,"Data, AI & Analytics",20,True,0,gemma-4-26b-a4b-it,20,True,,399da2821d6e04bb5af8510c7fe45a9551ba3c48d47788affd424db8077dfea9
+Business Intelligence (Power BI / Tableau),"Data, AI & Analytics",20,True,0,gemma-4-26b-a4b-it,20,True,,f03df4b304743f91b2e2a8acddeb300ca9bc938ddeea715ed375b8595b47c233
+MIS / Excel Analyst,"Data, AI & Analytics",20,True,0,gemma-4-26b-a4b-it,20,True,,f0772e53c48b6a07428edd53d94331a137d1d13b078de1c1757615b0fc772e21
+Research Scientist,"Data, AI & Analytics",20,True,0,gemma-4-26b-a4b-it,20,True,,bfde0b7ab83002be9d612e2853005243714c8db8e5dda5b97e9e01341f8f341d
+Cybersecurity Analyst,Security & Networking,20,True,0,gemma-4-26b-a4b-it,20,True,,33675be04ad0057b3c5ea4fcfc20efb9cf1a7173e30cfd5dcf277b37b32cd8cf
+Ethical Hacker / Penetration Tester,Security & Networking,19,True,0,gemma-4-26b-a4b-it,19,True,,41857660297340e0db8c4d16677d37b2702ecd265852cd3a274bc720f87720b6
+SOC Analyst,Security & Networking,20,True,0,gemma-4-26b-a4b-it,20,True,,c7ee9debb95f4e277cdb236262cef3acc54581f4a3bc622c1c8b91a0541d5c31
+Network Engineer,Security & Networking,20,True,0,gemma-4-26b-a4b-it,20,True,,9dfd72320fc15ed0bf0634f85957c3ede45de437d69e95affaae6d986a80baf2
+IT Support / Helpdesk,Security & Networking,20,True,0,gemma-4-26b-a4b-it,20,True,,c97ef459532d8a7ae927563d180f8905f9c2a90df11c671604ea9b47cd4f13dc
+UI/UX Designer,Design & Creative,20,True,0,gemma-4-26b-a4b-it,20,True,,b1b8f01cf2a28f938e88a9a9d712924af6f986bfeee4f9121be5a2748c4ea1bd
+Graphic Designer,Design & Creative,16,False,1,gemma-4-26b-a4b-it,18,True,,ba0362441abf138d2769751018bad129f8a5096fcaaf8bbcee07d3f83680ef0a
+Motion Graphics / Animator,Design & Creative,20,True,0,gemma-4-26b-a4b-it,20,True,,1bdd9f0822b7363af442896b4b62db5f52bb9483ca8b3aaba4734749da5ce74c
+Video Editor,Design & Creative,7,False,2,Codex,20,True,,36f61b9b76196dc10747eeb1001d1e050b2b28a5a0c2255bc1dee76b176de9db
+3D Artist / Modeler,Design & Creative,20,True,0,gemma-4-26b-a4b-it,20,True,,ae9c575beb13c29f9af28ebd018bd55f1210f6a3d5c656d18efe04db84f94a19
+Game Designer,Design & Creative,20,True,0,gemma-4-26b-a4b-it,20,True,,cdbb995a656af0c603ef9bc4ba6863b05f0c34439fb4810e659ef9d42c009faf
+Photographer / Videographer,Design & Creative,20,True,0,gemma-4-26b-a4b-it,20,True,,0e72980c11475ec9bcf50cfeb49d41b1c6f701cbd76fbace03aa705f89a7caa5
+Product Designer,Design & Creative,20,True,0,gemma-4-26b-a4b-it,20,True,,6c1245a1aa85c82d277f23e4c5e51e97f5059aefb875e76e673aedd4210751b3
+Interior Designer,Design & Creative,20,True,0,gemma-4-26b-a4b-it,20,True,,7223693ef1b385a593deb8fd0ff16d466787263546943b2ae2c2284bc777d2af
+Fashion Designer,Design & Creative,17,False,1,gemma-4-26b-a4b-it,20,True,,778942056184eeb1b0111e5251c03a60ef22b7890b39bae6b7f1bc834debc18e
+SEO Specialist,Marketing & Content,20,True,0,gemma-4-26b-a4b-it,20,True,,55abcb728ac81ec7ba62566d006afcb6d8dd057249ad70d5fd6212ca42f742f5
+Content Writer,Marketing & Content,20,True,0,gemma-4-26b-a4b-it,20,True,,67c96addabfb428217c031759444084a533d51f2d0cc4e153fd0318129c72753
+Copywriter,Marketing & Content,18,True,0,gemma-4-26b-a4b-it,18,True,,a31acf4c929e08cdc9de0df4254f668909c70bb437895cbf34369aa43b2b6878
+Technical Writer,Marketing & Content,19,True,0,gemma-4-26b-a4b-it,19,True,,77977af2e52eb146979c9316977da9d03d817f01c144f629e7f599afff1768db
+Creative / Script Writer,Marketing & Content,20,True,0,gemma-4-26b-a4b-it,20,True,,0d66cc8779e7cc71506325c721f8d619b2504b4605b648e7f340a26a5c87d685
+Social Media Manager,Marketing & Content,20,True,0,gemma-4-26b-a4b-it,20,True,,eab66c505a002870af7e40f38d9cb3fee412e374b70839a16ebeb663b0c03ed4
+Digital Marketing Executive,Marketing & Content,20,True,0,gemma-4-26b-a4b-it,20,True,,87801222ffa366a8cc1b5185b10223731ef816ee494a2237cb0d1ff9ef7af53c
+Performance Marketing (Google Ads / Meta Ads),Marketing & Content,20,True,0,gemma-4-26b-a4b-it,20,True,,3f778ea03d9833b1eca30f359b6cec6f2da8ccbfe859afa5419f8bc3c8caddcb
+Email Marketing,Marketing & Content,19,True,0,gemma-4-26b-a4b-it,19,True,,60d1321497b6db293552df6bae41c8f10feb708352d3f066dcabb768d274fe90
+Influencer Marketing,Marketing & Content,20,True,0,gemma-4-26b-a4b-it,20,True,,89078f8a4dcf96061379bd37b0c3f46db89b854f4614c0b450faade2ab74264f
+Brand Manager,Marketing & Content,20,True,0,gemma-4-26b-a4b-it,20,True,,1475743f07dde70df7e9c5391d2928aa7c174a5a12dfe60683dad5227625fbb4
+Public Relations (PR),Marketing & Content,20,True,0,gemma-4-26b-a4b-it,20,True,,a740404c1a14901a70a9855045755c37a5019e123959c392fb6875c77d4da8c4
+Content Strategist,Marketing & Content,20,True,0,gemma-4-26b-a4b-it,20,True,,12a06ada34f0250c52e9e4018cb3be056fd5f2de4726d74cf6464062ce5a0201
+Community Manager,Marketing & Content,20,True,0,gemma-4-26b-a4b-it,20,True,,11a9d99b2b0e4eaf572e673b9912a449141875a2c183de8f825402d37d56b55d
+Affiliate Marketing,Marketing & Content,20,True,0,gemma-4-26b-a4b-it,20,True,,f098fbe202818b1feff3994e7e89aa9296e122c964d70697abb9ea4310777913
+Sales Executive,Sales & Business,20,True,0,gemma-4-26b-a4b-it,20,True,,0e823c63142a2170ca46dab9fb3d36ed95e0341a3fbed25e6aa6df80b570b83c
+Business Development Executive (BDE),Sales & Business,20,True,0,gemma-4-26b-a4b-it,20,True,,948efc10e0d960edb328cc78c14e23c28ebf8a8163e296b96c8c66553555d8b2
+Inside Sales / Telecaller,Sales & Business,19,True,0,gemma-4-26b-a4b-it,19,True,,3404ce79cac622ddba779e1e2389b20e1a237e24155108a7f1781a3ba954eea5
+Account Manager,Sales & Business,20,True,0,gemma-4-26b-a4b-it,20,True,,6c09cd50349ae9d8983a17a62b2af7b4a9d3ce470191b79634ae7ba7b10f5b57
+Customer Success Manager,Sales & Business,19,True,0,gemma-4-26b-a4b-it,19,True,,5ebd398b4c9c7b933618399d7ab67e7394f46f3a9e2da05a2e4a2ee864f4f885
+Customer Support (Voice / Chat),Sales & Business,19,True,0,gemma-4-26b-a4b-it,19,True,,f5f941c4899415f3db284eab3739cfdfdeb3b3ca0377f987025ea9ff81f56ed4
+Pre-Sales Consultant,Sales & Business,20,True,0,gemma-4-26b-a4b-it,20,True,,93769087a85c111e9362728c1a26a90e71517062a7cbbcff0ba4336fe69e1c95
+Retail / Store Manager,Sales & Business,20,True,0,gemma-4-26b-a4b-it,20,True,,21ef2942ba16df34efbd5fb9c01309f442a4596a1662c639993f6c2a70bc532d
+Real Estate Agent,Sales & Business,20,True,0,gemma-4-26b-a4b-it,20,True,,3a7fea5c197b3ccaf83187cbbcd52d8effc38bcbec7339df8a98d772b0bf1a77
+Insurance Advisor,Sales & Business,19,True,0,gemma-4-26b-a4b-it,19,True,,f7379c3c12b62a4629da1a8d89d47e1baaec2b6a037eddc645958efaad4d2920
+HR Executive / Generalist,HR & Management,15,False,1,gemma-4-26b-a4b-it,20,True,,e10a189e34eb988df494f6ecc846a4a98012155e9e6401ab69ec9f6fa7b05812
+Talent Acquisition / Recruiter,HR & Management,20,True,0,gemma-4-26b-a4b-it,20,True,,3dbcb482ef448f4c6fdee904e40bfdd171719c699af165a3991bb7ec6a7c5e33
+HR Business Partner,HR & Management,20,True,0,gemma-4-26b-a4b-it,20,True,,0d7cc82f8b68fc8730cafcfbe1a6455d3dd4b3af9473d9c5207a3293fc29942c
+Payroll & Compensation,HR & Management,19,True,0,gemma-4-26b-a4b-it,19,True,,ea100877dd61479230de95785b24250560a0df3bb838f438ba310057dfa9cf4c
+Learning & Development (L&D),HR & Management,14,False,1,gemma-4-26b-a4b-it,18,True,,eb8a7e08daeec6a7db56edaf82942f9a1f987923961d9e99cea3c1a6a975ccc0
+Project Manager,HR & Management,17,False,1,gemma-4-26b-a4b-it,18,True,,1415ab539e9e4af2ce3447f7565271c74d13eae40cf1b90fd6038ca1315afd12
+Product Manager,HR & Management,20,True,0,gemma-4-26b-a4b-it,20,True,,6dc90f6a886f9dc5b6ffb605a70bf4002c5764d2585a5c8ffc5c75406bca9f84
+Program Manager,HR & Management,19,True,0,gemma-4-26b-a4b-it,19,True,,58a27727fe9a01b4c3e7e9e67f399c6e5c12f4390299d7941abb195d85e776ab
+Scrum Master / Agile Coach,HR & Management,20,True,0,gemma-4-26b-a4b-it,20,True,,132a6f09a8d33a3f35fd5eba7206ddda899c499ff8daa1503371fc61e5672375
+Business Analyst,HR & Management,20,True,0,gemma-4-26b-a4b-it,20,True,,eebfd39d31ce57bcb0d9b693983d1838ccdcfcff97417305d8e582103697ff25
+Operations Manager,HR & Management,20,True,0,gemma-4-26b-a4b-it,20,True,,ee30fa180cb43f41a99c4b5efc5a047cc838393636231e826f5e966ba1d93fa1
+Management Trainee / MBA Fresher,HR & Management,20,True,0,gemma-4-26b-a4b-it,20,True,,c0f65840a672df274e0dc4eeeeb2406bac292decb75a747f123f9eade978a56b
+Accountant,Finance & Legal,19,True,0,gemma-4-26b-a4b-it,19,True,,c05ccd7515e4f7acd4afd4238aa9a27ab9909e434a4d6631a97c6e15dbf178f5
+Chartered Accountant (CA) / Audit,Finance & Legal,19,True,0,gemma-4-26b-a4b-it,19,True,,9e1f47949f85aa1869dae291bf7f1c05b48b74d41c460ce6e5c047c3735ef3a9
+Financial Analyst,Finance & Legal,20,True,0,gemma-4-26b-a4b-it,20,True,,dcdab1db67dc55b394a03fad8761b16fce0bb99101a1eaed97f67575d729f123
+Investment Banking,Finance & Legal,20,True,0,gemma-4-26b-a4b-it,20,True,,6751ea22e7db1aed3d9e41ba2a617ade2cc6a5fb1c1fd1aca24b60d9803742be
+Tax Consultant,Finance & Legal,20,True,0,gemma-4-26b-a4b-it,20,True,,d96733ff8d0a1a3bf7c4767da67694d7c57fbecb012aab047a4044ac2859e333
+Banking (PO / Clerk),Finance & Legal,14,False,1,gemma-4-26b-a4b-it,18,True,,767a1df0282df9091788af72d3aea34b990d08aace1af3cd0177fc2d9e75872d
+Legal Associate,Finance & Legal,20,True,0,gemma-4-26b-a4b-it,20,True,,79fa7e5c3efc0f9c20ed90dd4fe0564da4c95d3ca54480ce02064902a7aa8bdc
+Compliance Officer,Finance & Legal,20,True,0,gemma-4-26b-a4b-it,20,True,,711684305a2414673ac52ecac23dc758ad062544f362f8bb2193a602711019d7
+Company Secretary,Finance & Legal,20,True,0,gemma-4-26b-a4b-it,20,True,,ab23e442b4a9a8d2319d10b92428f59bd3746abd61289929bb9fd472fdd6255b
+Supply Chain / Logistics,Operations & Core Engineering,19,True,0,gemma-4-26b-a4b-it,19,True,,39878790d7b4c09f346e40aafbf530e39f4f640119efbe0d0dd879f38b4ef22d
+Procurement / Purchase,Operations & Core Engineering,20,True,0,gemma-4-26b-a4b-it,20,True,,7c0687f33e5a771b2cd71e21bbe993fa6add30448191407af6dab36b5bd0202d
+Mechanical Engineer,Operations & Core Engineering,19,True,0,gemma-4-26b-a4b-it,19,True,,4ca8d4914895319fd8a3267e1e4f4f9abf6a95787b00d97e9afabc6d0f3c6bc9
+Civil Engineer,Operations & Core Engineering,20,True,0,gemma-4-26b-a4b-it,20,True,,3db42b486c866f52954bd08f9428b5c060d65f7fd56015ac230318b006448190
+Electrical Engineer,Operations & Core Engineering,20,True,0,gemma-4-26b-a4b-it,20,True,,a548b4bdb5ad8019e31c0bc75fb2323d047afaaae72965879db263cdac8d15cc
+Electronics Engineer,Operations & Core Engineering,20,True,0,gemma-4-26b-a4b-it,20,True,,6fa35a080b55e3eed691663184c779fa89eaf02967540a58da6d5611da4ef7c2
+Chemical Engineer,Operations & Core Engineering,20,True,0,gemma-4-26b-a4b-it,20,True,,64443e8031d77f0c62c998e0d55ed3fdb8f62f3f9eefd0014db20a3ffdc15450
+Manufacturing / Production,Operations & Core Engineering,20,True,0,gemma-4-26b-a4b-it,20,True,,74f318b89d230a8a42cc89dd306bcafc415483d248facd5e479fa0e4ebb00779
+Quality Control (QC),Operations & Core Engineering,20,True,0,gemma-4-26b-a4b-it,20,True,,46b6e800358b2cb48c4356568bc66066e9ab33405aacefa1f0fc83eb0f8961a2
+Teacher / Tutor (School Subjects),"Education, Healthcare & Others",19,True,0,gemma-4-26b-a4b-it,19,True,,4f6ce07df6ae911be34cee2135f0d6cc169947b42440fa7b90f606229b744863
+Ed-Tech Counselor,"Education, Healthcare & Others",20,True,0,gemma-4-26b-a4b-it,20,True,,bf3dc70ee2e94707142382ac2868c2603e628680057f4e7704b106d0d3125497
+Academic Counselor (Study Abroad / MBBS),"Education, Healthcare & Others",20,True,0,gemma-4-26b-a4b-it,20,True,,4e37777c65da4ced58fa77caf320f101c30cf31acf52016a1c3e6ebc987588b0
+Nurse / Healthcare Staff,"Education, Healthcare & Others",15,False,1,gemma-4-26b-a4b-it,18,True,,e60cc279cf32bbe37f319ca8523ed164326786f9e98b2b13824d109bd1f3a1f8
+Pharmacist,"Education, Healthcare & Others",20,True,0,gemma-4-26b-a4b-it,20,True,,879018a2cdc37591655c3816d82cd3be14e6b7292fb0517174dc0ab53ded07ab
+Medical Representative,"Education, Healthcare & Others",20,True,0,gemma-4-26b-a4b-it,20,True,,7403ba957f0d6772ef609b3f29a333d9da1127f9a50a4de4339186fc7fcdfda2
+Hospital Administration,"Education, Healthcare & Others",20,True,0,gemma-4-26b-a4b-it,20,True,,74a6e1ca66433af6ee4ab223db2129937332966badbae22f4eed8e57f8535cc2
+Hospitality / Hotel Management,"Education, Healthcare & Others",20,True,0,gemma-4-26b-a4b-it,20,True,,76acfbb9ac5cf5b81772d8b30bfa9d0db7090549be64de2b4b1571b97aafbdf3
+Airline / Cabin Crew,"Education, Healthcare & Others",19,True,0,gemma-4-26b-a4b-it,19,True,,b423854bed98a34bce80c0c1b1a9d4ba46139bf05285905e208b8578f679af67
+Government Exam Interviews (UPSC / SSC / State PSC),"Education, Healthcare & Others",20,True,0,gemma-4-26b-a4b-it,20,True,,16b670b2139911442c00da108c193277dcfd410fa6fb6a1623187adf10aa2fad
+College Admission Interview,Non-job Interviews,20,True,0,gemma-4-26b-a4b-it,20,True,,876786fd484a203d2705b9e138cc917b9f6a2d9bb5688d915e4c6695d3959bc5
+Study Abroad / Visa Interview,Non-job Interviews,20,True,0,gemma-4-26b-a4b-it,20,True,,05651b1fd2dd6abb507d7587e4b99e9dcb72e7a454bc4cec3e2e656fcd20ca86
+MBA / Masters Interview,Non-job Interviews,12,False,1,gemma-4-26b-a4b-it,19,True,,d0f16c13442fa8330aa011737e0a148689836f02230a184fe17e6b6c0b18ef79
+Scholarship Interview,Non-job Interviews,8,False,1,gemma-4-26b-a4b-it,20,True,,ae5335a309c2fd0344ad87b9416f3060ffd69e34a8569cdef5dbfc3e8c000202
+Startup Founder / Investor Pitch Practice,Non-job Interviews,18,True,0,gemma-4-26b-a4b-it,18,True,,71b33abeb9a934bf3ce8d6f01fad6ce3e7d68bb94e135bcbd6746c351d0c1fe7
+Freelancer Client Interview,Non-job Interviews,16,False,1,gemma-4-26b-a4b-it,20,True,,511e880159f94162e6f42c5e8f3ebc981c33b1eb0a1655f0a4f8fe3db834c14c
+English Communication / HR Round Practice,Non-job Interviews,20,True,0,gemma-4-26b-a4b-it,20,True,,ba240b4ebd71a9bc91751e3296f2539dc575db0ea38d6b0b436750a1599e7007
+Internship Interview,Non-job Interviews,20,True,0,gemma-4-26b-a4b-it,20,True,,9de6e878f20958b2e8cdd99c4f5c54c56c1bd7fbbcb87b19f087756a2fd2f323

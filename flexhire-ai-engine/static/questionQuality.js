@@ -27,7 +27,7 @@ async function openScenarioBuilder() {
   const levels = ['0–2 years', '2–5 years', '5+ years'];
   const experience = levels[['easy', 'medium', 'hard'].indexOf(outline.level)];
   const available = !['Manual', 'Offline', 'Connecting'].includes(model);
-  const count = state.count || Math.max(3, outline.skills.length);
+  const count = Math.max(state.count || 3, outline.skills.length);
   modal(
     'Build from skills',
     '<p>' +
@@ -93,7 +93,27 @@ async function createScenarios() {
     mode: $('#scenarioMode').value,
     ai: $('#scenarioSource').value === 'ai',
   };
-  const rows = await api('quality/generate', config);
+  const rows = [];
+  if (!config.ai) rows.push(...(await api('quality/generate', config)));
+  else {
+    const button = $('[data-action=createScenarios]');
+    // Keep large sets under the per-request time limit. Only publish a complete draft to the editor.
+    const batchSize = model === 'Ollama' ? 1 : 5;
+    while (rows.length < count) {
+      const size = Math.min(batchSize, count - rows.length);
+      button.textContent =
+        'Preparing ' + (rows.length + 1) + '–' + (rows.length + size) + ' of ' + count;
+      const next = await api('quality/generate', {
+        ...config,
+        batchSize: size,
+        previous: rows.map((q) => q.text),
+      });
+      if (!button.isConnected || !dialog.open) return;
+      if (!Array.isArray(next) || next.length !== size)
+        throw Error('Incomplete batch. Please retry.');
+      rows.push(...next);
+    }
+  }
   const items = rows.map((q, i) =>
     build(
       {
@@ -204,6 +224,7 @@ async function showQuality() {
             esc(q.text) +
             '</p>' +
             r.flags.map((f) => '<p class="qualityFlag">' + esc(f) + '</p>').join('') +
+            (q.source ? '<small>' + esc(q.source) + '</small><br>' : '') +
             (q.expectedAnswer ? '<b>Answer guide</b><p>' + esc(q.expectedAnswer) + '</p>' : '') +
             (q.expectedPoints?.length
               ? '<b>Scoring criteria</b><ul>' +

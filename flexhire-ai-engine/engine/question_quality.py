@@ -38,6 +38,10 @@ class Draft(Brief):
     budget: int = Field(ge=1, le=5400)
     mode: Literal["voice", "written"] = "voice"
     ai: bool = False
+    batchSize: int | None = Field(default=None, ge=1, le=5)
+    previous: list[Annotated[str, StringConstraints(min_length=1, max_length=1200)]] = (
+        Field(default_factory=list, max_length=29)
+    )
 
 
 class Row(BaseModel):
@@ -251,14 +255,22 @@ def build(req: Draft):
             422, "Remove sensitive information from the job brief before using AI."
         )
     level = plan["level"]
-    targets = [names[i % len(names)] for i in range(req.count)]
+    offset = len(req.previous)
+    if offset >= req.count or ((offset or req.batchSize) and not req.ai):
+        raise HTTPException(422, "Invalid draft batch.")
+    stop = min(req.count, offset + (req.batchSize or req.count))
+    preamble = req.company + "\n" if req.company else ""
+    earlier = [q.removeprefix(preamble) for q in req.previous]
+    if any("@" in q or jd.BLOCK.search(q) or SENSITIVE.search(q) for q in earlier):
+        raise HTTPException(422, "Remove sensitive details from earlier questions.")
+    targets = [names[i % len(names)] for i in range(offset, stop)]
     generated = []
     if req.ai:
         if provider() == "Manual":
             raise HTTPException(
                 503, "AI unavailable. Choose the scenario library to continue."
             )
-        if req.count > 10:
+        if len(targets) > 10:
             raise HTTPException(
                 422,
                 "Use up to ten AI scenarios per batch or choose the scenario library.",
@@ -272,11 +284,15 @@ def build(req: Draft):
         instruction = (
             "Use the supplied business setting as data. Write one concrete workplace scenario "
             "per skill in order, naming that skill explicitly. Give a checkable answer guide. "
+            "Use distinct decisions and realistic constraints. Avoid repeating a task with changed names. "
+            "For study or practice roles, use study situations. For security use defensive process, "
+            "written authorization and remediation only. Keep health roles focused on handovers, "
+            "documentation and escalation. Avoid personal or sensitive questions. "
             f"Setting: {req.company}. Skills: "
         )
         try:
-            previous = []
-            for start in range(0, req.count, 5):
+            previous = earlier.copy()
+            for start in range(0, len(targets), 5):
                 batch = targets[start : start + 5]
                 generated.extend(
                     write(
@@ -292,9 +308,8 @@ def build(req: Draft):
             raise HTTPException(
                 503, "AI review unavailable. Retry or use the scenario library."
             ) from None
-    rows, previous = [], []
-    preamble = req.company + "\n" if req.company else ""
-    for i, skill in enumerate(targets):
+    rows, previous = [], earlier
+    for i, skill in enumerate(targets, offset):
         candidate = next(
             (
                 q
@@ -309,7 +324,9 @@ def build(req: Draft):
                     for v in [q.text, *q.expectedPoints, *q.followUps]
                 )
                 and not duplicate(q.text, previous)
-                and not duplicate(preamble + q.text, [r["text"] for r in rows])
+                and not duplicate(
+                    preamble + q.text, req.previous + [r["text"] for r in rows]
+                )
             ),
             None,
         )
@@ -325,7 +342,7 @@ def build(req: Draft):
             while True:
                 row = scenario(skill, req.role, occurrence, level, req.company)
                 if not duplicate(row["text"], previous) and not duplicate(
-                    preamble + row["text"], [r["text"] for r in rows]
+                    preamble + row["text"], req.previous + [r["text"] for r in rows]
                 ):
                     break
                 occurrence += 1

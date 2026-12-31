@@ -1,3 +1,4 @@
+import { getDefaultsForRole } from '@/data/roleCatalog';
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { CreateInterview } from './CreateInterview';
@@ -59,7 +60,14 @@ export function StudioFrame(props: Props) {
                   tab,
                 })
               : null;
-          data = { mode, job: mode === 'candidate' ? null : job, preset, plan };
+          const defaults =
+            mode === 'builder' && preset ? getDefaultsForRole(preset.title, preset.category) : null;
+          data = {
+            mode,
+            job: mode === 'candidate' ? null : job,
+            preset: defaults ? { ...preset, skills: defaults.skills, jd: defaults.jd } : null,
+            plan,
+          };
         } else if (mode === 'candidate') {
           if (
             latest.current.paused &&

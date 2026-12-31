@@ -785,6 +785,14 @@
         "check": "Save and reopen six model-reviewed questions with every required skill covered, no repeated tasks and no recruiter notes in the candidate response. Record provider and timings. Exclude fallback questions from model evidence.",
         "stage": "Pending",
         "dependsOn": ["AQ1"]
+      },
+      {
+        "id": "AQ2B",
+        "title": "Check question relevance across the role catalog",
+        "how": "Generate 20 questions per synthetic role brief. Use a separate model to label each question. Revise rejected slots on failing roles and review the full set again. Keep the original counts in docs/project/aq2-results.csv.",
+        "check": "All 116 roles must have at least 18 relevant questions, full skill coverage and no unsafe verdicts. Record the models and revisions. This automated benchmark excludes library fallback and does not replace live recruiter or human review.",
+        "stage": "Pending",
+        "dependsOn": ["AQ1"]
       }
     ],
     "links": [

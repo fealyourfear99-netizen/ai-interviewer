@@ -47,7 +47,7 @@ export function HomePage() {
   }, [hash, key, navigate, state, search]);
   const { isAuthenticated } = useAuth();
 
-  const startTrial = () => navigate(isAuthenticated ? '/signin' : '/signup');
+  const startTrial = () => navigate(isAuthenticated ? '/app' : '/signup');
 
   return (
     <div className="fh-home min-h-screen bg-[var(--bg)] text-[var(--text)]">

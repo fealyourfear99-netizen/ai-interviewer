@@ -14,7 +14,7 @@ const NAV_LINKS = [
   { label: 'How it works', to: '/', section: 'how-it-works' },
   { label: 'Sample interview', to: '/', section: 'inside-interview' },
   { label: 'Pricing', to: '/pricing' },
-  { label: 'About Us', to: '/about' },
+  { label: 'About us', to: '/about' },
   { label: 'Join interview', to: '/interview' },
   { label: 'My reports', to: '/portal/profile' },
 ];
@@ -22,6 +22,8 @@ const NAV_LINKS = [
 export function SiteHeader() {
   const { isDark, toggleTheme } = useTheme();
   const { isAuthenticated } = useAuth();
+  const accountPath = isAuthenticated ? '/app' : '/signin';
+  const accountLabel = isAuthenticated ? 'Workspace' : 'Sign in';
   const sitePages = useSitePages();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -133,8 +135,11 @@ export function SiteHeader() {
             {isDark ? <Sun size={17} strokeWidth={1.75} /> : <Moon size={17} strokeWidth={1.75} />}
           </button>
 
-          <Link to="/signin" className="r1-btn-primary text-[14px] no-underline">
-            <span>Sign in</span>
+          <Link
+            to={accountPath}
+            className="r1-header-account-link inline-flex min-h-11 items-center px-2 text-[14px] font-semibold whitespace-nowrap text-[var(--text)] no-underline hover:underline"
+          >
+            {accountLabel}
           </Link>
 
           <button
@@ -187,11 +192,11 @@ export function SiteHeader() {
             )}
             <div className="mt-2 flex flex-col gap-2 border-t border-[var(--border)] pt-3">
               <Link
-                to="/signin"
+                to={accountPath}
                 onClick={() => setMobileOpen(false)}
                 className="r1-btn-secondary w-full no-underline"
               >
-                Sign in
+                {accountLabel}
               </Link>
               {!isAuthenticated && (
                 <>

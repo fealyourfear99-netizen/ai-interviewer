@@ -132,7 +132,38 @@
   justify-content: center;
   align-items: center;
   gap: 12px 24px;
+  flex-wrap: wrap;
   margin-top: clamp(16px, 2.5svh, 30px);
+}
+.fh-hero-actions > * {
+  white-space: nowrap;
+}
+.fh-hero-actions .fh-text-link {
+  gap: 8px;
+}
+.fh-trial-terms {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.fh-trial-terms a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+}
+.fh-site-header > .r1-container > div:last-child {
+  margin-inline-start: auto;
+}
+@media (max-width: 380px) {
+  .fh-film .fh-hero-actions {
+    column-gap: 12px;
+  }
+  .fh-hero-actions svg {
+    display: none;
+  }
+  .fh-film .fh-hero-actions .r1-btn-primary {
+    padding-inline: 12px;
+  }
 }
 .fh-home :is(.fh-hero-actions, .fh-finale) .r1-btn-primary {
   min-height: 48px;

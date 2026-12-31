@@ -335,6 +335,10 @@ async function websiteOpen() {
   } else if (job || preset) {
     const x = job || preset;
     state = { ...blank(), role: x.title, creationMode: 'ai', hiring: { category: x.category } };
+    if (!job && preset?.skills) {
+      state.hiring.skills = preset.skills;
+      state.hiring.jd_text = preset.jd;
+    }
     if (job) {
       for (const [key] of studioFields) if (job[key]) state.hiring[key] = job[key];
       state.budget = job.max_minutes;
