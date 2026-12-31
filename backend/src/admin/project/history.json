@@ -306,6 +306,15 @@
     "evidence": "Preview callback now matches the deployment. Separate recruiter and candidate email sign-ins both returned 503 on preview ee74f59. No live submission. Restore mail delivery before retrying. Local TEST_ROOM=1 node tests/test_studio.mjs passed at 1280 and 375 with synthetic users, simulated speech, 15 answers and graded reports. Verified score corrections, incomplete stays pending, candidate workspace formatting, sign-in origin, npm test, build and typecheck. Live report pending."
   },
   {
+    "id": "R03",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-30T08:59:43.430Z",
+    "commit": "4aa4c10d43573ba15372355b075a378efa111564",
+    "definition": "d31d629ce9ecc849154df895f5d9807a4329eabe812105bd54c9067a1adde180",
+    "evidence": "Chrome production before fix showed Manual mode and generic clarification for how r u. Synthetic role produced three fallback questions over 15 minutes. Save not attempted beyond blocked Finish. Local Chrome test with offline engine passed shorthand before and after role, provider notice, status retry HTTP 200 with preserved role and no horizontal overflow at 340px. Typecheck, build, studio suite, chat tests and npm test passed. Live generation remains unverified."
+  },
+  {
     "id": "CR05",
     "action": "pass",
     "agent": "Codex",
@@ -340,5 +349,32 @@
     "commit": "14a171e59077e71d97e2781e1f4bca1e65ad6da2",
     "definition": "5a091555830c93cb6294ecf701a11ef1ba7a60919b61c8b7068aed21b3f2315a",
     "evidence": "Local Chrome at 1280 and 375 passed full-screen question editing, tool navigation, Escape, approval, next and previous preview, submit row placement, 15 saved answers and report refresh. Isolated React edit and outline components also filled 1800px. Synthetic identities, mock preview questions and simulated speech. Live email remains under CR04."
+  },
+  {
+    "id": "P01",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-30T17:33:35.380Z",
+    "commit": "3710c1aa7e9c1dd610699d4592c4af3b8db5b3cb",
+    "definition": "ca7c97792aee4014abd41c72dda96831a7e3cd1ff1944728c5d1069dd9e4fb95",
+    "evidence": "Piyush handoff. Live Chrome parsed the synthetic Sales Manager brief with 3 questions in 15 minutes. Studio reported Manual mode and produced a template draft. Chat tests passed locally. Next: verify live AI generation after provider setup and confirm prompt edits leave the approved interview unchanged."
+  },
+  {
+    "id": "P04",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-30T17:33:37.812Z",
+    "commit": "3710c1aa7e9c1dd610699d4592c4af3b8db5b3cb",
+    "definition": "c9967b406723a9dd4eae55a470ffbae0624746cb7ad13de0341950eae291307f",
+    "evidence": "Piyush handoff. Live Chrome confirmed three medium questions at five minutes each and reached Ready for review, 15 of 15 minutes. Finish was blocked before publication. Next: verify save and reload, invalid-plan rejection and matching core skills across two synthetic candidates."
+  },
+  {
+    "id": "R04",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-30T18:22:12.768Z",
+    "commit": "3b5113ca85edc09c8b436cf0496a956009c307e4",
+    "definition": "14d261d7a2d6f88ad3cb3d2d3960b0089ce5f994a3ce4c9e8c72ad2cd8cfd64f",
+    "evidence": "3b5113c node tests/studio-chat.mjs passed. Chat 70s, status 12s, sales category, custom and unrelated role checks passed locally. Production d325691 Groq first chat failed for unknown reason, English retry and Hinglish follow-up succeeded. Three 5-minute sales questions persisted after reload, zero invites. Original category Software and Tech. Fixes pending production verification."
   }
 ]

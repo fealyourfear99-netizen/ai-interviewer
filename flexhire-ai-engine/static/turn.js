@@ -15,13 +15,13 @@ async function planTurn(raw, record = true) {
     count: state.count,
     budget: state.budget,
     items: state.items,
-    preferences: state.preferences || '',
+    preferences: (state.preferences || '').slice(0, 600),
     jobDescription: state.jd
       ? state.jd.skills
           .map((s) => s.name)
           .join(', ')
           .slice(0, 2400)
-      : '',
+      : (state.hiring?.jd_text || '').slice(0, 2400),
     last: state.last || '',
     interviewLanguage: state.interviewLanguage || 'English',
     summary: state.summary || '',

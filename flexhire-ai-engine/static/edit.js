@@ -346,7 +346,15 @@ function review() {
   const saved = localStorage.getItem(approvedKey);
   modal(
     'Review interview',
-    (window.websiteCall ? '<p>' + esc(setupSummary()) + '</p>' : '') +
+    (window.websiteCall && state.hiring
+      ? '<p>' +
+        esc(
+          [state.hiring.experience_required, state.hiring.skills, state.hiring.tools]
+            .filter(Boolean)
+            .join(' · '),
+        ) +
+        '</p>'
+      : '') +
       '<p>' +
       esc(state.role || 'No position yet') +
       ' · ' +
@@ -358,6 +366,7 @@ function review() {
       ' minutes · ' +
       state.items.reduce((sum, q) => sum + (q.marks || 10), 0) +
       ' points</p>' +
+      '<section id="qualityPanel"></section>' +
       (state.resume?.enabled
         ? '<p>Resume PDF required before start. Up to ' +
           state.resume.maxQuestions +
@@ -402,7 +411,7 @@ function review() {
         )
         .join('') +
       (ok
-        ? '<div class="note">Review AI wording and test outputs. Publishing opens a local candidate room, saves a separate version and downloads the interview plan as JSON.</div>'
+        ? '<div class="note">Review question wording, answer guides and test outputs before saving.</div>'
         : '<p class="danger">' +
           (!state.role
             ? 'Start by entering the role.'
@@ -421,6 +430,7 @@ function review() {
         : btn('close', 'Back to builder', 'ArrowLeft', 'primary')),
   );
   bindPolicy();
+  showQuality();
 }
 function download(json) {
   const a = document.createElement('a');

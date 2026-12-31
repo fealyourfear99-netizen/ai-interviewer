@@ -770,6 +770,21 @@
         "how": "Generated questions ko FastAPI se structured JSON mein lo. Pydantic se fields, difficulty aur duration validate karo. Recruiter ko reorder, edit, remove aur publish controls do.",
         "check": "Invalid plan publish na ho. Same interview batch ke candidates ko same core skills milen.",
         "stage": "Pending"
+      },
+      {
+        "id": "AQ1",
+        "title": "Skill-based drafts and recruiter review",
+        "how": "Interview Studio mein Build from skills se role, experience, public business scenario aur skills confirm karo. Question quality panel mein guide, criteria, flags aur ratings check karo. See docs/project/question-quality.md.",
+        "check": "Offline tests cover JD, consented skill filters, timing, duplicate detection, sensitive prompts and simulated AI review. Chromium at 375 and 1280 pixels saves an approved plan with a recruiter rating and restores it through the authenticated API.",
+        "stage": "Pending"
+      },
+      {
+        "id": "AQ2",
+        "title": "Live AI draft and recruiter validation",
+        "how": "Use a real preview recruiter and a configured model with synthetic briefs. Record generation source per question. Verify edits, approvals and private feedback after reload. Continue to Q7 for independent human review.",
+        "check": "Save and reopen six model-reviewed questions with every required skill covered, no repeated tasks and no recruiter notes in the candidate response. Record provider and timings. Exclude fallback questions from model evidence.",
+        "stage": "Pending",
+        "dependsOn": ["AQ1"]
       }
     ],
     "links": [
@@ -1619,6 +1634,20 @@
         "title": "Recruiter chat during setup",
         "how": "Route questions separately from hiring fields and accept explicit count and timing before their prompts.",
         "check": "Run node tests/studio-chat.mjs and local browser checks. Greetings, help and progress reply without changing the pending field. Count and duration persist. Invalid input and unavailable AI give visible replies.",
+        "stage": "Pending"
+      },
+      {
+        "id": "R03",
+        "title": "Studio availability and short chat messages",
+        "how": "Distinguish built-in responses from AI generation, offer a status retry and handle common informal greetings.",
+        "check": "Verify shorthand replies before and after role selection, offline notice and status retry without clearing the draft. Record production model availability separately.",
+        "stage": "Pending"
+      },
+      {
+        "id": "R04",
+        "title": "Studio chat timeout and sales role save",
+        "how": "Allow chat to wait for the worker and fill a missing category for common sales titles on approval.",
+        "check": "Verify chat timeout exceeds 60 seconds, status stays at 12 seconds and approval sends Sales & Business for QA Test Sales Manager while preserving explicit categories and unrelated roles. Record production observations separately.",
         "stage": "Pending"
       }
     ],

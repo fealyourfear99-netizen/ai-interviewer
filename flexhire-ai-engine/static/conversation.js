@@ -90,7 +90,11 @@ function answerFor(raw, plan, step, previous) {
         : 'Hi! I’m FlexHire AI. What would you like to talk about?',
       'hello',
     );
-  if (/how are (?:you|u)|how is it going|kaise ho|kaisi ho|kya haal|whats up/.test(s))
+  if (
+    /^(?:(?:hi+|hey+|hello+)[,! ]+)?(?:how (?:are|r) (?:you|u)|hru|how is it going|kaise ho|kaisi ho|kya haal|whats up)(?: (?:today|doing|bhai|bro|hai|aap|tum|yaar))*$/.test(
+      s,
+    )
+  )
     return reply(
       say('I’m here and ready to help. How’s your day going?', 'Main ready hoon! Aap kaise ho?'),
     );
@@ -106,7 +110,7 @@ function answerFor(raw, plan, step, previous) {
       ),
     );
   if (
-    /^(help|features|options|what can you do|what do you do|how can you help|what are your capabilities)|(?:kya|ky) (?:kya )?kar sak|kya kaam/.test(
+    /^(help|features|options|what can (?:you|u) do|what do (?:you|u) do|how can (?:you|u) help|what are your capabilities)|(?:kya|ky) (?:kya )?kar sak|kya kaam/.test(
       s,
     )
   )

@@ -68,6 +68,48 @@ export async function exerciseTemplates({ base, app, db, request, notice }) {
         fill = (s, v) => el(s).fill(v);
       try {
         await page.goto(base + '/' + id + '/builder');
+        step = 'skill-based scenarios';
+        await click('[data-action=scenarios]');
+        await fill('#scenario', 'Our delivery app handles refunds for late orders.');
+        await fill('#skillNames', 'SQL, APIs, Communication');
+        await el('#scenarioExp').selectOption('5+ years');
+        await fill('#scenarioCount', '3');
+        await fill('#scenarioMinutes', '16');
+        await click('[data-action=createScenarios]');
+        await el('.qualityItem').first().waitFor();
+        assert.equal(await el('.qualityItem').count(), 3);
+        assert.match(await el('#qualityPanel').innerText(), /3\/3/);
+        await el('.qualityItem summary').first().click();
+        await el('[data-rating="0"]').selectOption('relevant');
+        assert.equal(await el('#ratingCount').innerText(), '1/1');
+        assert.ok(await el('#dialog').evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
+        if (process.env.ROOM_SHOTS)
+          await page.screenshot({ path: '/tmp/fh12-review-' + width + '.png' });
+        await click('[data-action=approve]');
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector('iframe')
+              .contentWindow.document.querySelector('[data-action=approve]')?.disabled === false,
+        );
+        const built = await request('/api/studio/review/' + job.id, { route: 'load' });
+        assert.equal(built.qualityVotes[built.items[0].id].rating, 'relevant');
+        assert.equal(
+          built.items.reduce((n, q) => n + q.minutes, 0),
+          16,
+        );
+        assert.ok(
+          built.items.every(
+            (q) =>
+              q.difficulty === 'hard' &&
+              q.text.includes('delivery app') &&
+              q.expectedAnswer &&
+              q.expectedPoints.length === 3,
+          ),
+        );
+        console.log(width, 'Skill scenarios, quality panel, rating and private reload passed');
+        job = null;
+        await page.reload();
         for (let i = 0; i < 26; i++) {
           step = 'build ' + i;
           if (i === 15) {

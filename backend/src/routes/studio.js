@@ -13,7 +13,7 @@ import { dispatch, studioRoot } from '../interview/studioWorker.js';
 import { initStudio, loadStudio, storeStudio, runSql, pool } from '../interview/studioStore.js';
 
 const planners = new Set(
-  'status draft chat parse generate catalog examples repository run proposal turn verify-code create-code followup jd/analyze jd/questions jd/map formats/recommend formats/choices formats/sql workspaces workspaces/hint resume/skills'.split(
+  'quality/outline quality/generate quality/review status draft chat parse generate catalog examples repository run proposal turn verify-code create-code followup jd/analyze jd/questions jd/map formats/recommend formats/choices formats/sql workspaces workspaces/hint resume/skills'.split(
     ' ',
   ),
 );

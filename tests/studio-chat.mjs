@@ -4,16 +4,22 @@ import vm from 'node:vm';
 
 const state = { role: '', items: [], history: [], hiring: {}, count: null, budget: null };
 const calls = [];
+const requests = [];
+const delays = [];
 const ctx = vm.createContext({
   location: { search: '?view=builder', origin: 'https://example.test' },
   URLSearchParams,
   MessageChannel,
-  setTimeout,
+  setTimeout(callback, ms) {
+    delays.push(ms);
+    return setTimeout(callback, ms);
+  },
   clearTimeout,
   window: {
     fetch,
     parent: {
-      postMessage(_, origin, [port]) {
+      postMessage(request, origin, [port]) {
+        requests.push(request);
         port.postMessage({ data: {} });
         port.close();
       },
@@ -51,10 +57,29 @@ async function chat(text, pattern) {
   assert.equal(state.history.at(-1)[0], 'ai');
   assert.match(state.history.at(-1)[1], pattern);
 }
+await ctx.websiteCall('status');
+assert.equal(delays.at(-1), 12000);
+await ctx.websiteCall('chat', { text: 'Explain lead scoring' });
+assert.ok(delays.at(-1) > 60000);
+const plan = { role: 'QA Test Sales Manager', hiring: { skills: 'Discovery' } };
+await ctx.websiteCall('approve', plan);
+assert.equal(requests.at(-1).body.hiring.category, 'Sales & Business');
+assert.equal(requests.at(-1).body.hiring.skills, 'Discovery');
+assert.equal(plan.hiring.category, undefined);
+plan.hiring.category = 'Custom';
+await ctx.websiteCall('approve', plan);
+assert.equal(requests.at(-1).body.hiring.category, 'Custom');
+await ctx.websiteCall('approve', { role: 'Software Engineer', hiring: {} });
+assert.equal(requests.at(-1).body.hiring.category, undefined);
 await chat('hello', /FlexHire/i);
+for (const greeting of ['how r u?', 'how are u', 'hey, how r you?', 'hru?', 'kaise ho?']) {
+  await chat(greeting, /ready|kaise/i);
+}
+await chat('what can u do?', /interview/i);
 await chat('tum kaun ho?', /FlexHire/i);
 assert.equal(state.role, '');
 state.role = 'Sales Manager';
+await chat('how r u?', /ready/i);
 await chat('hello', /Sales Manager/);
 await chat('what can you do?', /interview/i);
 assert.equal(ctx.setupField()[0], 'purpose');

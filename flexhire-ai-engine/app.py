@@ -75,7 +75,11 @@ class Generate(BaseModel):
     kind:Literal['voice','code']='voice'
     basic:bool=False
 
-from engine import jd, resume
+from engine import jd, resume, question_quality
+
+app.post("/api/quality/outline")(question_quality.outline)
+app.post("/api/quality/generate")(question_quality.build)
+app.post("/api/quality/review")(question_quality.inspect_draft)
 
 app.post('/api/jd/analyze')(jd.analyze)
 app.post('/api/jd/questions')(jd.build)
@@ -234,6 +238,8 @@ def approve(plan:Plan):
     review.validate(plan.items)
     if plan.jd:jd.approved(plan.jd,plan.role,plan.items)
     for i,q in enumerate(plan.items,1):
+        if question_quality.SENSITIVE.search(q.text):
+            raise HTTPException(422, f"Remove personal questions unrelated to the job from Q{i}.")
         formats.validate(q)
         if q.kind=='code':
             check_cases(q.tests)

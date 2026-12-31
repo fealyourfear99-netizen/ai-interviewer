@@ -174,6 +174,7 @@ def write(t, instruction, n, previous, llm, difficulty=None):
         if not valid:
             continue
         reviews=ask("critic",Critique,dict(role=t.role,request=instruction,
+            jobDescription=t.jobDescription,preferences=t.preferences,difficulty=difficulty[:len(valid)],
             questions=[q.model_dump() for q in valid]),llm).reviews
         if sorted(r.index for r in reviews)!=list(range(len(valid))):
             raise ValueError("Incomplete quality review. Retry.")

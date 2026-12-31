@@ -94,6 +94,12 @@ document.onclick = async (e) => {
   if (a !== 'listen') window.speechSynthesis?.cancel();
   try {
     switch (a) {
+      case 'scenarios':
+        return pending(openScenarioBuilder, b, 'Reading brief…');
+      case 'createScenarios':
+        return pending(createScenarios, b, 'Preparing questions…');
+      case 'quality':
+        return qualityReview();
       case 'attachPDF':
         return importBrief(true);
       case 'checkJD':
@@ -182,6 +188,8 @@ document.onclick = async (e) => {
           conversation = null;
         }
         break;
+      case 'retryProvider':
+        return checkProvider();
       case 'aiInfo':
         if (model.startsWith('Groq'))
           return modal(
@@ -193,6 +201,12 @@ document.onclick = async (e) => {
           return modal(
             'Gemini 3.6 Flash',
             '<p>Chat and AI generation send your prompts and draft context to Google. Free-tier data may be used for product improvement. Keep personal and confidential information out of prompts.</p>',
+            btn('close', 'Close'),
+          );
+        if (window.websiteCall && ['Manual', 'Offline', 'Connecting'].includes(model))
+          return modal(
+            'AI availability',
+            '<p>Basic chat and interview setup use built-in rules. For AI-generated answers, ask your workspace administrator to check the AI provider.</p>',
             btn('close', 'Close'),
           );
         return modal(
@@ -434,6 +448,8 @@ document.onclick = async (e) => {
             const plan = await api('approve', {
               adaptive,
               hiring: state.hiring,
+              companyScenario: state.companyScenario,
+              qualityVotes: qualityVotes(),
               topicLimit: Number($('#topicLimit').value),
               timing,
               shuffle,
@@ -476,13 +492,25 @@ document.onclick = async (e) => {
 };
 render();
 if (window.websiteCall) websiteOpen().catch((e) => toast(e.message));
-if (!window.websiteCall || websiteMode !== 'reports')
-  api('status')
-    .then((d) => {
-      model = d.provider;
-      renderChat();
-    })
-    .catch(() => {
-      model = 'Offline';
-      renderChat();
-    });
+async function checkProvider() {
+  const banner = $('#providerNotice');
+  const retry = banner.querySelector('button');
+  if (retry.disabled) return;
+  retry.disabled = true;
+  retry.textContent = 'Checking…';
+  try {
+    model = (await api('status')).provider || 'Offline';
+  } catch {
+    model = 'Offline';
+  } finally {
+    banner.hidden = !window.websiteCall || !['Manual', 'Offline'].includes(model);
+    $('#providerMessage').textContent =
+      model === 'Manual'
+        ? 'AI is not configured. Basic chat and template questions are available.'
+        : 'Could not reach the interview service. Basic chat still works.';
+    retry.disabled = false;
+    retry.textContent = 'Check again';
+    renderChat();
+  }
+}
+if (!window.websiteCall || websiteMode !== 'reports') checkProvider();

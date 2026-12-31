@@ -42,6 +42,13 @@ const studioFields = [
   ['count', 'How many questions should I prepare?', ['3', '5', '8', '10']],
 ];
 function websiteCall(route, body, event) {
+  if (
+    route === 'approve' &&
+    !body?.hiring?.category?.trim() &&
+    /\bsales (?:manager|executive|director|representative|lead)\b/i.test(body?.role || '')
+  ) {
+    body = { ...body, hiring: { ...body.hiring, category: 'Sales & Business' } };
+  }
   return new Promise((resolve, reject) => {
     const channel = new MessageChannel();
     const timer = setTimeout(
@@ -49,7 +56,8 @@ function websiteCall(route, body, event) {
         channel.port1.close();
         reject(Error('The workspace did not respond. Retry.'));
       },
-      route === 'chat' ? 12000 : 70000,
+      // Chat can use the worker's full 55–60 second response window.
+      route === 'status' ? 12000 : 70000,
     );
     channel.port1.onmessage = ({ data }) => {
       clearTimeout(timer);
@@ -89,13 +97,16 @@ function websiteChat(prompt, options) {
       field[1],
       field[2].map((t) => btn('role', t, '', 'mainChoice')).join('') +
         btn('role', 'Use defaults', '', '') +
-        (!state.items.length ? templateButton() : ''),
+        (!state.items.length
+          ? btn('scenarios', 'Build from skills', 'Sparkles') + templateButton()
+          : ''),
     ];
   if (state.role && !state.items.length && state.count)
     return [
       'Ready to draft your questions.',
       btn('role', 'Generate questions', 'Sparkles', 'mainChoice') +
         btn('manual', 'Add my own question', 'Plus') +
+        btn('scenarios', 'Build from skills', 'Sparkles') +
         templateButton(),
     ];
   if (state.role && state.items.length)
@@ -145,6 +156,11 @@ async function websiteConversation(text) {
     return false;
   if (/^(?:can|could|would) you (?:add|create|change|remove|generate|set|make)\b/i.test(text))
     return false;
+  if (model === 'Manual')
+    return websiteReply(
+      text,
+      'AI generation is not configured here. I can help with the interview format, question count or timing. Your draft is unchanged.',
+    );
   let reply;
   if (!['Manual', 'Offline'].includes(model)) {
     try {
@@ -270,7 +286,7 @@ async function websiteSend(text, fromTemplates = false) {
   }
   state.creationMode = 'ai';
   state.setupComplete = true;
-  state.preferences = setupSummary().slice(0, 1200);
+  state.preferences = setupSummary().slice(0, 600);
   state.brief = (state.preferences + ' ' + (state.brief || '')).slice(0, 2400);
   if (state.items.length) {
     message('Updated setup. ' + setupSummary());

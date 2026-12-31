@@ -750,6 +750,20 @@ header .icon svg,
   width: 21px;
   height: 21px;
 }
+#providerNotice:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px var(--pad);
+  background: #fff7e4;
+  color: #694411;
+  font-size: 13px;
+}
+#providerNotice button {
+  flex: none;
+  text-decoration: underline;
+}
 #chat {
   flex: 1;
   min-height: 0;
@@ -1632,4 +1646,46 @@ dialog .jdSkill input {
   .questionTools button {
     min-height: 40px;
   }
+}
+
+#qualityPanel {
+  margin: 1rem 0;
+  overflow-wrap: anywhere;
+}
+.qualityCounts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: 12px;
+  padding: 14px 8px;
+  background: var(--brand-soft);
+  font-size: 12px;
+  text-align: center;
+}
+.qualityCounts b {
+  display: block;
+  font-size: clamp(14px, 3vw, 19px);
+  color: var(--brand);
+  margin-bottom: 4px;
+}
+.qualityItem {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.qualityItem summary {
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 1.55;
+}
+#qualityPanel .qualityFlag {
+  border-left: 3px solid var(--brand);
+  padding: 6px 12px;
+  background: var(--bot);
+  color: var(--ink);
+}
+.qualityItem .row {
+  align-items: end;
+  flex-wrap: wrap;
+}
+.qualityItem li {
+  margin-bottom: 6px;
 }

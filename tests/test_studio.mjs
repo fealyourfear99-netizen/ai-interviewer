@@ -83,6 +83,9 @@ try {
     if (file.endsWith('.html'))
       assert.ok((await asset.text()).includes('/api/studio/assets/website.js'));
   }
+  for (const route of ['quality/outline', 'quality/generate', 'quality/review']) {
+    await request('/api/studio/plan', { route, body: {} }, 401, '');
+  }
   const result = await request('/api/studio/plan', {
     route: 'parse',
     body: { text: 'Backend Developer', stage: 'role' },

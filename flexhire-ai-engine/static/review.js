@@ -123,7 +123,8 @@ draftListEl.ondrop = (e) => {
 function drawFilters() {
   if (!state.items.length) levelFilter = '';
   $('#reviewTools').innerHTML = state.items.length
-    ? '<select aria-label="Filter difficulty" id="levels">' +
+    ? btn('quality', 'Question quality', 'CheckCheck', 'outline') +
+      '<select aria-label="Filter difficulty" id="levels">' +
       ['', 'easy', 'medium', 'hard']
         .map(
           (l) =>

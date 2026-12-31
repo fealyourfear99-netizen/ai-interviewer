@@ -36,6 +36,10 @@
             <div id="moreMenu" hidden></div>
           </div>
         </header>
+        <div id="providerNotice" role="status" hidden>
+          <span id="providerMessage"></span>
+          <button type="button" data-action="retryProvider">Check again</button>
+        </div>
         <div id="chat" role="log" aria-live="polite"></div>
         <div id="compose">
           <div class="attachBar">
@@ -125,6 +129,7 @@
     <script src="/lab.js"></script>
     <script src="/workbench.js"></script>
     <script src="/workspaces.js"></script>
+    <script src="/questionQuality.js"></script>
     <script src="/review.js"></script>
     <script src="/timing.js"></script>
     <script src="/actions.js"></script>
