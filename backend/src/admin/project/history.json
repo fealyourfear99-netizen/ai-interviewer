@@ -376,5 +376,14 @@
     "commit": "3b5113ca85edc09c8b436cf0496a956009c307e4",
     "definition": "14d261d7a2d6f88ad3cb3d2d3960b0089ce5f994a3ce4c9e8c72ad2cd8cfd64f",
     "evidence": "3b5113c node tests/studio-chat.mjs passed. Chat 70s, status 12s, sales category, custom and unrelated role checks passed locally. Production d325691 Groq first chat failed for unknown reason, English retry and Hinglish follow-up succeeded. Three 5-minute sales questions persisted after reload, zero invites. Original category Software and Tech. Fixes pending production verification."
+  },
+  {
+    "id": "AQ1",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-31T10:22:01.951Z",
+    "commit": "b0ba4979e7347bbbf11a45710c9f39eb1680f91b",
+    "definition": "c72f72e11ab789dc6d05b1f83ceb3e89af9e8e84f10bf16d7f99e683456d9947",
+    "evidence": "Offline Studio test_question_quality 7/7 passed, including JD, budget, duplicate flags, sensitive prompt rejection and mock critic fallback. TEST_TEMPLATES=1 verified three refund questions, private rating reload and 26/26 tools at 375 and 1280 px with synthetic SQLite users. TEST_ROOM=1 reports after refresh, npm test, build and typecheck passed. Live provider and human relevance remain AQ2/Q7."
   }
 ]
