@@ -142,7 +142,13 @@ export function CandidateProfilePage() {
       });
       setSentTo(email.trim());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to send the link.');
+      if (err instanceof ApiError && err.status === 503) {
+        setError(
+          'We couldn’t send your sign-in link. Try again in a few minutes or contact the hiring team. You don’t need to retake your interview.',
+        );
+      } else {
+        setError(err instanceof Error ? err.message : 'Unable to send the link.');
+      }
     } finally {
       setBusy(false);
     }

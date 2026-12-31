@@ -68,6 +68,7 @@ const studioPlan = {
       kind: 'voice',
       difficulty: 'medium',
       minutes: 5,
+      penalty: 2,
       expectedAnswer: 'PRIVATE_RUBRIC',
     },
   ],
@@ -153,6 +154,15 @@ try {
       reason: 'Missing index lookup explanation.',
     },
   });
+  // Keep the recruiter's negative raw marks, but a percentage must stay in [0, 100].
+  assert.equal((await request(review, { route: 'resume/reports' }))[0].grade.score, -2);
+  const stored = JSON.parse(
+    db.prepare("SELECT json FROM reports WHERE interview_id='i'").get().json,
+  );
+  assert.equal(stored.overall_score, 0);
+  const { candidateScorecard } = await import('../backend/src/interview/sessionStore.js');
+  assert.equal(candidateScorecard({ ...stored, overall_score: -20 }).score, 0);
+  assert.equal(candidateScorecard({ ...stored, overall_score: null }).score, null);
   const corrected = await scorecard();
   assert.equal(corrected.score, 0);
   assert.equal(corrected.questions[0].score, 0);

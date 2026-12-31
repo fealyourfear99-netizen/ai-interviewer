@@ -57,6 +57,12 @@ function displayAnswer(response) {
   }
 }
 
+// Raw marks can be negative when a recruiter configures wrong-answer deductions.
+// Normalize only the published percentage. An ungraded answer must stay pending.
+export function studioPercentage(value) {
+  return Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : null;
+}
+
 export function studioEvaluations(responses, outcomes = {}) {
   return responses.map((response) => {
     const id = response.questionId;

@@ -1,4 +1,4 @@
-import { studioEvaluations } from '../interview/studioReport.js';
+import { studioEvaluations, studioPercentage } from '../interview/studioReport.js';
 import { withTransaction } from '../db/postgres.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -256,7 +256,7 @@ export function registerStudio(app) {
           if (!row) fail(409, 'Report not ready. Refresh and retry.');
           const summary = typeof row.json === 'string' ? JSON.parse(row.json) : row.json;
           summary.overall_score = grade.maximum
-            ? Math.round((100 * grade.score) / grade.maximum)
+            ? studioPercentage((100 * grade.score) / grade.maximum)
             : null;
           summary.summary = 'Reviewer score saved. ' + grade.pending + ' ungraded submissions.';
           summary.assessment_type = 'studio';
