@@ -33,7 +33,7 @@ export function installSecurity(app) {
     if (
       req.headers.authorization ||
       req.method !== 'GET' ||
-      /^\/(?:auth|api|org|billing)(?:\/|$)/i.test(req.path)
+      /^\/(?:auth|api|org|billing|jobs|usage)(?:\/|$)/i.test(req.path)
     )
       res.set('Cache-Control', 'private, no-store');
     const json = res.json.bind(res);

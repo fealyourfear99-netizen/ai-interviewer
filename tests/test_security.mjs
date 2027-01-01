@@ -48,6 +48,12 @@ async function call(path, status, body, token, method = body ? 'POST' : 'GET') {
   return res.json();
 }
 try {
+  for (const path of ['/jobs', '/usage', '/org/responses?view=overview', '/billing/balance']) {
+    const response = await http(base + path);
+    assert.equal(response.status, 401, path);
+    assert.equal(response.headers.get('cache-control'), 'private, no-store', path);
+    await response.text();
+  }
   const email = 'test@example.test',
     password = randomBytes(14).toString('hex');
   for (const origin of ['https://www.flexhire.live', 'https://invalid.example']) {
