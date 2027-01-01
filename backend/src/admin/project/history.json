@@ -394,5 +394,32 @@
     "commit": "97072a56bbbd5c0b8d22ccc862a4cf92255a74e3",
     "definition": "37f88ca5259d35c5898ddeba891aff90bda302297c6ebf84b25de74d9dd490b5",
     "evidence": "Existing n8n manual execution 11 produced six ready questions at 96.5/100. Imported the result, approved it, and verified the exact opening on Vercel preview. Signed bridge remains unpublished."
+  },
+  {
+    "id": "RAG1",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2027-01-01T19:00:39.786Z",
+    "commit": "868f545316f0825e2b51c3475b46634bb53a74e4",
+    "definition": "59d82333d3c1e9b9d395dcddccb2820c2b6fe4828104d93550cc9f290bda3f82",
+    "evidence": "Preview 868f545 uses Scrapy Cloud instead of Apify. Created an empty cloud project. MCP confirms Scrapy Cloud access but does not report the student discount. No preview key. Six spider tests, real local public homepage extraction, uploaded JSON and mocked job/cache checks passed. Verify the free unit and configure the key, deploy company_page and confirm a real cache hit before passing."
+  },
+  {
+    "id": "RAG2",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2027-01-01T19:00:39.837Z",
+    "commit": "868f545316f0825e2b51c3475b46634bb53a74e4",
+    "definition": "9c1b1d15437b97dfca82231d88c7882b493a1a280b5776ce0f4ffa864c233ec8",
+    "evidence": "Preview 868f545, isolated synthetic role and candidate. Imported two FlexHire facts from an actual local Scrapy export. Gemini returned six questions and approval survived reload. Anonymous access denied, RLS enabled, two encrypted Supabase records. Browser import preserved the approved plan at 1440 and 390 px. Local stale-write and tenant tests passed."
+  },
+  {
+    "id": "RAG3",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2027-01-01T19:00:39.882Z",
+    "commit": "868f545316f0825e2b51c3475b46634bb53a74e4",
+    "definition": "4bfa81fbf7907c22139b6d117792eab0963220051f86f3321d8f7e5d29469c49",
+    "evidence": "Preview 868f545. Q2 quoted write an answer segment in PostgreSQL and probed frequent voice chunk writes. Five prepared questions plus one follow-up. Six text answers and six questions matched Supabase and the report after reload. Two finish calls produced one report, one receipt and one test debit. Candidate report checked at 390 and 1440 px. Synthetic workspace removed. Score calibration remains RAG5."
   }
 ]
