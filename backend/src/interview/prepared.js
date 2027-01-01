@@ -14,8 +14,9 @@ function brief(job) {
   };
 }
 
-const eligible = (job) => job?.question_mode === 'ai_adaptive' && !job.custom_questions?.trim();
-const fingerprint = (job) =>
+export const eligible = (job) =>
+  job?.question_mode === 'ai_adaptive' && !job.custom_questions?.trim();
+export const fingerprint = (job) =>
   createHash('sha256')
     .update(JSON.stringify([job.org_id, job.id, brief(job)]))
     .digest('hex');

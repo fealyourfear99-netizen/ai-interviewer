@@ -51,7 +51,12 @@ export function studioWrite(job, id, state, version) {
   return version == null
     ? [
         'INSERT INTO studio_records(id, job_id, interview_id, version,payload) VALUES(?,?,?,1,?) ON CONFLICT(id) DO NOTHING RETURNING version',
-        [id, job, id === job || id === draftId(job) ? null : id, payload],
+        [
+          id,
+          job,
+          id === job || id === draftId(job) || id === 'research:' + job ? null : id,
+          payload,
+        ],
       ]
     : [
         'UPDATE studio_records SET payload=?, version=version+1 WHERE id=? AND version=? RETURNING version',

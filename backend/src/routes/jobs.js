@@ -1,3 +1,4 @@
+import { registerCompanyResearch } from './companyResearch.js';
 import { prepareAdaptive } from '../interview/prepared.js';
 import { getProviderForOrg, trackUsage } from '../interview/engine.js';
 import { preparePlan } from './studio.js';
@@ -11,6 +12,7 @@ import { logActivity } from '../services/platform/activityService.js';
 import { persistJobToPostgres } from '../services/supabaseLiveSync.js';
 
 export function registerJobsRoutes(app) {
+  registerCompanyResearch(app);
   // --- Jobs Endpoints ---
   const draftLimiter = createRateLimiter({
     windowMs: 60_000,

@@ -737,6 +737,48 @@
   },
   {
     "area": "Interview AI",
+    "name": "Company research",
+    "owner": "Piyush",
+    "path": "backend/src/interview/companyKnowledge.js",
+    "source": "Recruiter-approved company research",
+    "tasks": [
+      {
+        "id": "RAG1",
+        "title": "Public company page",
+        "how": "Read one public page through Apify Free. Limit daily runs and review the filtered facts.",
+        "check": "Observe one live Free crawl and cache hit. Block paid plans, private URLs and secrets.",
+        "stage": "Pending"
+      },
+      {
+        "id": "RAG2",
+        "title": "Company knowledge and approval",
+        "how": "Select public facts, rank matching passages and approve a six-question draft. Scope encrypted snapshots to the role and interview.",
+        "check": "Test isolation, stale drafts, approval and retrieval with an interview on Supabase preview.",
+        "stage": "Pending"
+      },
+      {
+        "id": "RAG3",
+        "title": "Grounded counter-questions",
+        "how": "Use evidence and a direct quote from the answer. Advance on skips or invalid probes.",
+        "check": "Observe a grounded probe in a six-answer preview interview, reload and verify the saved report.",
+        "stage": "Pending",
+        "dependsOn": ["RAG2"]
+      },
+      {
+        "id": "RAG4",
+        "title": "Manual Question Studio",
+        "how": "Use the approved brief in n8n Question Studio and import the review. Keep the signed webhook in draft.",
+        "check": "Run n8n manually. Import six reviewed questions and verify the approved opening on preview.",
+        "stage": "Pending"
+      }
+    ],
+    "links": [
+      "https://apify.com/apify/website-content-crawler",
+      "https://flexhire.app.n8n.cloud/workflow/hICL5S1wRhegbCMV"
+    ]
+  },
+  {
+    "area": "Interview AI",
     "name": "Role planning",
     "owner": "Piyush",
     "path": "backend/src/interview",

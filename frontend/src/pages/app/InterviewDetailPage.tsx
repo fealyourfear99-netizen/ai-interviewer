@@ -1,3 +1,4 @@
+import { CompanyResearch } from '@/components/app/interviews/CompanyResearch';
 import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { questionCount, QuestionCount } from '@/components/shared/QuestionCount';
 import { compilerLanguages } from '@/data/roleCatalog';
@@ -486,6 +487,7 @@ export function InterviewDetailPage() {
             ]}
           />
 
+          {job.company_research && <CompanyResearch key={id} id={id} />}
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
             {/* Left 7: Complete Role Configuration */}
             <MagicBentoPanel

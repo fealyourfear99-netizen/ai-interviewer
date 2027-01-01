@@ -1,3 +1,4 @@
+import { researchEnabled, supported } from '../interview/researchStore.js';
 import { prepareAdaptive } from '../interview/prepared.js';
 import { getProviderForOrg, trackUsage } from '../interview/engine.js';
 import { readOutcomes } from '../interview/dashboard.js';
@@ -115,6 +116,7 @@ export function registerJobManagementRoutes(
         .get(req.params.id, req.user.org_id);
       if (!job) return res.status(404).json({ error: 'Interview not found' });
       job.hiring_closed = Number((await closedJobs(req.user.org_id)).has(job.id));
+      if (researchEnabled() && supported(job)) job.company_research = true;
       res.json(job);
     } catch (err) {
       res.locals.incidentCause = err;
