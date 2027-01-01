@@ -1,6 +1,6 @@
 import { TermsLink } from '@/components/layout/PrivacyLink';
 import { SectionLink } from '../layout/SectionLink';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowRight, Pause, Play } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -27,6 +27,38 @@ export function HeroSection({
   const [playing, setPlaying] = useState(false);
   const [second, setSecond] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Leave src unset until the poster has had a chance to paint. Autoplay
+  // otherwise overrides preload="none", even on a cold mobile connection.
+  useEffect(() => {
+    const video = player.current;
+    if (!autoplay || !video) return;
+    let cancelled = false;
+    let frame = 0;
+    const poster = new Image();
+    poster.fetchPriority = 'high';
+    poster.src = queue;
+    const start = () => {
+      if (cancelled || !playsLeft.current || video.hasAttribute('src')) return;
+      video.src = movie;
+      void video.play().catch(() => setPlaying(false));
+    };
+    const timeout = window.setTimeout(start, 2500);
+    void poster
+      .decode()
+      .catch(() => {})
+      .then(() => {
+        if (cancelled) return;
+        frame = requestAnimationFrame(() => {
+          frame = requestAnimationFrame(start);
+        });
+      });
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+      cancelAnimationFrame(frame);
+    };
+  }, [autoplay]);
+
   function finishFilm() {
     setSecond(true);
     const video = player.current;
@@ -40,6 +72,7 @@ export function HeroSection({
     const video = player.current;
     if (!video) return;
     playsLeft.current = 0;
+    if (!video.hasAttribute('src')) video.src = movie;
     if (!video.paused) return video.pause();
     if (video.ended) {
       video.currentTime = 0;
@@ -97,13 +130,11 @@ export function HeroSection({
             ref={player}
             muted
             playsInline
-            autoPlay={autoplay}
             preload="none"
             onTimeUpdate={(event) => setSecond(event.currentTarget.currentTime >= 3.62)}
             width="1600"
             height="580"
             poster={queue}
-            src={movie}
             aria-label="A recruiter interviews a long line of applicants. Priya then takes a voice interview from home while the recruiter reviews her answers."
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}

@@ -472,6 +472,11 @@ CREATE TABLE IF NOT EXISTS admin_invites (
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
+    CREATE INDEX IF NOT EXISTS idx_fh_jobs_org_created ON jobs(org_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_fh_interviews_job_candidate ON interviews(job_id, candidate_id);
+    CREATE INDEX IF NOT EXISTS idx_fh_interviews_candidate ON interviews(candidate_id);
+    CREATE INDEX IF NOT EXISTS idx_fh_turns_ordered ON turns(interview_id, idx);
+    CREATE INDEX IF NOT EXISTS idx_fh_usage_org ON usage_events(org_id);
     CREATE INDEX IF NOT EXISTS idx_interviews_token ON interviews(token_hash);
     CREATE INDEX IF NOT EXISTS idx_turns_interview ON turns(interview_id);
     CREATE INDEX IF NOT EXISTS idx_candidates_org ON candidates(org_id);

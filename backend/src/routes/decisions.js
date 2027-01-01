@@ -1,3 +1,4 @@
+import { readOutcomes, dashboardSummary } from '../interview/dashboard.js';
 import crypto from 'crypto';
 import { db, isPostgresConfigured, pgExecute } from '../db/database.js';
 import { requireAuth } from '../auth/auth.js';
@@ -176,6 +177,10 @@ export function registerDecisionsRoutes(
 
   app.get('/org/responses', requireAuth, async (req, res) => {
     try {
+      res.set('Cache-Control', 'private, no-store');
+      if (req.query.view === 'overview') {
+        return res.json(dashboardSummary(await readOutcomes(req.user.org_id)));
+      }
       await hydrateOrgResponsesFromPostgres(req.user.org_id);
       const rows = db
         .prepare(
@@ -217,7 +222,7 @@ export function registerDecisionsRoutes(
       JOIN candidates c ON i.candidate_id = c.id
       JOIN jobs j ON i.job_id = j.id
       LEFT JOIN reports r ON r.interview_id = i.id
-      WHERE (j.org_id = ? OR c.org_id = ?)
+      WHERE j.org_id = ? AND c.org_id = ?
         AND (c.deleted_at IS NULL AND c.name != '[DELETED_DPDP]')
       ORDER BY COALESCE(i.ended_at, i.started_at, i.expires_at) DESC, i.id DESC
     `,

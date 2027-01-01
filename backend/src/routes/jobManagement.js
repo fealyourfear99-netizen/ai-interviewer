@@ -1,3 +1,6 @@
+import { prepareAdaptive } from '../interview/prepared.js';
+import { getProviderForOrg, trackUsage } from '../interview/engine.js';
+import { readOutcomes } from '../interview/dashboard.js';
 import { closedJobs, changeHiring } from '../interview/hiring.js';
 import { db, isPostgresConfigured } from '../db/database.js';
 import { requireAuth } from '../auth/auth.js';
@@ -31,34 +34,16 @@ export function registerJobManagementRoutes(
         )
         .all(req.user.org_id);
 
-      const rows = db
-        .prepare(
-          `
-      SELECT
-        i.id as interview_id,
-        i.job_id,
-        i.state,
-        c.org_id as candidate_org_id,
-        j.org_id as job_org_id,
-        r.json as report_json,
-        r.manual_decision
-      FROM interviews i
-      JOIN candidates c ON i.candidate_id = c.id
-      JOIN jobs j ON i.job_id = j.id
-      LEFT JOIN reports r ON r.interview_id = i.id
-      WHERE (j.org_id = ? OR c.org_id = ?)
-        AND (c.deleted_at IS NULL AND c.name != '[DELETED_DPDP]')
-    `,
-        )
-        .all(req.user.org_id, req.user.org_id);
-
+      const [rows, paused] = await Promise.all([
+        readOutcomes(req.user.org_id),
+        closedJobs(req.user.org_id),
+      ]);
       const rowsByJob = new Map();
       for (const r of rows) {
         if (!rowsByJob.has(r.job_id)) rowsByJob.set(r.job_id, []);
         rowsByJob.get(r.job_id).push(r);
       }
 
-      const paused = await closedJobs(req.user.org_id);
       const enrichedJobs = jobs.map((job) => {
         const { selectedCutoff, borderlineCutoff } = normalizeThresholds(
           job.selected_threshold,
@@ -270,6 +255,8 @@ export function registerJobManagementRoutes(
       const committed = await persistJobToPostgres(updated);
       if (studio && isPostgresConfigured() && !committed)
         return res.status(503).json({ error: 'Could not confirm the interview update.' });
+      if (!studio && (committed || !isPostgresConfigured()))
+        await prepareAdaptive(updated, getProviderForOrg, trackUsage);
       if (studio) await storeStudio(jobId, jobId, studio, previous?.version);
       res.json(updated);
     } catch (err) {

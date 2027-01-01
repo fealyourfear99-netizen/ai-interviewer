@@ -37,12 +37,14 @@ export async function authorizedDownload(url: string, fallbackFilename: string):
 }
 
 export function setStoredSession(token: string): void {
+  clearDashboardReads();
   localStorage.removeItem('token');
   localStorage.removeItem(USER_KEY);
   localStorage.removeItem(ORG_KEY);
   localStorage.setItem(TOKEN_KEY, token);
 }
 export function clearStoredSession(): void {
+  clearDashboardReads();
   try {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem('token');
@@ -86,12 +88,15 @@ export async function apiFetch<T = unknown>(url: string, options: RequestOptions
     }
   }
 
+  const mutation = !skipAuth && !['GET', 'HEAD'].includes((options.method ?? 'GET').toUpperCase());
+  if (mutation) clearDashboardReads();
   const res = await resilientFetch(url, {
     ...rest,
     headers,
     body,
   });
 
+  if (mutation || res.status === 401 || res.status === 403) clearDashboardReads();
   const contentType = res.headers.get('content-type') || '';
   const data = contentType.includes('application/json')
     ? ((await res.json().catch(() => ({}))) as Record<string, unknown>)
@@ -115,4 +120,39 @@ export async function apiFetch<T = unknown>(url: string, options: RequestOptions
   }
 
   return data as T;
+}
+
+// Only these small workspace reads can be shared across routes. Never store
+// dashboard data in persistent browser storage or a shared HTTP cache.
+type DashboardPath = '/jobs' | '/usage' | '/billing/balance' | '/org/responses?view=overview';
+const dashboardReads = new Map<DashboardPath, { expires: number; value: Promise<unknown> }>();
+let reader: string | null = null;
+export function clearDashboardReads() {
+  dashboardReads.clear();
+  reader = null;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === TOKEN_KEY || event.key === null) clearDashboardReads();
+  });
+  window.addEventListener('pagehide', clearDashboardReads);
+}
+
+export function dashboardRead<T>(url: DashboardPath, fresh = false): Promise<T> {
+  const token = getStoredToken();
+  if (reader !== token) clearDashboardReads();
+  if (!token) return apiFetch<T>(url);
+  reader = token;
+  const cached = dashboardReads.get(url);
+  if (!fresh && cached && cached.expires > Date.now()) return cached.value as Promise<T>;
+  const value = apiFetch<T>(url, { cache: 'no-store' });
+  const entry = { expires: Date.now() + 10000, value };
+  dashboardReads.set(url, entry);
+  const drop = () => {
+    if (dashboardReads.get(url) === entry) dashboardReads.delete(url);
+  };
+  value.catch(drop);
+  setTimeout(drop, 10000);
+  return value;
 }

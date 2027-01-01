@@ -23,7 +23,7 @@ import { CompareCandidatesModal } from '@/components/app/candidates/CompareCandi
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import PillNav from '@/components/reactbits/PillNav';
-import { apiFetch, authorizedDownload } from '@/lib/api';
+import { apiFetch, dashboardRead, authorizedDownload } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 import type { EnrichedInterviewRow, JobRecord } from '@/types/app';
 
@@ -67,7 +67,7 @@ export function CandidatesPage() {
     setLoadError(false);
     setLoading(true);
     const endpoint = jobId ? `/jobs/${encodeURIComponent(jobId)}/interviews` : '/org/responses';
-    Promise.all([apiFetch<JobRecord[]>('/jobs'), apiFetch<EnrichedInterviewRow[]>(endpoint)])
+    Promise.all([dashboardRead<JobRecord[]>('/jobs'), apiFetch<EnrichedInterviewRow[]>(endpoint)])
       .then(([j, r]) => {
         if (request !== latestRequest.current) return;
         if (!Array.isArray(j) || !Array.isArray(r)) throw new Error('Invalid candidate response');

@@ -162,6 +162,8 @@ export function BlogPage() {
                   isSafeUrl(articleDetail.cover_image, false, false) && (
                     <img
                       src={articleDetail.cover_image}
+                      loading="lazy"
+                      decoding="async"
                       alt={articleDetail.title}
                       className="mt-5 max-h-[380px] w-full rounded-[14px] border border-[var(--border)] object-cover"
                     />

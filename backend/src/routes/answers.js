@@ -1,3 +1,4 @@
+import { preparedQuestions } from '../interview/prepared.js';
 import {
   changeInterviewSession,
   candidateScorecard,
@@ -45,10 +46,15 @@ export function registerAnswersRoutes(
         return res.status(400).json({ error: 'Please attach your resume before starting.' });
       }
 
+      // Read outside the transaction so a missing optional store can't abort a turn.
+      const prepared = await preparedQuestions(
+        db.prepare('SELECT * FROM jobs WHERE id=?').get(interview.job_id),
+      );
       const nextStep = await changeInterviewSession(rawToken, (session) =>
         processInterviewTurn({
           interviewId: session.interview.id,
           candidateText: answerText,
+          prepared,
           questionIndex: req.body.questionIndex,
           session,
         }),

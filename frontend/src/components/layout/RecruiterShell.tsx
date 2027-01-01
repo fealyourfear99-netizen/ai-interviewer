@@ -24,7 +24,7 @@ import BranchedMenu, { type BranchedMenuGroup } from '@/components/reactbits/Bra
 import { MagicBentoGroup, MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
-import { apiFetch } from '@/lib/api';
+import { dashboardRead } from '@/lib/api';
 import { Brand } from './Brand';
 
 interface RecruiterShellProps {
@@ -139,18 +139,22 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    apiFetch<{ creditsRemaining?: number }>('/billing/balance')
+    let active = true;
+    dashboardRead<{ creditsRemaining?: number }>('/billing/balance')
       .then((res) => {
-        if (typeof res?.creditsRemaining === 'number') {
+        if (active && typeof res?.creditsRemaining === 'number') {
           setCredits(res.creditsRemaining);
         }
       })
       .catch(() => {});
-    apiFetch<Array<unknown>>('/org/responses')
+    dashboardRead<{ total: number }>('/org/responses?view=overview')
       .then((res) => {
-        if (Array.isArray(res)) setResponsesCount(res.length);
+        if (active && typeof res?.total === 'number') setResponsesCount(res.total);
       })
       .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [isAuthenticated, location.pathname]);
 
   if (loading) {

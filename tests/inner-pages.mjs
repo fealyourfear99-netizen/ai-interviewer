@@ -47,10 +47,13 @@ try {
         completed_count: 11 - i,
       })),
     };
+    const requests = [];
     await p.route('**/*', (r) => {
       const u = new URL(r.request().url());
       if (u.origin !== origin) return r.abort();
       if (!['fetch', 'xhr'].includes(r.request().resourceType())) return r.continue();
+      if (new URL(p.url()).pathname === '/app')
+        requests.push(u.pathname.replace(/^\/api\//, '/') + u.search);
       if (u.pathname === '/api/auth/supabase/config' && p.url().includes('/admin?guest'))
         return r.fulfill({ json: { isConfigured: true } });
       if (['/api/admin/auth/email-link', '/api/candidate/sign-in'].includes(u.pathname))
@@ -85,7 +88,7 @@ try {
           },
         ],
         usage: { totalJobs: 1, completedInterviews: 4 },
-        'org/responses': [],
+        'org/responses': { total: 0, completed: 0, average: null, counts: {}, recent: [] },
         'billing/balance': { creditsRemaining: 10, plan: 'free_trial' },
         'admin/stats': { stats },
         'admin/activities': {
@@ -142,6 +145,14 @@ try {
         await p.getByRole('heading', { name: 'Accounts', exact: true }).waitFor();
       }
       if (path === 'app') {
+        for (const endpoint of ['/jobs', '/org/responses?view=overview', '/billing/balance']) {
+          assert.equal(
+            requests.filter((path) => path === endpoint).length,
+            1,
+            JSON.stringify(requests),
+          );
+        }
+        assert.ok(!requests.includes('/org/responses'));
         assert.equal(await p.locator('#workshop-role').inputValue(), 'job1');
         await p.getByRole('button', { name: 'Invite', exact: true }).click();
         await p.getByRole('button', { name: 'Close share modal' }).click();

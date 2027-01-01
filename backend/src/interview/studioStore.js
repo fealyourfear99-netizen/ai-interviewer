@@ -44,6 +44,8 @@ export async function loadStudio(id, client = pool()) {
   if (record.id !== id) throw Error('Invalid studio record');
   return { version: row.version, state: record.state };
 }
+// Private role drafts must never resolve as an approved Studio plan or a candidate attempt.
+export const draftId = (job) => 'adaptive:' + job;
 export async function storeStudio(job, id, state, version, client = pool()) {
   const payload = encryptApiKey(JSON.stringify({ id, state }));
   const rows =
@@ -51,7 +53,7 @@ export async function storeStudio(job, id, state, version, client = pool()) {
       ? await runSql(
           client,
           'INSERT INTO studio_records(id, job_id, interview_id, version,payload) VALUES(?,?,?,1,?) ON CONFLICT(id) DO NOTHING RETURNING version',
-          [id, job, id === job ? null : id, payload],
+          [id, job, id === job || id === draftId(job) ? null : id, payload],
         )
       : await runSql(
           client,

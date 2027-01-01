@@ -422,7 +422,7 @@
 }
 .fh-process {
   display: grid;
-  grid-template-columns: 1.13fr 1fr;
+  grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
   gap: 28px;
   align-items: center;
 }
@@ -486,6 +486,11 @@
   margin-inline: auto;
   width: min(100%, 470px);
   padding-bottom: 24px;
+}
+.fh-invite img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1402 / 1122;
 }
 .fh-invite figcaption {
   position: absolute;
@@ -630,7 +635,7 @@
     max-width: 39ch;
   }
   .fh-process {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .fh-invite {
     width: min(78%, 330px);

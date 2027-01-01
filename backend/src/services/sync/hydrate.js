@@ -185,13 +185,9 @@ export async function hydrateOrgResponsesFromPostgres(orgId) {
         await hydrateOrgJobsFromPostgres(orgId);
         const pool = getPostgresPool();
 
-        const candRes = await pool.query(
-          `SELECT DISTINCT c.* FROM candidates c
-         LEFT JOIN interviews i ON i.candidate_id = c.id
-         LEFT JOIN jobs j ON i.job_id = j.id
-         WHERE c.org_id = $1 OR j.org_id = $1`,
-          [orgId],
-        );
+        const candRes = await pool.query(`SELECT c.* FROM candidates c WHERE c.org_id = $1`, [
+          orgId,
+        ]);
         db.transaction(() => {
           for (const c of candRes.rows) {
             db.prepare(
@@ -220,7 +216,7 @@ export async function hydrateOrgResponsesFromPostgres(orgId) {
           `SELECT i.* FROM interviews i
          LEFT JOIN jobs j ON i.job_id = j.id
          LEFT JOIN candidates c ON i.candidate_id = c.id
-         WHERE j.org_id = $1 OR c.org_id = $1
+         WHERE j.org_id = $1 AND c.org_id = $1
          ORDER BY COALESCE(i.ended_at, i.started_at, i.expires_at) DESC NULLS LAST
          LIMIT 200`,
           [orgId],

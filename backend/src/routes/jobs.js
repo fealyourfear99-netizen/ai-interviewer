@@ -1,3 +1,5 @@
+import { prepareAdaptive } from '../interview/prepared.js';
+import { getProviderForOrg, trackUsage } from '../interview/engine.js';
 import { preparePlan } from './studio.js';
 import { storeStudio, runSql, pool } from '../interview/studioStore.js';
 import crypto from 'crypto';
@@ -5,7 +7,6 @@ import { db, isPostgresConfigured } from '../db/database.js';
 import { requireAuth } from '../auth/auth.js';
 import { createRateLimiter } from '../middleware/rateLimit.js';
 import { draftRoleField } from '../ai/roleDraft.js';
-import { getProviderForOrg } from '../interview/engine.js';
 import { logActivity } from '../services/platform/activityService.js';
 import { persistJobToPostgres } from '../services/supabaseLiveSync.js';
 
@@ -154,6 +155,7 @@ export function registerJobsRoutes(app) {
         });
       }
 
+      if (!studio) await prepareAdaptive(created, getProviderForOrg, trackUsage);
       if (studio) {
         try {
           await storeStudio(jobId, jobId, studio, null);

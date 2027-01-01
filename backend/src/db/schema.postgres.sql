@@ -482,6 +482,13 @@ CREATE TABLE IF NOT EXISTS leetcode_problems (
 -- ==============================================================================
 -- Optimized B-Tree Indexes for High Performance Queries
 -- ==============================================================================
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS selected_threshold INTEGER DEFAULT 70;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS borderline_threshold INTEGER DEFAULT 50;
+CREATE INDEX IF NOT EXISTS idx_fh_jobs_org_created ON jobs(org_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_fh_interviews_job_candidate ON interviews(job_id, candidate_id);
+CREATE INDEX IF NOT EXISTS idx_fh_interviews_candidate ON interviews(candidate_id);
+CREATE INDEX IF NOT EXISTS idx_fh_turns_ordered ON turns(interview_id, idx);
+CREATE INDEX IF NOT EXISTS idx_fh_usage_org ON usage_events(org_id);
 CREATE INDEX IF NOT EXISTS idx_pg_interviews_token ON interviews(token_hash);
 CREATE INDEX IF NOT EXISTS idx_pg_turns_interview ON turns(interview_id);
 CREATE INDEX IF NOT EXISTS idx_pg_candidates_org ON candidates(org_id);

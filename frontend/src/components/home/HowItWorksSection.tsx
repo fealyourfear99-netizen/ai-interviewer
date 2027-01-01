@@ -1,5 +1,5 @@
 import { SectionLink } from '../layout/SectionLink';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { ArrowRight, ChevronRight, ClipboardList, FileCheck2, AudioLines } from 'lucide-react';
 
@@ -31,6 +31,25 @@ const steps = [
 ];
 
 export function HowItWorksSection() {
+  const figure = useRef<HTMLElement>(null);
+  const [nearby, setNearby] = useState(false);
+  useEffect(() => {
+    if (!figure.current || !('IntersectionObserver' in window)) {
+      setNearby(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setNearby(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '160px 0px' },
+    );
+    observer.observe(figure.current);
+    return () => observer.disconnect();
+  }, []);
   const [selected, setSelected] = useState(0);
   const { preview, icon: Icon, action, section } = steps[selected];
   return (
@@ -59,12 +78,17 @@ export function HowItWorksSection() {
           ))}
         </ol>
       </div>
-      <figure className="fh-invite">
+      <figure ref={figure} className="fh-invite">
         <img
           width="1402"
           height="1122"
           alt="Priya answering the first interview question at home"
-          src={new URL('../../assets/priya-interview.webp', import.meta.url).href}
+          style={{ visibility: nearby ? 'visible' : 'hidden' }}
+          decoding="async"
+          loading="lazy"
+          src={
+            nearby ? new URL('../../assets/priya-interview.webp', import.meta.url).href : undefined
+          }
         />
         <figcaption id="interview-step-preview" aria-live="polite" aria-atomic="true">
           <SectionLink section={section}>
