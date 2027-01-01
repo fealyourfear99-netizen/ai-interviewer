@@ -76,6 +76,7 @@ export class GeminiProvider {
     timeoutMs = 20000,
     maxRetries = 3,
     context = {},
+    responseSchema,
   }) {
     if (!this.apiKey) {
       return this._simulateResponse(systemPrompt, messages, context);
@@ -99,6 +100,7 @@ export class GeminiProvider {
         const requestBody = {
           contents,
           generationConfig: {
+            ...(responseSchema ? { responseSchema } : {}),
             temperature,
             ...(context.roleDraft && model === 'gemini-3-flash-preview'
               ? { thinkingConfig: { thinkingLevel: 'minimal' } }

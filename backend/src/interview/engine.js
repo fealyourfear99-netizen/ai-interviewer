@@ -1,5 +1,5 @@
 import { researchSession } from './researchStore.js';
-import { evidenceForProbe, groundedProbe } from './companyKnowledge.js';
+import { evidenceForProbe, groundedProbe, probeSchema } from './companyKnowledge.js';
 import { intentOf, assistance, localProbe, readQuestion } from './brain.js';
 import crypto from 'crypto';
 import fs from 'fs';
@@ -288,7 +288,7 @@ export async function processInterviewTurn({
 Facts: ${JSON.stringify(evidence)}`
       : '';
     let aiResult;
-    if (planned && !probe) {
+    if (planned && (!probe || (research && !evidence.length))) {
       parsedQuestion = { ...planned };
     } else {
       aiResult = await provider.generate({
@@ -301,7 +301,8 @@ Use the entire history to avoid repeats. Ask one short spoken question ending in
 ${probe ? 'Choose action probe only for a concrete unresolved point in the latest reply. Refer to an actual detail. For a brief answer seek an example, for a strong answer test a failure mode or tradeoff. If sufficiently covered choose advance to a different skill.' : 'Choose action advance. Ask about a fresh required skill. Never revisit a skip.'}
 ${grounding}
 Add an action field (advance or probe) to the required JSON.`,
-        timeoutMs: evidence.length ? 7000 : 4000,
+        ...(evidence.length ? { responseSchema: probeSchema } : {}),
+        timeoutMs: evidence.length ? 9000 : 4000,
         maxRetries: 0,
         messages,
         temperature: 0.3,

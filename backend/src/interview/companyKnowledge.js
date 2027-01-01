@@ -120,7 +120,8 @@ const words = (s) =>
     clean(s)
       .toLowerCase()
       .match(/[\p{L}\p{N}+#]{3,}/gu)
-      ?.filter((w) => !stop.has(w)) || [],
+      ?.filter((w) => !stop.has(w))
+      .map((w) => (w.length > 4 && /[^siu]s$/.test(w) ? w.slice(0, -1) : w)) || [],
   );
 
 // Short role-specific corpora: rank distinct term matches and down-weight ubiquitous terms.
@@ -227,6 +228,27 @@ export function evidenceForProbe(passages, answer, last) {
   return ranked.length ? ranked : retrieve(passages, last?.text, 1);
 }
 
+export const probeSchema = {
+  type: 'OBJECT',
+  properties: {
+    action: { type: 'STRING', enum: ['probe', 'advance'] },
+    source: { type: 'INTEGER', description: 'One-based fact number, or zero to advance.' },
+    quote: {
+      type: 'STRING',
+      description:
+        'Short literal phrase from the latest candidate answer. Reuse verbatim inside the question. Empty to advance.',
+    },
+    question: {
+      type: 'STRING',
+      description:
+        'One practical spoken question using the quoted phrase and grounded in that fact. End with a question mark.',
+    },
+    skill: { type: 'STRING' },
+    level: { type: 'INTEGER' },
+  },
+  required: ['action', 'source', 'quote', 'question', 'skill', 'level'],
+};
+
 export function groundedProbe(raw, answer, evidence) {
   try {
     const { quote, source, question } = JSON.parse(
@@ -234,6 +256,7 @@ export function groundedProbe(raw, answer, evidence) {
     );
     const phrase = clean(quote).toLowerCase();
     return (
+      !unsafe.test(question) &&
       clean(question).toLowerCase().includes(phrase) &&
       phrase.length >= 3 &&
       phrase.length <= 120 &&

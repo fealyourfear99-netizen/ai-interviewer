@@ -125,7 +125,10 @@ test('tenant isolation, stale approval, draft gating, encrypted snapshot and six
   assert.equal(first.question, questions[0].question);
   await action(update(active, 'clear'));
   let calls = 0;
-  t.mock.method(GeminiProvider.prototype, 'generate', async ({ systemPrompt }) => {
+  t.mock.method(GeminiProvider.prototype, 'generate', async ({ systemPrompt, responseSchema }) => {
+    assert.ok(
+      responseSchema.required.includes('quote') && responseSchema.required.includes('source'),
+    );
     calls++;
     assert.match(systemPrompt, /Redis stores reports/);
     assert.doesNotMatch(systemPrompt, /rooftop/);
