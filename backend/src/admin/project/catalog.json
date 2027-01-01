@@ -770,6 +770,13 @@
         "how": "Use the approved brief in n8n Question Studio and import the review. Keep the signed webhook in draft.",
         "check": "Run n8n manually. Import six reviewed questions and verify the approved opening on preview.",
         "stage": "Pending"
+      },
+      {
+        "id": "RAG5",
+        "title": "Calibrate partial answers",
+        "how": "The preview gave full marks for a client idempotency key and retries without explaining server enforcement. Compare blind human ratings for partial, complete and contradictory answers against fixed role criteria.",
+        "check": "For duplicate submissions, distinguish mentioning retries from actually enforcing one debit. Require evidence per criterion and verify multiple valid solutions.",
+        "stage": "Pending"
       }
     ],
     "links": [

@@ -161,15 +161,13 @@ export function registerCompanyResearch(app) {
         ),
       );
     } catch (err) {
-      res
-        .status(err.publicMessage ? err.status : err.status === 409 ? 409 : 502)
-        .json({
-          error:
-            err.publicMessage ||
-            (err.status === 409
-              ? 'Research changed. Reload to review.'
-              : 'Research unavailable. Retry or use public notes. Your current plan is unchanged.'),
-        });
+      res.status(err.publicMessage ? err.status : err.status === 409 ? 409 : 502).json({
+        error:
+          err.publicMessage ||
+          (err.status === 409
+            ? 'Research changed. Reload to review.'
+            : 'Research unavailable. Retry or use public notes. Your current plan is unchanged.'),
+      });
     }
   }
   app.get(url, requireAuth, handle);

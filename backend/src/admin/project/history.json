@@ -358,5 +358,41 @@
     "commit": "ebb9f51a4ada86c6f634357b019e271e0d9682aa",
     "definition": "0c1ca4b38690e2e9f2cc2e894f3c7c2c94fa6a109706dcc9b71adb7f6341fd21",
     "evidence": "Production www.flexhire.live authenticated synthetic tests. Sales 3 easy spoken 15m plus Q2 hard 7m, SQL editor and confirm SQL Q1 ready, MERN 30m 1 code checked 5 MCQ 2 voice adaptive saved. Reproduced runner, mixed format, content and 6Q preview issues. After ebb9f51 reload card and saved preview both showed 8 with matching modes and times. Zero invites. 156 offline pytest, studio-chat, tsc and isolated Vite passed. Groq limits observed. No candidate run or accuracy certification."
+  },
+  {
+    "id": "RAG1",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2027-01-01T14:17:13.022Z",
+    "commit": "97072a56bbbd5c0b8d22ccc862a4cf92255a74e3",
+    "definition": "0ee284281701cd6483aed35acd696ff27826f9e1970972f3b50881e56bbaa478",
+    "evidence": "Apify Free mock passed including paid plan rejection, single-page limit and robots setting. APIFY_TOKEN absent from the local project and preview. Live crawl and 24h cache reuse still required."
+  },
+  {
+    "id": "RAG2",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2027-01-01T14:17:13.075Z",
+    "commit": "97072a56bbbd5c0b8d22ccc862a4cf92255a74e3",
+    "definition": "9c1b1d15437b97dfca82231d88c7882b493a1a280b5776ce0f4ffa864c233ec8",
+    "evidence": "Local isolation and conflict tests passed. Preview on Supabase saved selected notes, a six-question Gemini draft and an approved replacement. Approval persisted across reload. RLS enabled, anon and authenticated lack direct SELECT."
+  },
+  {
+    "id": "RAG3",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2027-01-01T14:17:13.128Z",
+    "commit": "97072a56bbbd5c0b8d22ccc862a4cf92255a74e3",
+    "definition": "4bfa81fbf7907c22139b6d117792eab0963220051f86f3321d8f7e5d29469c49",
+    "evidence": "Preview 97072a5 resumed the ongoing test. Q5 referenced lost response right after commit and reconnect. Matched all six answers on reload, one report, one completion receipt, 1 to 0 test credits after two submits. Candidate and recruiter views passed at 390 and 1440 px."
+  },
+  {
+    "id": "RAG4",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2027-01-01T14:17:13.177Z",
+    "commit": "97072a56bbbd5c0b8d22ccc862a4cf92255a74e3",
+    "definition": "37f88ca5259d35c5898ddeba891aff90bda302297c6ebf84b25de74d9dd490b5",
+    "evidence": "Existing n8n manual execution 11 produced six ready questions at 96.5/100. Imported the result, approved it, and verified the exact opening on Vercel preview. Signed bridge remains unpublished."
   }
 ]
