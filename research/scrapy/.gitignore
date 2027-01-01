@@ -1,0 +1,7 @@
+build/
+*.egg-info/
+*.egg
+.scrapy/
+scrapinghub.yml
+*.jl
+*.json

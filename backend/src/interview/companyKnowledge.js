@@ -17,6 +17,8 @@ export const clean = (s) =>
     : '';
 
 export function publicPage(value) {
+  if (typeof value !== 'string' || value.length > 250 || /[?#\\]/.test(value))
+    invalid('Use a public HTTPS company page.');
   let u;
   try {
     u = new URL(value);
@@ -32,66 +34,15 @@ export function publicPage(value) {
     u.search ||
     u.hash ||
     isIP(host) ||
+    /(?:^|[\/_-])(?:token|secret|password|key|oauth|invite|verify)(?:[\/_-]|$)/i.test(u.pathname) ||
     !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i.test(host) ||
     /\.(?:local|internal|localhost|home|test|example|invalid|arpa|onion)$/i.test(host) ||
-    !/^\/(?:[\w-]{1,48}\/?){0,4}$/.test(u.pathname) ||
+    !/^\/(?:[\w-]{1,48}(?:\/[\w-]{1,48}){0,3}\/?)?$/.test(u.pathname) ||
     u.href.length > 250 ||
     /\/(?:admin|login|profile|account|auth|reset|invite|private|api|i)(?:\/|$)/i.test(u.pathname)
   )
     invalid('Use a public HTTPS company page without credentials, filters or private paths.');
   return u;
-}
-
-// No application server fetches an arbitrary URL. Only the fixed Apify actor receives a public page.
-export async function crawl(url, token, request = fetch) {
-  const page = publicPage(url);
-  if (!token) invalid('Apify is not connected. Paste public notes instead.', 503);
-  const headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
-  const api = 'https://api.apify.com/v2/';
-  const profile = await request(api + 'users/me', {
-    headers,
-    redirect: 'error',
-    signal: AbortSignal.timeout(5000),
-  });
-  const account = profile.ok && (await profile.json()).data;
-  if (
-    !account ||
-    !/^free(?:\b|_)/i.test(account.plan?.id || account.plan?.name || '') ||
-    account.isPayingCustomer === true
-  )
-    invalid('Apify Free could not be verified. No crawl started. Use public notes instead.', 503);
-  const response = await request(
-    api +
-      'acts/apify~website-content-crawler/run-sync-get-dataset-items?timeout=35&limit=1&fields=url,text,metadata',
-    {
-      method: 'POST',
-      headers,
-      redirect: 'error',
-      signal: AbortSignal.timeout(40000),
-      body: JSON.stringify({
-        startUrls: [{ url: page.href }],
-        crawlerType: 'cheerio',
-        respectRobotsTxtFile: true,
-        maxCrawlDepth: 0,
-        maxCrawlPages: 1,
-        maxResults: 1,
-        maxRequestRetries: 0,
-        saveMarkdown: false,
-        saveHtml: false,
-        saveScreenshots: false,
-      }),
-    },
-  );
-  if (!response.ok) invalid('Apify could not read this page. Paste public notes instead.', 502);
-  const [row] = await response.json();
-  if (
-    !row?.text ||
-    [row.url, row.metadata?.loadedUrl]
-      .filter(Boolean)
-      .some((link) => publicPage(link).origin !== page.origin)
-  )
-    invalid('No readable text on that domain. Try another public page.');
-  return row.text.slice(0, 30000);
 }
 
 export function chunks(text) {
@@ -111,7 +62,7 @@ export function chunks(text) {
 }
 
 const stop = new Set(
-  'this that which what when with your about from their they where then have will would should could these some into used using system company'.split(
+  'the and for are you how can our has had one who why was its out not need each use ask those this that which what when with your about from their they where then have will would should could these some into used using system company'.split(
     ' ',
   ),
 );
@@ -255,15 +206,20 @@ export function groundedProbe(raw, answer, evidence) {
       raw.replace(/^\x60{3}(json)?|\x60{3}$/gi, '').trim(),
     );
     const phrase = clean(quote).toLowerCase();
+    if (
+      !Number.isInteger(source) ||
+      !evidence[source - 1] ||
+      phrase.length < 3 ||
+      phrase.length > 120
+    )
+      return false;
+    const literal = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const exact = new RegExp('(?:^|[^\\p{L}\\p{N}])' + literal + '(?=$|[^\\p{L}\\p{N}])', 'iu');
     return (
       !unsafe.test(question) &&
-      clean(question).toLowerCase().includes(phrase) &&
-      phrase.length >= 3 &&
-      phrase.length <= 120 &&
-      clean(answer).toLowerCase().includes(phrase) &&
-      Number.isInteger(source) &&
-      source >= 1 &&
-      source <= evidence.length
+      exact.test(clean(question)) &&
+      exact.test(clean(answer)) &&
+      retrieve([evidence[source - 1]], question).length === 1
     );
   } catch {
     return false;

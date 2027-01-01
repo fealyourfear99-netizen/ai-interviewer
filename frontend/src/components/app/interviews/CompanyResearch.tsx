@@ -7,13 +7,15 @@ type Plan = {
   url: string | null;
   questions: { question: string; skill: string }[];
   origin: string;
+  provider?: string;
 };
 type Research = {
   key: string;
   version: number;
   crawler: boolean;
+  pendingUrl?: string;
   studio: boolean;
-  source?: { url: string | null; time: number; passages: string[] };
+  source?: { provider?: string; url: string | null; time: number; passages: string[] };
   draft?: Plan;
   active?: Plan;
 };
@@ -63,11 +65,23 @@ export function CompanyResearch({ id }: { id: string }) {
         setBrief(JSON.stringify(output.brief, null, 2));
         return;
       }
-      const saved = await apiFetch<Research>(endpoint, options);
+      let saved = await apiFetch<Research>(endpoint, options);
+      if (
+        action === 'source' &&
+        extra.url &&
+        saved.pendingUrl === new URL(String(extra.url)).href
+      ) {
+        setData(saved);
+        setPending('collect');
+        saved = await apiFetch<Research>(endpoint, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'collect', key: saved.key, version: saved.version }),
+        });
+      }
       setData(saved);
       setBrief('');
       setResult('');
-      if (['load', 'source', 'clear'].includes(action)) {
+      if (['load', 'source', 'collect', 'upload', 'clear'].includes(action)) {
         setSelected([]);
         setNotes('');
         setUrl('');
@@ -119,8 +133,8 @@ export function CompanyResearch({ id }: { id: string }) {
               {data.crawler ? (
                 <>
                   <p>
-                    Only use pages you have permission to read. Apify receives this URL only. Reused
-                    for 24 hours.
+                    Only use pages you have permission to read. Scrapy Cloud receives only the URL
+                    and stores the public page extract. We reuse the result for 24 hours.
                   </p>
                   <button
                     type="button"
@@ -132,8 +146,42 @@ export function CompanyResearch({ id }: { id: string }) {
                   </button>
                 </>
               ) : (
-                <p>Apify isn't connected. Paste public notes to continue.</p>
+                <p>Cloud reading is off. Import a Scrapy file or paste public notes.</p>
               )}
+              <details>
+                <summary className="cursor-pointer underline">Import a Scrapy file</summary>
+                <p className="my-2">
+                  Choose a single-page JSON export. Check the facts before using them. Uploaded
+                  files are unverified.
+                </p>
+                <input
+                  className="max-w-full"
+                  type="file"
+                  accept=".json,application/json"
+                  aria-label="Scrapy JSON export"
+                  onChange={async (e) => {
+                    const file = e.currentTarget.files?.[0];
+                    e.currentTarget.value = '';
+                    if (!file) return;
+                    try {
+                      if (file.size > 160000) throw Error();
+                      const rows = JSON.parse(await file.text());
+                      if (
+                        !Array.isArray(rows) ||
+                        rows.length !== 1 ||
+                        typeof rows[0]?.text !== 'string' ||
+                        typeof rows[0]?.url !== 'string'
+                      )
+                        throw Error();
+                      await run('upload', { url: rows[0].url, notes: rows[0].text });
+                    } catch {
+                      setProblem(
+                        'Choose one Scrapy JSON export with a URL and text, up to 160 KB.',
+                      );
+                    }
+                  }}
+                />
+              </details>
             </div>
             <div className="space-y-2">
               <label className="block font-medium">
@@ -157,10 +205,30 @@ export function CompanyResearch({ id }: { id: string }) {
               </button>
             </div>
           </div>
+          {data.pendingUrl && (
+            <div className="space-y-2">
+              <p>
+                Checking {data.pendingUrl}. Your previous research stays in place until the page is
+                ready.
+              </p>
+              <button type="button" className="r1-btn-secondary" onClick={() => run('collect')}>
+                Check result
+              </button>
+              <button type="button" className="ml-3 underline" onClick={() => run('dismiss')}>
+                Dismiss
+              </button>
+            </div>
+          )}
           {data.source && (
             <>
               <h3 className="font-semibold">
-                Choose up to 12 facts · {data.source.url || 'Your notes'} ·{' '}
+                Choose up to 12 facts ·{' '}
+                {data.source.provider === 'scrapy-import'
+                  ? 'Unverified file · '
+                  : data.source.provider === 'scrapy-cloud'
+                    ? 'Scrapy Cloud · '
+                    : ''}
+                {data.source.url || 'Your notes'} ·{' '}
                 {new Date(data.source.time).toLocaleDateString()}
               </h3>
               <div className="max-h-60 space-y-2 overflow-auto">
@@ -301,11 +369,13 @@ export function CompanyResearch({ id }: { id: string }) {
       )}
       <p role="status">
         {pending
-          ? pending === 'source'
-            ? 'Reading source…'
-            : pending === 'gemini' || pending === 'studio'
-              ? 'Preparing six questions…'
-              : 'Updating research…'
+          ? pending === 'collect'
+            ? 'Checking Scrapy Cloud… You can reopen this role to check the result.'
+            : pending === 'source'
+              ? 'Reading source…'
+              : pending === 'gemini' || pending === 'studio'
+                ? 'Preparing six questions…'
+                : 'Updating research…'
           : ''}
       </p>
       {problem && (

@@ -1,3 +1,4 @@
+import { collectPage, freeProject, schedulePage } from '../interview/scrapyCloud.js';
 import { requireAuth } from '../auth/auth.js';
 import { adminStore } from '../db/adminStore.js';
 import { createRateLimiter } from '../middleware/rateLimit.js';
@@ -6,7 +7,6 @@ import { getProviderForOrg, trackUsage } from '../interview/engine.js';
 import { readResearch, researchEnabled, supported } from '../interview/researchStore.js';
 import {
   chunks,
-  crawl,
   invalid,
   publicPage,
   researchBrief,
@@ -21,7 +21,8 @@ function view(state, version) {
     source: state.source,
     draft: state.draft,
     active: state.active,
-    crawler: Boolean(process.env.APIFY_TOKEN),
+    crawler: Boolean(freeProject()),
+    pendingUrl: state.pending?.url,
     studio: process.env.RESEARCH_N8N_ACTIVE === '1' && Boolean(process.env.RESEARCH_SIGNING_KEY),
   };
 }
@@ -77,17 +78,54 @@ export async function researchAction(user, jobId, body) {
   const action = body.action;
   if (action === 'source') {
     const url = body.url ? publicPage(body.url).href : null;
-    if (url && state.source?.url === url && Date.now() - state.source.time < 86400000)
+    if (
+      url &&
+      state.source?.provider === 'scrapy-cloud' &&
+      state.source.url === url &&
+      Date.now() - state.source.time < 86400000
+    )
       return view(state, version);
     if (!url && (typeof body.notes !== 'string' || body.notes.length > 6000))
       invalid('Paste up to 6,000 characters.');
     if (url) {
-      if (!process.env.APIFY_TOKEN) invalid('Apify is not connected. Use public notes.', 503);
+      const config = freeProject();
+      if (!config) invalid('Scrapy Cloud is not connected. Use public notes.', 503);
+      if (state.pending?.url === url && Date.now() - state.pending.time < 900000)
+        return view(state, version);
       await reserve(user, 'crawl', 3);
+      state.pending = { url, job: await schedulePage(url, config), time: Date.now() };
+    } else {
+      state.source = { url: null, time: Date.now(), passages: chunks(body.notes) };
+      delete state.pending;
+      delete state.draft;
     }
-    const text = url ? await crawl(url, process.env.APIFY_TOKEN) : body.notes;
-    state.source = { url, time: Date.now(), passages: chunks(text) };
+  } else if (action === 'upload') {
+    const url = publicPage(body.url).href;
+    if (typeof body.notes !== 'string' || body.notes.length > 30000)
+      invalid('Choose a single page export with up to 30,000 characters.');
+    state.source = {
+      url,
+      provider: 'scrapy-import',
+      passages: chunks(body.notes),
+      time: Date.now(),
+    };
+    delete state.pending;
     delete state.draft;
+  } else if (action === 'dismiss') {
+    delete state.pending;
+  } else if (action === 'collect') {
+    const config = freeProject();
+    if (!config || !state.pending) invalid('Start a new public page check first.', 409);
+    const text = await collectPage(state.pending, config);
+    if (text === null) return view(state, version);
+    state.source = {
+      url: state.pending.url,
+      provider: 'scrapy-cloud',
+      time: Date.now(),
+      passages: chunks(text),
+    };
+    delete state.draft;
+    delete state.pending;
   } else if (['brief', 'gemini', 'studio', 'import'].includes(action)) {
     const ids = body.selected;
     if (
@@ -124,6 +162,7 @@ export async function researchAction(user, jobId, body) {
     state.draft = {
       passages,
       url: state.source.url,
+      provider: state.source.provider,
       time: state.source.time,
       questions,
       origin: action,
@@ -136,6 +175,7 @@ export async function researchAction(user, jobId, body) {
     delete state.active;
     delete state.draft;
     delete state.source;
+    delete state.pending;
   } else invalid('Choose a research action.');
   await storeStudio(job.id, id, state, version || null);
   return view(state, version + 1);

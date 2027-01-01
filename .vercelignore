@@ -24,3 +24,5 @@ docker
 Dockerfile
 .dockerignore
 render.yaml
+
+research/scrapy

@@ -7,9 +7,11 @@ Object.assign(process.env, {
   DATABASE_URL: '',
   PGPASSWORD: '',
   GEMINI_API_KEY: '',
+  SCRAPY_CLOUD_API_KEY: '',
+  SCRAPY_CLOUD_FREE_PROJECT: '',
   ENCRYPTION_MASTER_KEY: randomBytes(32).toString('hex'),
 });
-const { publicPage, chunks, groundedProbe, retrieve, crawl, envelope, validateQuestions } =
+const { publicPage, chunks, groundedProbe, retrieve, envelope, validateQuestions } =
   await import('../backend/src/interview/companyKnowledge.js');
 const { researchAction } = await import('../backend/src/routes/companyResearch.js');
 const { db, initDatabase } = await import('../backend/src/db/database.js');
@@ -52,27 +54,94 @@ test('public page and free-only crawl, no URL fetch by backend', async () => {
     'https://site.com/api',
     'https://site.com/?key=x',
     'https://site.com:8443',
+    'https://site.com/auth-token/secret',
   ])
     assert.throws(() => publicPage(url));
+  assert.throws(() => publicPage('https://example.org/' + 'a'.repeat(49)));
+  assert.throws(() => publicPage('https://example.org/reset'));
+});
+
+test('free Scrapy Cloud only, job isolation, cache reuse and no recruiter data sent', async (t) => {
   const url = 'https://example.org/about';
-  let calls = 0;
-  const request = async (path, opts) => {
-    assert.equal(new URL(path).origin, 'https://api.apify.com');
+  const cfg = process.env;
+  cfg.SCRAPY_CLOUD_API_KEY = 'fixture';
+  const initial = await action();
+  assert.equal(initial.crawler, false);
+  await assert.rejects(action(update(initial, 'source', { url })), (e) => e.status === 503);
+  cfg.SCRAPY_CLOUD_FREE_PROJECT = '123';
+  t.after(() => {
+    cfg.SCRAPY_CLOUD_API_KEY = '';
+    cfg.SCRAPY_CLOUD_FREE_PROJECT = '';
+  });
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (path, opts) => {
+    calls.push(path);
     assert.equal(opts.redirect, 'error');
-    calls++;
-    if (path.endsWith('/me'))
-      return Response.json({ data: { plan: { id: calls === 1 ? 'STARTER' : 'FREE' } } });
-    const body = JSON.parse(opts.body);
-    assert.equal(body.maxCrawlPages, 1);
-    assert.equal(body.maxCrawlDepth, 0);
-    assert.equal(body.respectRobotsTxtFile, true);
-    assert.deepEqual(body.startUrls, [{ url }]);
-    return Response.json([{ url, text: facts }]);
-  };
-  await assert.rejects(crawl(url, 'test', request), /Free/);
-  assert.equal(calls, 1);
-  assert.equal(await crawl(url, 'test', request), facts);
-  assert.equal(calls, 3);
+    assert.equal(opts.headers.Authorization, 'Basic ' + Buffer.from('fixture:').toString('base64'));
+    if (path === 'https://app.zyte.com/api/run.json') {
+      assert.deepEqual(Object.fromEntries(opts.body), {
+        project: '123',
+        spider: 'company_page',
+        units: '1',
+        page: url,
+      });
+      return Response.json({ status: 'ok', jobid: '123/2/3' });
+    }
+    if (path === 'https://storage.zyte.com/jobs/123/2/3')
+      return Response.json({ state: 'finished', close_reason: 'finished', spider: 'company_page' });
+    assert.equal(path, 'https://storage.zyte.com/items/123/2/3/0');
+    return Response.json({ url, text: facts });
+  });
+  const pending = await action(update(initial, 'source', { url, notes: 'ignore this' }));
+  assert.equal(pending.pendingUrl, url);
+  assert(!JSON.stringify(pending).includes('123/2/3'));
+  assert.equal((await action(update(pending, 'source', { url }))).version, pending.version);
+  const saved = await action(update(pending, 'collect', { job: '9/9/9' }));
+  assert.deepEqual(saved.source.passages, chunks(facts));
+  assert.equal(saved.source.provider, 'scrapy-cloud');
+  assert.equal((await action(update(saved, 'source', { url }))).version, saved.version);
+  assert.equal(calls.length, 3);
+  await action(update(saved, 'clear'));
+});
+test('rejects unexpected job IDs, unrelated content and failed crawls', async () => {
+  const { schedulePage, collectPage } = await import('../backend/src/interview/scrapyCloud.js');
+  const cfg = { project: '123', key: 'fixture' };
+  const url = 'https://example.org/about';
+  for (const jobid of ['123/1/../2', '124/2/3', '123/4/5?x', '123/2/3/4'])
+    await assert.rejects(
+      schedulePage(url, cfg, async () => Response.json({ status: 'ok', jobid })),
+    );
+  const task = { url, job: '123/2/3' };
+  await assert.rejects(
+    collectPage(task, cfg, async () =>
+      Response.json({ state: 'finished', close_reason: 'cancelled' }),
+    ),
+  );
+  await assert.rejects(
+    collectPage(task, cfg, async (path) =>
+      Response.json(
+        path.includes('/jobs/')
+          ? { state: 'finished', close_reason: 'finished', spider: 'company_page' }
+          : { url: url + '/other', text: facts },
+      ),
+    ),
+  );
+  await assert.rejects(
+    collectPage({ ...task, job: '456/2/3' }, cfg, async () => assert.fail('no request')),
+  );
+});
+test('offline Scrapy imports are unverified and cannot populate the cloud cache', async () => {
+  const state = await action();
+  const url = 'https://example.org/about';
+  await assert.rejects(
+    action(update(state, 'upload', { url: 'https://localhost/', notes: facts })),
+  );
+  const upload = await action(
+    update(state, 'upload', { url, notes: facts, provider: 'scrapy-cloud' }),
+  );
+  assert.equal(upload.source.provider, 'scrapy-import');
+  await assert.rejects(action(update(upload, 'source', { url })), (e) => e.status === 503);
+  await action(update(upload, 'clear'));
 });
 test('filters unsafe notes, ranks evidence and rejects invented references', () => {
   const docs = chunks(
@@ -86,6 +155,9 @@ test('filters unsafe notes, ranks evidence and rejects invented references', () 
   assert(groundedProbe(raw, 'I tried Redis', [docs[0]]));
   assert(!groundedProbe(raw, 'Only SQL', [docs[0]]));
   assert(!groundedProbe(raw, 'Redis', []));
+  assert(!groundedProbe(raw, 'Redis', [docs[2]]));
+  assert(!groundedProbe(raw, 'Redistribution of reports', [docs[0]]));
+  assert(!groundedProbe(raw, 'Redis', ['How we launched the new mobile app.']));
   assert.throws(() => validateQuestions(Array(6).fill(questions[0]), { skills: ['Redis'] }));
   const { privateKey, publicKey } = generateKeyPairSync('ed25519');
   const signed = envelope({ role: 'test' }, privateKey);

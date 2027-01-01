@@ -745,8 +745,8 @@
       {
         "id": "RAG1",
         "title": "Public company page",
-        "how": "Read one public page through Apify Free. Limit daily runs and review the filtered facts.",
-        "check": "Observe one live Free crawl and cache hit. Block paid plans, private URLs and secrets.",
+        "how": "Read one permitted page through a confirmed free Scrapy Cloud project. Limit daily runs and review filtered facts. Keep uploaded files separate from the cloud cache.",
+        "check": "Verify the free allocation, one live Scrapy Cloud crawl and a cache hit. Reject unconfigured projects, private URLs and secrets.",
         "stage": "Pending"
       },
       {
@@ -780,7 +780,7 @@
       }
     ],
     "links": [
-      "https://apify.com/apify/website-content-crawler",
+      "https://docs.zyte.com/scrapy-cloud/pricing.html",
       "https://flexhire.app.n8n.cloud/workflow/hICL5S1wRhegbCMV"
     ]
   },
