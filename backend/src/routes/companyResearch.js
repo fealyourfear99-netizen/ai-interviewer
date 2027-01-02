@@ -75,6 +75,9 @@ export async function researchAction(user, jobId, body) {
   if (body === undefined) return view(state, version);
   if (body?.version !== version || body.key !== state.key)
     invalid('Role or research changed. Reload before continuing.', 409);
+  if (state.dispatchUntil > Date.now())
+    invalid('A page check is starting. Reload research in a few seconds.', 409);
+  delete state.dispatchUntil;
   const action = body.action;
   if (action === 'source') {
     const url = body.url ? publicPage(body.url).href : null;
@@ -90,10 +93,21 @@ export async function researchAction(user, jobId, body) {
     if (url) {
       const config = freeProject();
       if (!config) invalid('Scrapy Cloud is not connected. Use public notes.', 503);
-      if (state.pending?.url === url && Date.now() - state.pending.time < 900000)
-        return view(state, version);
-      await reserve(user, 'crawl', 3);
-      state.pending = { url, job: await schedulePage(url, config), time: Date.now() };
+      if (state.pending?.url === url) return view(state, version);
+      if (state.pending) invalid('Check or dismiss the pending page first.', 409);
+
+      // Claim this version before consuming quota or scheduling on another instance.
+      // The lease outlives the seven-second HTTP timeout and expires after a crash.
+      const dispatchUntil = Date.now() + 30_000;
+      await storeStudio(job.id, id, { ...state, dispatchUntil }, version || null);
+      try {
+        await reserve(user, 'crawl', 3);
+        if (Date.now() >= dispatchUntil) invalid('Page check expired. Reload research.', 409);
+        state.pending = { url, job: await schedulePage(url, config), time: Date.now() };
+      } finally {
+        await storeStudio(job.id, id, state, version + 1);
+      }
+      return view(state, version + 2);
     } else {
       state.source = { url: null, time: Date.now(), passages: chunks(body.notes) };
       delete state.pending;

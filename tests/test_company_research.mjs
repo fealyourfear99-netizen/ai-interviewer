@@ -92,16 +92,62 @@ test('free Scrapy Cloud only, job isolation, cache reuse and no recruiter data s
     assert.equal(path, 'https://storage.zyte.com/items/123/2/3/0');
     return Response.json({ url, text: facts });
   });
-  const pending = await action(update(initial, 'source', { url, notes: 'ignore this' }));
+  const request = update(initial, 'source', { url, notes: 'ignore this' });
+  const attempts = await Promise.allSettled([action(request), action(request)]);
+  assert.equal(calls.length, 1, 'only one cloud job may start for concurrent clicks');
+  const pending = attempts.find((a) => a.status === 'fulfilled').value;
+  assert.equal(attempts.find((a) => a.status === 'rejected').reason.status, 409);
+  assert.equal(
+    db.prepare("SELECT count(*) AS n FROM platform_activities WHERE action='research.crawl'").get()
+      .n,
+    1,
+  );
   assert.equal(pending.pendingUrl, url);
   assert(!JSON.stringify(pending).includes('123/2/3'));
   assert.equal((await action(update(pending, 'source', { url }))).version, pending.version);
+  await assert.rejects(
+    action(update(pending, 'source', { url: 'https://example.org/products' })),
+    (e) => e.status === 409,
+  );
   const saved = await action(update(pending, 'collect', { job: '9/9/9' }));
   assert.deepEqual(saved.source.passages, chunks(facts));
   assert.equal(saved.source.provider, 'scrapy-cloud');
   assert.equal((await action(update(saved, 'source', { url }))).version, saved.version);
   assert.equal(calls.length, 3);
   await action(update(saved, 'clear'));
+});
+test('failed dispatch releases the role, expired reservations recover and in-flight work is protected', async (t) => {
+  process.env.SCRAPY_CLOUD_API_KEY = 'fixture';
+  process.env.SCRAPY_CLOUD_FREE_PROJECT = '123';
+  t.after(() => {
+    process.env.SCRAPY_CLOUD_API_KEY = '';
+    process.env.SCRAPY_CLOUD_FREE_PROJECT = '';
+  });
+  const { storeStudio } = await import('../backend/src/interview/studioStore.js');
+  const initial = await action();
+  await storeStudio(
+    'j',
+    'research:j',
+    { key: initial.key, dispatchUntil: Date.now() - 1 },
+    initial.version,
+  );
+  const url = 'https://example.org/products';
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    calls++;
+    if (calls === 1) {
+      const busy = await action();
+      assert(!('dispatchUntil' in busy));
+      await assert.rejects(action(update(busy, 'clear')), (e) => e.status === 409);
+      return new Response(null, { status: 503 });
+    }
+    return Response.json({ status: 'ok', jobid: '123/2/4' });
+  });
+  await assert.rejects(action(update(await action(), 'source', { url })), (e) => e.status === 502);
+  const retry = await action(update(await action(), 'source', { url }));
+  assert.equal(retry.pendingUrl, url);
+  assert.equal(calls, 2);
+  await action(update(retry, 'dismiss'));
 });
 test('rejects unexpected job IDs, unrelated content and failed crawls', async () => {
   const { schedulePage, collectPage } = await import('../backend/src/interview/scrapyCloud.js');
