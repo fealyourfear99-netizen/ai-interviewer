@@ -11,7 +11,7 @@
     "build": "node scripts/build-frontend.mjs",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "vercel-build": "node scripts/build-vercel.mjs",
-    "test": "node tests/project-tree.mjs && node tests/run_tests.js && node tests/test_interview_turns.js && node tests/test_security.mjs",
+    "test": "node tests/project-tree.mjs && node tests/run_tests.js && node tests/test_interview_turns.js && node tests/test_rag_scoring.mjs && node tests/test_security.mjs",
     "mcp": "node mcp/server.js",
     "mcp:http": "node mcp/server.js --http",
     "mcp:test": "node tests/test_mcp_server.js",

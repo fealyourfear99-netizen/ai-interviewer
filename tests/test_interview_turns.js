@@ -61,17 +61,26 @@ assert.notEqual(
   QUESTION_RUBRIC_MAP.microservices.required_points,
 );
 const pairs = pairQuestions(turns);
+const points = new Map(
+  pairs.map(({ question_turn }) => [question_turn, ['Implementation', 'Tradeoff']]),
+);
+const mark = (turn, id, quote, missing) => ({
+  id,
+  verdict: missing ? 'missing' : 'met',
+  source: missing ? '' : turn + '.1',
+  quote: missing ? '' : quote,
+});
 const assessments = pairs
   .map(({ question_turn }, i) => ({
     question_turn,
     criteria: [
-      { point: 'Implementation', source: i === 4 ? null : question_turn + '.1' },
-      { point: 'Tradeoff', source: i === 3 || i === 4 ? null : question_turn + '.1' },
+      mark(question_turn, 1, 'Recorded', i === 4),
+      mark(question_turn, 2, 'answer ' + (i + 1), i === 3 || i === 4),
     ],
   }))
   .reverse();
 const evaluate = (assessments) =>
-  enforceStrictScoringAudit({ question_evaluations: scoreAnswers(pairs, assessments) });
+  enforceStrictScoringAudit({ question_evaluations: scoreAnswers(pairs, assessments, points) });
 const replay = evaluate(assessments);
 assert.deepEqual(
   replay.question_evaluations.map((q) => q.coverage_score),
@@ -79,12 +88,12 @@ assert.deepEqual(
 );
 assert.equal(replay.overall_score, 75);
 assert.equal(replay.scoring_breakdown.skipped_or_unknown_count, 0);
-assert.equal(replay.question_evaluations[0].criteria[0].quote, 'Recorded answer 1');
+assert.equal(replay.question_evaluations[0].criteria[0].quote, 'Recorded');
 // Exercise both the immediate candidate response and the report loaded on refresh.
 const complete = evaluate(
-  pairs.map(({ question_turn }) => ({
+  pairs.map(({ question_turn }, i) => ({
     question_turn,
-    criteria: [{ point: 'Relevant implementation', source: question_turn + '.1' }],
+    criteria: [mark(question_turn, 1, 'Recorded'), mark(question_turn, 2, 'answer ' + (i + 1))],
   })),
 );
 assert.equal(complete.overall_score, 100);
@@ -103,7 +112,7 @@ for (const [i, row] of refreshed.questions.entries()) {
     question: turns[2 * i].text,
     answer: 'Recorded answer ' + (i + 1),
     score: 100,
-    covered: ['Relevant implementation'],
+    covered: ['Implementation', 'Tradeoff'],
     missing: [],
   });
 }

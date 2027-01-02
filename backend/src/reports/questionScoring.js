@@ -1,3 +1,5 @@
+import { inconsistentDebit } from './rubric.js';
+
 // Only credit evidence found in the answer to this question. Earlier turns can
 // explain a follow-up, but cannot supply its answer.
 const normalize = (value) => value.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -32,7 +34,56 @@ export function evidenceFor(pair) {
   );
 }
 
-export function scoreAnswers(pairs, assessments) {
+// IDs identify the frozen point. A source reference alone does not establish support.
+function verifyCriteria(points, marks, evidence) {
+  if (
+    !Array.isArray(points) ||
+    points.length < 2 ||
+    points.length > 4 ||
+    !Array.isArray(marks) ||
+    marks.length !== points.length
+  )
+    return null;
+  const verified = [];
+  const used = new Set();
+  for (const [index, point] of points.entries()) {
+    const mark = marks.find((m) => m?.id === index + 1);
+    if (!mark) return null;
+    const { verdict, source, quote } = mark;
+    if (verdict === 'missing') {
+      if (source !== '' || quote !== '') return null;
+      verified.push({ point, verdict, quote: null });
+      continue;
+    }
+    if (
+      !['met', 'contradicted'].includes(verdict) ||
+      typeof source !== 'string' ||
+      !Object.hasOwn(evidence, source) ||
+      typeof quote !== 'string'
+    )
+      return null;
+    const phrase = normalize(quote);
+    const sentence = normalize(evidence[source]);
+    if (!/[\p{L}\p{N}]/u.test(phrase) || !sentence.includes(phrase)) return null;
+    // Reject a fragment extracted from inside a larger word.
+    const start = sentence.indexOf(phrase);
+    const end = start + phrase.length;
+    if (
+      (start && /[a-z0-9]/.test(sentence[start - 1]) && /^[a-z0-9]/.test(phrase)) ||
+      (end < sentence.length && /[a-z0-9]/.test(sentence[end]) && /[a-z0-9]$/.test(phrase))
+    )
+      return null;
+    if (verdict === 'met') {
+      const key = phrase.replace(/[.,!?]+$/u, '');
+      if (used.has(key)) return null;
+      used.add(key);
+    }
+    verified.push({ point, verdict, source, quote: quote.trim() });
+  }
+  return inconsistentDebit(points, verified) ? null : verified;
+}
+
+export function scoreAnswers(pairs, assessments, rubrics) {
   const rows = Array.isArray(assessments) ? assessments : [];
   return pairs.map((pair) => {
     const answer = normalize(pair.candidate_answer || '');
@@ -50,22 +101,10 @@ export function scoreAnswers(pairs, assessments) {
       };
     }
     const matches = rows.filter((row) => row?.question_turn === pair.question_turn);
-    const evidence = evidenceFor(pair);
-    const criteria = matches[0]?.criteria;
-    const valid =
+    const verified =
       matches.length === 1 &&
-      Array.isArray(criteria) &&
-      criteria.length >= 1 &&
-      criteria.length <= 4 &&
-      criteria.every(
-        (c) =>
-          typeof c?.point === 'string' &&
-          c.point.trim() &&
-          (c.source === null ||
-            (typeof c.source === 'string' && Object.hasOwn(evidence, c.source))),
-      ) &&
-      new Set(criteria.map((c) => normalize(c.point))).size === criteria.length;
-    if (!valid) {
+      verifyCriteria(rubrics?.get(pair.question_turn), matches[0]?.criteria, evidenceFor(pair));
+    if (!verified) {
       return {
         ...base,
         correctness: 'Needs review',
@@ -76,21 +115,19 @@ export function scoreAnswers(pairs, assessments) {
         technical_notes: 'Question evidence could not be verified.',
       };
     }
-    const verified = criteria.map((c) => ({
-      point: c.point,
-      quote: c.source === null ? null : evidence[c.source],
-    }));
-    const covered = verified.filter((c) => c.quote !== null);
-    const score = Math.round((100 * covered.length) / criteria.length);
+    const covered = verified.filter((c) => c.verdict === 'met');
+    const score = Math.round((100 * covered.length) / verified.length);
     return {
       ...base,
       coverage_score: score,
       correctness_level: score === 100 ? 3 : score >= 50 ? 2 : score ? 1 : 0,
       correctness: score === 100 ? 'Complete' : score ? 'Partial' : 'No supported points',
       covered_points: covered.map((c) => c.point),
-      missing_points: verified.filter((c) => c.quote === null).map((c) => c.point),
+      missing_points: verified
+        .filter((c) => c.verdict !== 'met')
+        .map((c) => (c.verdict === 'contradicted' ? 'Contradicted: ' + c.point : c.point)),
       criteria: verified,
-      technical_notes: `Supported ${covered.length} of ${criteria.length} points for this question.`,
+      technical_notes: `Supported ${covered.length} of ${verified.length} points for this question.`,
     };
   });
 }
@@ -137,7 +174,7 @@ export function enforceStrictScoringAudit(report) {
     overall_summary: summary,
     hiring_clarification: summary,
     scoring_breakdown: {
-      method: 'question_evidence_v2',
+      method: 'fixed_rubric_v3',
       questions_evaluated: questions.length,
       skipped_or_unknown_count: skipped,
       negative_penalty_points: penalty,

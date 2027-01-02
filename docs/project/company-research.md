@@ -22,3 +22,13 @@ The preview uses encrypted, versioned Supabase studio_records with job and inter
 The [signed n8n bridge](https://flexhire.app.n8n.cloud/workflow/xe0yENadSRcdAMQU) is a draft. RESEARCH_SIGNING_KEY is scoped to the preview branch. Leave RESEARCH_N8N_ACTIVE unset. Do not publish the webhook without fresh approval. The existing manual workflow continues to work independently.
 
 Run node --test tests/test_company_research.mjs tests/test_performance.mjs backend/src/interview/brain.test.js and npm run typecheck. Inspect RAG1–RAG5 under Interview AI in the admin project tree. Synthetic interviews verify transport and persistence. Use an independently rated benchmark before relying on automatic scores.
+
+### RAG5 scoring checks
+
+For ordinary interviews the report now uses fixed_rubric_v3. Retry and credit safety questions use a server-defined checklist. The four points are repeat detection, preventing concurrent debits, durable atomic completion and replaying the result. The replay point is omitted for questions about deduction alone. For other topics a separate planning request sees the role and questions without answer fields or the resume. Identical questions within a report share criteria. Across reports the generated criteria may vary.
+
+Only supported points earn credit. Check each criterion against its saved source ID and quote in the recruiter report JSON. Contradictions go in the missing list. A missing source for a claimed point, duplicate evidence or an inconsistent judgment triggers at most one targeted recheck within the time budget. Unresolved evidence holds the overall score for human review. A matching quote proves provenance, not semantic correctness. Existing saved reports are unchanged.
+
+Run `node tests/test_rag_scoring.mjs` for offline coverage. For an authorized live model check, supply GEMINI_API_KEY privately and run `RUN_RAG5_LIVE=1 node tests/rag5_gemini.mjs`. This uses provider quota and an in-memory fixture. It checks a client-only answer, a wrong answer, two valid implementations, a keyword list and an internally contradictory solution against explicit engineering expectations. Repeat per model and log the model actually returned, since fallback may occur.
+
+For independent calibration, obtain blind ratings before showing scores. Compare per-point evidence including alternate implementations. Record disagreements and obtain a second review before drawing accuracy conclusions. The benchmark measures these cases only.
