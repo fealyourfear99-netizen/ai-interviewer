@@ -421,5 +421,32 @@
     "commit": "868f545316f0825e2b51c3475b46634bb53a74e4",
     "definition": "4bfa81fbf7907c22139b6d117792eab0963220051f86f3321d8f7e5d29469c49",
     "evidence": "Preview 868f545. Q2 quoted write an answer segment in PostgreSQL and probed frequent voice chunk writes. Five prepared questions plus one follow-up. Six text answers and six questions matched Supabase and the report after reload. Two finish calls produced one report, one receipt and one test debit. Candidate report checked at 390 and 1440 px. Synthetic workspace removed. Score calibration remains RAG5."
+  },
+  {
+    "id": "RAG1",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2027-01-02T06:41:58.006Z",
+    "commit": "8969b8cd456928ca9cc5de3ab6eaabb9fd2e39f4",
+    "definition": "59d82333d3c1e9b9d395dcddccb2820c2b6fe4828104d93550cc9f290bda3f82",
+    "evidence": "Preview 8969b8c. Zyte project access confirmed, no deployed spiders. No subscription price visible through MCP or connected Chrome, and no preview key. Local Scrapy extracted two facts from www.flexhire.live. Six spider tests passed. Two concurrent versioned requests issued one mocked job and used one quota entry. Mocked cache, retry and reservation expiry passed. Verify the zero-cost unit in Subscriptions, connect the preview key, deploy company_page and check a hosted job and cache hit."
+  },
+  {
+    "id": "RAG2",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2027-01-02T06:41:58.057Z",
+    "commit": "8969b8cd456928ca9cc5de3ab6eaabb9fd2e39f4",
+    "definition": "9c1b1d15437b97dfca82231d88c7882b493a1a280b5776ce0f4ffa864c233ec8",
+    "evidence": "Vercel preview 8969b8c. Anonymous research request denied with 401. Synthetic recruiter imported the local Scrapy export, selected two public facts and reviewed six Gemini questions. Approved questions matched after reload and the first candidate question matched the draft. Supabase RLS enabled on studio_records. Local research tests covered tenant isolation, stale approval and encrypted snapshots."
+  },
+  {
+    "id": "RAG3",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2027-01-02T06:41:58.107Z",
+    "commit": "8969b8cd456928ca9cc5de3ab6eaabb9fd2e39f4",
+    "definition": "4bfa81fbf7907c22139b6d117792eab0963220051f86f3321d8f7e5d29469c49",
+    "evidence": "Preview 8969b8c. Six synthetic text answers, four prepared questions and two probes. Q4 quoted decouple transcription through a queue and Q6 quoted upsert by unique event ID. All questions and answers matched 12 Supabase turns and the report. Duplicate finish produced one report, one completion receipt and one test debit. Chromium 390 and 1440 px passed reload and opening all six answers. Fixture removed. Automatic 100/100 is not calibration evidence for RAG5."
   }
 ]
