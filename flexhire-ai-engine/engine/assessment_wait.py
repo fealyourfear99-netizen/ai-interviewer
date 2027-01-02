@@ -22,7 +22,9 @@ def bounded(call, budget=None):
     if budget <= 0 or not _slots.acquire(blocking=False):
         return None
     try:
-        future = _workers.submit(copy_context().run, call)
+        context = copy_context()
+        context.run(deadline.set, start + budget)
+        future = _workers.submit(context.run, call)
     except RuntimeError:
         _slots.release()
         return None

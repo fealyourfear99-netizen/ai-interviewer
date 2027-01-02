@@ -8,7 +8,7 @@ from collections import deque
 import re
 import time
 import httpx
-from engine import gemini
+from engine import gemini, assessment_wait
 
 URL = "https://api.groq.com/openai/v1/chat/completions"
 MODEL = "openai/gpt-oss-120b"
@@ -100,6 +100,13 @@ def request(system, data, schema, limit, temperature):
             if res.status_code in (401,403):
                 raise ValueError("Check your Groq key and project access.")
             if res.status_code == 400 and "json_validate_failed" in res.text:
+                end = assessment_wait.deadline.get()
+                if live and not attempt and end is not None and end - time.monotonic() > 0.65:
+                    payload["messages"][0]["content"] += (
+                        " Use short verbatim excerpts. Limit detail to 60 characters, "
+                        "each quote to 120 characters and findings to two items."
+                    )
+                    continue
                 return {}
             if res.status_code != 200:
                 raise ValueError("Groq rejected this request. Check model access and prompt length.")

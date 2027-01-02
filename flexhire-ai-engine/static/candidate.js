@@ -530,6 +530,10 @@ function show(data) {
         const elapsed = Math.round(performance.now() - submittedAt);
         const timing = document.createElement('small');
         timing.textContent = 'Preview · Next question ready in ' + elapsed + ' ms';
+        if (result.previewTiming) {
+          const { setup, runtime } = result.previewTiming;
+          timing.title = `Plan and ticket ${setup} ms · Engine round trip ${runtime} ms`;
+        }
         $('#step').append(document.createElement('br'), timing);
       }
     });

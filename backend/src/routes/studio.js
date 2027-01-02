@@ -221,6 +221,7 @@ export function registerStudio(app) {
       )
         fail(404, 'Unknown action.');
       await initStudio();
+      const reviewStart = performance.now();
       const plan = route === 'rehearse' ? await loadOwnedPlan(job, req.user.org_id) : null;
       const [owned] =
         route === 'rehearse'
@@ -257,6 +258,7 @@ export function registerStudio(app) {
           expires = saved.expires;
           Object.assign(state, { attempt: saved.attempt, offset: saved.offset });
         }
+        const runtimeStart = performance.now();
         const result = await dispatch({
           path: 'candidate/' + action,
           scope: owner,
@@ -266,6 +268,12 @@ export function registerStudio(app) {
         });
         const { attempt, offset, room } = result.state;
         const data = result.data;
+        if (action === 'answer') {
+          data.previewTiming = {
+            setup: Math.round(runtimeStart - reviewStart),
+            runtime: Math.round(performance.now() - runtimeStart),
+          };
+        }
         if (action === 'website') data.rehearsal = true;
         if (data.question) data.draftScope = owner;
         if (attempt?.done) {

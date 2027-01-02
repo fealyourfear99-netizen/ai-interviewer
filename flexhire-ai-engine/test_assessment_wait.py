@@ -86,3 +86,22 @@ def test_short_partial_answer_uses_candidate_words(monkeypatch):
     question="Explain a cache hit and a miss."
     assert assess(question,"A cache hit returns the stored data.")["probe"]
     assert not assess(question,"The cache contains my email and phone.")["probe"]
+
+
+def test_validation_retry_shares_live_deadline(monkeypatch):
+    from engine import groq
+    import httpx
+    calls=[]
+    class Stub:
+        def post(self,*args,**kwargs):
+            calls.append(kwargs["json"]["messages"][0]["content"])
+            return httpx.Response(400,text="json_validate_failed")
+    monkeypatch.setattr(groq,"assessment_client",Stub)
+    monkeypatch.setattr(groq,"key",lambda:"test")
+    monkeypatch.setattr(groq,"reserve",lambda:None)
+    def request():
+        return groq.request("test",{},controller.Assessment.model_json_schema(),600,0)
+    assert assessment_wait.bounded(request)=={}
+    assert len(calls)==2 and calls[1]!=calls[0]
+    assert assessment_wait.bounded(request,0.5)=={}
+    assert len(calls)==3
