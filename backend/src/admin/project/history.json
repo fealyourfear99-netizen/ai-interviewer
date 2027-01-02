@@ -448,5 +448,14 @@
     "commit": "8969b8cd456928ca9cc5de3ab6eaabb9fd2e39f4",
     "definition": "4bfa81fbf7907c22139b6d117792eab0963220051f86f3321d8f7e5d29469c49",
     "evidence": "Preview 8969b8c. Six synthetic text answers, four prepared questions and two probes. Q4 quoted decouple transcription through a queue and Q6 quoted upsert by unique event ID. All questions and answers matched 12 Supabase turns and the report. Duplicate finish produced one report, one completion receipt and one test debit. Chromium 390 and 1440 px passed reload and opening all six answers. Fixture removed. Automatic 100/100 is not calibration evidence for RAG5."
+  },
+  {
+    "id": "RAG5",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2027-01-02T11:39:47.117Z",
+    "commit": "94e1f3e3cef8b6acfc4028851867e7eaee85ba64",
+    "definition": "db4d7ac0615db3976205bc17ff159ed3ad6eeab1152956b7d570701dd71dd590",
+    "evidence": "Technical check on ea0b268. Real Gemini 3.5 Flash Lite and 3 Flash Preview scored tests/rag5_gemini.mjs cases 25/0/100/100/0/25. Keyword list previously got 100. Both lock and unique receipt solutions passed. Synthetic six-turn-pair Vercel interview scored 42 with 12 Supabase turns, one report and one debit on retry. Chromium 390/1440 reload matched all answers and points. Human order A>B>C differed from C100>A25>B0. A can race and B double charges. Use docs/project/rag5-review.md for RAG6. No broad calibration claim. Fixture removed."
   }
 ]
