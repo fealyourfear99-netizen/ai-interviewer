@@ -93,6 +93,13 @@
         "how": "Bound model waiting time across retries, retain evidence when unavailable and avoid late writes.",
         "check": "Verify timeout, stale response isolation, and live adaptive transitions. Report observed end-to-end latency separately from model wait.",
         "stage": "Pending"
+      },
+      {
+        "id": "Q13",
+        "title": "Investigate intermittent gateway and browser delays",
+        "how": "Correlate browser, authentication, gateway, engine and final report times with non-sensitive request IDs. Include a second network and preserve submission idempotency.",
+        "check": "Identify the cause of the observed 15 to 20 second stalls and verify the fix in repeated production rehearsals including report completion.",
+        "stage": "Pending"
       }
     ],
     "links": []
