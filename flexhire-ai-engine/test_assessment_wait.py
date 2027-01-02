@@ -94,7 +94,7 @@ def test_validation_retry_shares_live_deadline(monkeypatch):
     calls=[]
     class Stub:
         def post(self,*args,**kwargs):
-            calls.append(kwargs["json"]["messages"][0]["content"])
+            calls.append(kwargs["json"]["response_format"]["type"])
             return httpx.Response(400,text="json_validate_failed")
     monkeypatch.setattr(groq,"assessment_client",Stub)
     monkeypatch.setattr(groq,"key",lambda:"test")
@@ -102,6 +102,6 @@ def test_validation_retry_shares_live_deadline(monkeypatch):
     def request():
         return groq.request("test",{},controller.Assessment.model_json_schema(),600,0)
     assert assessment_wait.bounded(request)=={}
-    assert len(calls)==2 and calls[1]!=calls[0]
+    assert calls==["json_schema","json_object"]
     assert assessment_wait.bounded(request,0.5)=={}
     assert len(calls)==3

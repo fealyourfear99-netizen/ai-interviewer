@@ -102,9 +102,14 @@ def request(system, data, schema, limit, temperature):
             if res.status_code == 400 and "json_validate_failed" in res.text:
                 end = assessment_wait.deadline.get()
                 if live and not attempt and end is not None and end - time.monotonic() > 0.65:
+                    # Do not replay the same rejected structured generation.
+                    # The caller still validates every field and both reference IDs.
+                    payload["response_format"] = {"type":"json_object"}
                     payload["messages"][0]["content"] += (
-                        " Use short verbatim excerpts. Limit detail to 60 characters, "
-                        "each quote to 120 characters and findings to two items."
+                        " Return one JSON object matching the following schema exactly. "
+                        "Use short verbatim excerpts. Limit detail to 60 characters, "
+                        "each quote to 120 characters and findings to two items. "
+                        + json.dumps(schema, separators=(",",":"))
                     )
                     continue
                 return {}
