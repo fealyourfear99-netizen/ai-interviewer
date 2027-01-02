@@ -9,7 +9,7 @@ from typing import Literal
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field, ConfigDict
-from engine import memory, performance
+from engine import memory, performance, assessment_wait
 from engine import formats, timing, controller, journal
 import copy, hashlib
 from engine.jd import MATCH, pattern
@@ -78,7 +78,7 @@ ALIASES = {
     "machine learning":r"machine learning|ml",
     "sql":r"sql|postgresql|mysql|sqlite",
 }
-UNSAFE = re.compile(r"@|https?://|www\.|\+?\d[\d -]{8,}\d|password|api.?key|gsk_|ignore.{0,40}(?:instruction|prompt|previous|above)|system (?:message|prompt)|give me|score me|(\b(?:approve|publish|hire me|select me|reject|assistant|instructions?|gender|caste|religion|age|marital|disability|nationality|address|birth|phone|email)\b)",re.I)
+UNSAFE = re.compile(r"@|https?://|www\.|\+?\d[\d -]{8,}\d|password|api.?key|gsk_|ignore.{0,40}(?:instruction|prompt|previous|above)|system (?:message|prompt)|give me|score me|(\b(?:approve|publish|hire me|select me|reject|assistant|instructions?|gender|caste|religion|age|marital|disability|nationality|address(?![ ]spaces?\b)|birth|phone|email)\b)",re.I)
 ACTION = re.compile(r"\b(?:developed|implemented|built|led|managed|delivered|designed|deployed|created|improved|automated|maintained|wrote|integrated|reduced|increased|optimized|analysed|analyzed|tested|used|trained|migrated|configured|resolved|launched|supported|conducted|negotiated|coordinated|worked on|contributed|built)\b",re.I)
 
 
@@ -101,8 +101,13 @@ def criteria(plan):
 
 def model(name, payload, schema):
     try:
-        raw=generate((PROMPTS/(name+".v1.md")).read_text(encoding="utf8"),
-                     payload,schema.model_json_schema(),600,temperature=0)
+        task=(PROMPTS/(name+".v1.md")).read_text(encoding="utf8")
+        if name=="assessment":
+            task=(PROMPTS/"outcome.v1.md").read_text(encoding="utf8")+"\n"+task
+            data=copy.deepcopy(payload)
+            raw=assessment_wait.bounded(lambda:generate(task,data,schema.model_json_schema(),600,temperature=0))
+        else:
+            raw=generate(task,payload,schema.model_json_schema(),600,temperature=0)
         return schema.model_validate(raw)
     except (ValueError,TypeError,TimeoutError):
         return None

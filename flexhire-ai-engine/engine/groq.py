@@ -2,6 +2,8 @@
 import json
 import math
 import threading
+from contextlib import nullcontext
+from functools import lru_cache
 from collections import deque
 import re
 import time
@@ -11,6 +13,14 @@ from engine import gemini
 URL = "https://api.groq.com/openai/v1/chat/completions"
 MODEL = "openai/gpt-oss-120b"
 LABEL = "Groq · GPT-OSS 120B"
+
+
+@lru_cache(maxsize=1)
+def assessment_client():
+    # Reuse TLS connections. Authorization is supplied per request only.
+    return httpx.Client(timeout=httpx.Timeout(6,connect=2),trust_env=False,
+                        limits=httpx.Limits(max_connections=2,max_keepalive_connections=2,
+                                            keepalive_expiry=45))
 
 
 # Local burst control. Provider headers remain authoritative for shared accounts.
@@ -42,6 +52,7 @@ def request(system, data, schema, limit, temperature):
         raise ValueError("Remove credentials from the draft before retrying.")
     # Fully required schemas allow constrained generation. ActionPlan has optional fields.
     constrained = schema.get("title") in {"Batch","MixedBatch","Quiz","Critique","Classification","Decision","Proposal","Choices","Recommendation","Assessment"}
+    constrained = constrained or schema.get("title") == "Verdicts"
     payload = {
         "model": MODEL,
         "messages": [{"role": "system", "content": system},
@@ -55,7 +66,7 @@ def request(system, data, schema, limit, temperature):
     stats = gemini.metrics.get()
     # A live answer blocks the candidate. Keep longer retries for authoring only.
     live = schema.get("title") == "Assessment"
-    with httpx.Client(timeout=httpx.Timeout(6,connect=2) if live else 40, trust_env=False) as client:
+    with (nullcontext(assessment_client()) if live else httpx.Client(timeout=40,trust_env=False)) as client:
         for attempt in range(3):
             if stats is not None:
                 stats["calls"] += 1

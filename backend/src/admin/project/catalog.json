@@ -79,6 +79,20 @@
         "how": "Return only the authorized next turn after accepting a submission. Check retries, clock and candidate privacy.",
         "check": "One request for each normal transition, no duplicate advancement, and live timed candidate preview on a saved plan. Report actual latency separately.",
         "stage": "Pending"
+      },
+      {
+        "id": "Q11",
+        "title": "Descriptive answer benchmark",
+        "how": "Use pre-labelled synthetic full, incomplete and incorrect explanations. Keep reference labels out of the provider request.",
+        "check": "Exceed 90% exact outcome agreement on at least 1000 descriptive answers. Report per-class counts, batching and a separate individual check.",
+        "stage": "Pending"
+      },
+      {
+        "id": "Q12",
+        "title": "Limit live assessment latency",
+        "how": "Bound model waiting time across retries, retain evidence when unavailable and avoid late writes.",
+        "check": "Verify timeout, stale response isolation, and live adaptive transitions. Report observed end-to-end latency separately from model wait.",
+        "stage": "Pending"
       }
     ],
     "links": []

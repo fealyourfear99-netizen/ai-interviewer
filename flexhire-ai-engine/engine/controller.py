@@ -2,9 +2,10 @@
 from typing import Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from engine import memory as recall, timing, performance
+from engine import memory as recall, timing, performance, assessment_wait
 from engine.quality import similar
 import re
+from time import monotonic
 
 EDGES = {
     "PLAN":{"ASK","EVALUATE"}, "ASK":{"LISTEN"}, "LISTEN":{"EVALUATE"},
@@ -78,6 +79,16 @@ def clarification(a, detail, answer, angle):
     return None
 
 
+def record_assessment(row,review,answer,unsafe):
+    if review.outcome in ("unclear","conflict"):
+        return
+    findings=performance.grounded(review.findings,answer[:1600],unsafe)
+    # A contradictory model suggestion must not look like verified correctness.
+    if review.outcome=="incorrect" and findings.get("Correctness",{}).get("rating")=="Met":
+        del findings["Correctness"]
+    row["findings"]=findings
+
+
 def review_probe(a,q,source,answer,model,unsafe):
     row=a["memory"]["turns"][-1]
     if not (a["adaptive"] and a["ai"] and row.get("eligible")) or len(answer.split())<5:
@@ -92,9 +103,8 @@ def review_probe(a,q,source,answer,model,unsafe):
         review=model("assessment",payload,Assessment)
     except (TimeoutError,ValueError):
         return
-    if (review and review.questionId==q["questionId"] and review.evidenceId==row["ref"]
-            and review.outcome not in ("unclear","conflict")):
-        row["findings"]=performance.grounded(review.findings,answer[:1600],unsafe)
+    if review and review.questionId==q["questionId"] and review.evidenceId==row["ref"]:
+        record_assessment(row,review,answer,unsafe)
 
 
 def evaluate(a,q,source,answer,model,unsafe):
@@ -110,19 +120,25 @@ def evaluate(a,q,source,answer,model,unsafe):
     payload=dict(questionId=q["questionId"],evidenceId=ref,question=q["text"][:1500],skill=topic,
                  criteria=performance.criteria(source),secondsRemaining=int(timing.remaining(a)),
                  difficulty=q.get("difficulty"),answer=answer[:1600],previous=memory)
-    for attempt in range(2):
-        try:review=model("assessment",payload,Assessment)
-        except (TimeoutError,ValueError):review=None
-        if review is None:return None,"AI unavailable · recruiter review"
-        if review.questionId==q["questionId"] and review.evidenceId==ref:break
-    else:return None,"Unverified reference ID · recruiter review"
-    if review.outcome!="unclear":
-        a["memory"]["turns"][-1]["findings"]=performance.grounded(review.findings,answer[:1600],unsafe)
+    deadline=assessment_wait.deadline.set(monotonic()+assessment_wait.LIMIT)
+    try:
+        for attempt in range(2):
+            try:review=model("assessment",payload,Assessment)
+            except (TimeoutError,ValueError):review=None
+            if review is None:return None,"AI unavailable · recruiter review"
+            if review.questionId==q["questionId"] and review.evidenceId==ref:break
+        else:return None,"Unverified reference ID · recruiter review"
+    finally:
+        assessment_wait.deadline.reset(deadline)
+    record_assessment(a["memory"]["turns"][-1],review,answer,unsafe)
     if review.outcome=="incorrect":return None,"incorrect · move on"
     if a["topics"].get(topic,0)>=a.get("topicLimit",2):return None,"Topic depth limit"
     detail=review.detail.strip()
     if len(detail)<3 or detail.casefold() not in answer[:1600].casefold() or unsafe.search(detail):
-        return None,"Unverified reference · move on"
+        # Only fill a missing reference. Reject any fabricated quote.
+        if detail or review.outcome!="partial" or len(answer.strip())>90:
+            return None,"Unverified reference · move on"
+        detail=answer.strip()
     earlier=None
     revisit=recall.revisit(a,answer) if review.outcome=="strong" else None
     if revisit:
