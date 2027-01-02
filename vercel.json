@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "regions": ["syd1"],
   "functions": {
     "api/prompt_runtime.py": {
       "includeFiles": "flexhire-ai-engine/{*.py,engine/**/*.py,engine/prompts/*.md,static/**}",

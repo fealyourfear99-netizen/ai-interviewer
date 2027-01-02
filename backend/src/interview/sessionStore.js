@@ -7,13 +7,14 @@ import { getPostgresPool, withTransaction } from '../db/postgres.js';
 const localLocks = new Map();
 const tokenHash = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
-async function readSession(token, client, lock = false) {
+async function readSession(token, client, lock = false, includeTurns = true) {
   const hash = tokenHash(token);
   const sql = 'SELECT * FROM interviews WHERE token_hash = ';
   const interview = client
     ? (await client.query(sql + '$1' + (lock ? ' FOR UPDATE' : ''), [hash])).rows[0]
     : db.prepare(sql + '?').get(hash);
   if (!interview) throw Object.assign(new Error('Invalid interview invitation.'), { status: 404 });
+  if (!includeTurns) return { interview, client };
   const turnsSql = 'SELECT * FROM turns WHERE interview_id = ';
   const order = ' ORDER BY idx, created_at, id';
   const turns = client
@@ -26,11 +27,15 @@ export function readInterviewSession(token) {
   return readSession(token, isPostgresConfigured() ? getPostgresPool() : null);
 }
 
-export async function changeInterviewSession(token, change) {
+export async function changeInterviewSession(token, change, { includeTurns = true } = {}) {
   if (isPostgresConfigured())
-    return withTransaction(async (client) => change(await readSession(token, client, true)));
+    return withTransaction(async (client) =>
+      change(await readSession(token, client, true, includeTurns)),
+    );
   const previous = localLocks.get(token) || Promise.resolve();
-  const task = previous.catch(() => {}).then(async () => change(await readSession(token, null)));
+  const task = previous
+    .catch(() => {})
+    .then(async () => change(await readSession(token, null, false, includeTurns)));
   localLocks.set(token, task);
   try {
     return await task;

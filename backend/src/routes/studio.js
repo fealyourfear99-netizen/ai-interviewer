@@ -364,68 +364,73 @@ export function registerStudio(app) {
       if (!choices.has(action) && action !== 'website' && route !== 'workspaces/hint')
         fail(404, 'Unknown action.');
       await initStudio();
-      const data = await changeInterviewSession(token, async (session) => {
-        const { interview: i, client } = session;
-        if (!consentFor(i) || !(await candidateAllowed(i)))
-          fail(403, 'Complete the interview checks first.');
-        if (await hiringBlocked(res, i.job_id)) return;
-        const record = await loadStudio(i.id, client);
-        if (i.state === 'report_ready' && record?.state.attempt?.done)
-          return record.state.attempt.receipt;
-        if (i.state !== 'in_progress') fail(409, 'This interview is closed.');
-        const plan = record || (await loadStudio(i.job_id, client));
-        if (!plan) fail(404, 'Prompt interview unavailable.');
-        if (!record && action === 'start') delete plan.state.plan;
-        if (action === 'website' && record?.state.attempt) {
-          const info = await dispatch({
-            path: 'candidate/website',
+      const data = await changeInterviewSession(
+        token,
+        async (session) => {
+          const { interview: i, client } = session;
+          if (!consentFor(i) || !(await candidateAllowed(i)))
+            fail(403, 'Complete the interview checks first.');
+          if (await hiringBlocked(res, i.job_id)) return;
+          const record = await loadStudio(i.id, client);
+          if (i.state === 'report_ready' && record?.state.attempt?.done)
+            return record.state.attempt.receipt;
+          if (i.state !== 'in_progress') fail(409, 'This interview is closed.');
+          const plan = record || (await loadStudio(i.job_id, client));
+          if (!plan) fail(404, 'Prompt interview unavailable.');
+          if (!record && action === 'start') delete plan.state.plan;
+          if (action === 'website' && record?.state.attempt) {
+            const info = await dispatch({
+              path: 'candidate/website',
+              scope: i.id,
+              body: null,
+              state: plan.state,
+            });
+            return res.json({ ...info.data, resuming: true });
+          }
+          if (route === 'workspaces/hint') {
+            const a = record?.state.attempt;
+            const question = a?.queue?.[a.index];
+            if (
+              !question ||
+              a.ready !== a.turn ||
+              body?.turn !== a.turn ||
+              !['repo', 'sql', 'whiteboard', 'notebook', 'code', 'debug', 'hybrid'].includes(
+                question.mode,
+              )
+            )
+              fail(409, 'Open an active task to request a hint.');
+            const step = a.hintUsage?.turn === a.turn ? a.hintUsage.count : 0;
+            if (step >= 2) fail(429, 'Both hints have been used.');
+            const hint = await dispatch({
+              path: route,
+              scope: i.id,
+              body: { mode: question.mode, text: question.text, step },
+            });
+            a.hintUsage = { turn: a.turn, count: step + 1 };
+            await storeStudio(i.job_id, i.id, record.state, record.version, client);
+            return { ...hint.data, count: step + 1 };
+          }
+          const result = await dispatch({
+            path: 'candidate/' + action,
             scope: i.id,
-            body: null,
+            openNext: action === 'answer' && req.body.openNext === true,
+            body: action === 'website' ? null : body || {},
             state: plan.state,
           });
-          return res.json({ ...info.data, resuming: true });
-        }
-        if (route === 'workspaces/hint') {
-          const a = record?.state.attempt;
-          const question = a?.queue?.[a.index];
-          if (
-            !question ||
-            a.ready !== a.turn ||
-            body?.turn !== a.turn ||
-            !['repo', 'sql', 'whiteboard', 'notebook', 'code', 'debug', 'hybrid'].includes(
-              question.mode,
-            )
-          )
-            fail(409, 'Open an active task to request a hint.');
-          const step = a.hintUsage?.turn === a.turn ? a.hintUsage.count : 0;
-          if (step >= 2) fail(429, 'Both hints have been used.');
-          const hint = await dispatch({
-            path: route,
-            scope: i.id,
-            body: { mode: question.mode, text: question.text, step },
-          });
-          a.hintUsage = { turn: a.turn, count: step + 1 };
-          await storeStudio(i.job_id, i.id, record.state, record.version, client);
-          return { ...hint.data, count: step + 1 };
-        }
-        const result = await dispatch({
-          path: 'candidate/' + action,
-          scope: i.id,
-          openNext: action === 'answer' && req.body.openNext === true,
-          body: action === 'website' ? null : body || {},
-          state: plan.state,
-        });
-        if (result.state.attempt && action !== 'website' && action !== 'practice') {
-          if (result.state.attempt.done) await saveFinished(session, result.state, record?.version);
-          else await storeStudio(i.job_id, i.id, result.state, record?.version, client);
-        }
-        if (result.data.question) {
-          const usage = result.state.attempt?.hintUsage;
-          result.data.hintsUsed = usage?.turn === result.data.turn ? usage.count : 0;
-          result.data.draftScope = crypto.createHash('sha256').update(i.id).digest('hex');
-        }
-        return result.data;
-      });
+          if (result.state.attempt && action !== 'website' && action !== 'practice') {
+            if (result.state.attempt.done)
+              await saveFinished(session, result.state, record?.version);
+            else await storeStudio(i.job_id, i.id, result.state, record?.version, client);
+          }
+          if (result.data.question) {
+            const usage = result.state.attempt?.hintUsage;
+            result.data.hintsUsed = usage?.turn === result.data.turn ? usage.count : 0;
+            result.data.draftScope = crypto.createHash('sha256').update(i.id).digest('hex');
+          }
+          return result.data;
+        },
+        { includeTurns: false },
+      );
       if (!res.headersSent) res.json(data);
     }),
   );

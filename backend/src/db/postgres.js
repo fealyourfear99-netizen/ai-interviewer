@@ -17,7 +17,7 @@ export function getPostgresConfig() {
   const databaseUrl = process.env.DATABASE_URL || '';
   const isServerless = Boolean(process.env.VERCEL);
   const maxPool = parseInt(process.env.PG_POOL_MAX || (isServerless ? '2' : '10'), 10);
-  const idleTimeoutMillis = parseInt(
+  let idleTimeoutMillis = parseInt(
     process.env.PG_IDLE_TIMEOUT_MS || (isServerless ? '1500' : '15000'),
     10,
   );
@@ -41,6 +41,16 @@ export function getPostgresConfig() {
       ) {
         parsed.port = '6543';
         connectionString = parsed.toString();
+      }
+      // Keep a warm transaction-pool connection between adjacent answers.
+      // Session-mode connections and explicit operator overrides stay unchanged.
+      if (
+        isServerless &&
+        !process.env.PG_IDLE_TIMEOUT_MS &&
+        parsed.hostname.endsWith('.pooler.supabase.com') &&
+        parsed.port === '6543'
+      ) {
+        idleTimeoutMillis = 15000;
       }
     } catch (_) {
       // Preserve raw URL string if custom parameters cannot be parsed by WHATWG URL.
