@@ -403,5 +403,14 @@
     "commit": "a9c515bd3f6f33816a36fc9ed709519f45648244",
     "definition": "82122b9cf402afb75989980d9b41f020393767fb91eac3a207a493bbb56875a2",
     "evidence": "Production rehearsal on 434cb6a observed 20081 ms total with 4 ms setup and 54 ms engine, plus 15050 ms with 6 ms setup and 1005 ms engine. Final report on a9c515b took over 16 s. External time unresolved. Keep open."
+  },
+  {
+    "id": "Q12",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2027-01-02T17:19:12.027Z",
+    "commit": "2cfce62f05ea076174a1373ebd42708afa3b6a22",
+    "definition": "45c6502fde45f93391fe38511515cc2e0459565b26d7d601a0f18fdc530b7572",
+    "evidence": "167 engine tests passed including timeout isolation, bounded retry and late write prevention. Studio integration passed. Controlled rejection recovered via JSON mode in 797 ms. Production a9c515b Ready and Current. Closed MERN rehearsal, six skips 615-894 ms, React answer to grounded follow-up 1313 ms (543 ms engine), return 1687 ms (898 ms engine). Two provisional partial ratings. 3s budget covers model only. See Q13 for remaining stalls."
   }
 ]
