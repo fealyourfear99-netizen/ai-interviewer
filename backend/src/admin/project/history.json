@@ -367,5 +367,23 @@
     "commit": "efc3303a3e4b7af8c540ec157aa7ff8a6d9dc17d",
     "definition": "91d0bf94b5fb77c89e66f2950944b26c02a6aeec1510007557bde1e1b9dccab1",
     "evidence": "Production efc3303 FlexHire MERN closed role preview. Two completed synthetic runs. All 10 MCQ verdicts matched controls, JavaScript 8/8 then constant zero 3/8. Distinct trade-off and verification probes after fix. T7 and T8 evidence preserved. Q8 requires reviewer judgment. Public link showed hiring closed and real reports empty after initial run. No device or public candidate completion test. node tests/test_studio.mjs cross-org denied, 157 engine tests passed. Slow transitions observed."
+  },
+  {
+    "id": "Q9",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2027-01-02T15:37:20.960Z",
+    "commit": "5cbc27b9635f16a449d5be96adbe8e254c1335dd",
+    "definition": "34bbd24fac07c7c77a449c5a4f598f9356295539139d95e9be4a1ee7901c9e34",
+    "evidence": "Sequential synthetic benchmark_scoring.py. 5000/5000 MCQ, 5000/5000 multi, 120/120 JS submissions across 8 tasks compared to expected verdicts. Separate Groq factual outcome smoke tests before timeout change: baseline 10/20, revised 19/20 with one unavailable or malformed, fresh holdout 12/12. Synthetic only. No population accuracy claim."
+  },
+  {
+    "id": "Q10",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2027-01-02T15:37:22.425Z",
+    "commit": "5cbc27b9635f16a449d5be96adbe8e254c1335dd",
+    "definition": "cb78807de51ed228f912f47dfed395982120c818fbe5f699526d18429afd878e",
+    "evidence": "Production 5cbc27b Ready, closed MERN recruiter preview finished with 8/8 approved JS tests and five correct MCQs. Fixed transitions ms before regional change 3441 3560 3541 4000 3535 3992, after 837 921 801 892 665 899. Adaptive 1812 1483 10088 ms. Outlier remains. UI submit to rendered workspace, not audio or public proctored sessions. test_studio.mjs six turns, privacy and replay passed. 160 Python tests passed."
   }
 ]
