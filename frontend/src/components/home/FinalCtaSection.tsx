@@ -6,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 export function FinalCtaSection({ onStartTrial }: { onStartTrial: () => void }) {
   const { isAuthenticated } = useAuth();
   return (
-    <section className="fh-finale" aria-labelledby="cta-heading">
+    <section id="get-started" className="fh-finale" aria-labelledby="cta-heading">
       <div className="r1-container">
         <img
           src={new URL('../../assets/interview-at-home.webp', import.meta.url).href}

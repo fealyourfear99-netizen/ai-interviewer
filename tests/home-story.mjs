@@ -104,6 +104,8 @@ try {
     await scroll('#sample-answer');
     for (const score of [86, 82]) {
       await p.getByRole('button', { name: 'Next question' }).click();
+      await player.click();
+      await p.waitForFunction(() => document.querySelector('audio').currentTime > 0);
       assert.match(
         await p.locator('.fh-ratings button[aria-pressed=true]').innerText(),
         new RegExp(String(score)),
@@ -178,6 +180,8 @@ try {
     await scroll('#capabilities');
     assert.equal(await p.locator('#capabilities .fh-template').count(), 3);
     await noOverflow();
+    await scroll('#get-started');
+    assert.ok(await p.locator('#get-started button').isVisible());
     await scroll('#faq');
     await p.getByRole('button', { name: /Who reviews/ }).click();
     await p.getByText(/hiring team reads/).waitFor();
