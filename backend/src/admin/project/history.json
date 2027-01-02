@@ -385,5 +385,23 @@
     "commit": "5cbc27b9635f16a449d5be96adbe8e254c1335dd",
     "definition": "cb78807de51ed228f912f47dfed395982120c818fbe5f699526d18429afd878e",
     "evidence": "Production 5cbc27b Ready, closed MERN recruiter preview finished with 8/8 approved JS tests and five correct MCQs. Fixed transitions ms before regional change 3441 3560 3541 4000 3535 3992, after 837 921 801 892 665 899. Adaptive 1812 1483 10088 ms. Outlier remains. UI submit to rendered workspace, not audio or public proctored sessions. test_studio.mjs six turns, privacy and replay passed. 160 Python tests passed."
+  },
+  {
+    "id": "Q11",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2027-01-02T17:08:24.293Z",
+    "commit": "434cb6aa09d1fea986f6f54305c016fb876eb7a0",
+    "definition": "2534455d5ddf5e9574c2d5bccf5263a69d34c35663d34ec4b1853c7781a7765a",
+    "evidence": "Groq GPT-OSS 120B labelled synthetic English controls, 26 groups x 40 answers. 993/1040 exact (95.48%). Strong 405/416, partial 196/208, incorrect 392/416. One incorrect called strong. Weakest topic bug reproduction 25/40. Separate single-turn controller 12/15 before address-space fix and 15/15 after, median 657 ms. See flexhire-ai-engine/score_descriptive.py. No real candidate accuracy claim."
+  },
+  {
+    "id": "Q13",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2027-01-02T17:18:54.453Z",
+    "commit": "a9c515bd3f6f33816a36fc9ed709519f45648244",
+    "definition": "82122b9cf402afb75989980d9b41f020393767fb91eac3a207a493bbb56875a2",
+    "evidence": "Production rehearsal on 434cb6a observed 20081 ms total with 4 ms setup and 54 ms engine, plus 15050 ms with 6 ms setup and 1005 ms engine. Final report on a9c515b took over 16 s. External time unresolved. Keep open."
   }
 ]
