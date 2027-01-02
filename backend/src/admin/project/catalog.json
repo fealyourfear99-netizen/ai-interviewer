@@ -777,6 +777,14 @@
         "how": "The preview gave full marks for a client idempotency key and retries without explaining server enforcement. Compare blind human ratings for partial, complete and contradictory answers against fixed role criteria.",
         "check": "For duplicate submissions, distinguish mentioning retries from actually enforcing one debit. Require evidence per criterion and verify multiple valid solutions.",
         "stage": "Pending"
+      },
+      {
+        "id": "RAG6",
+        "title": "Review scoring disagreements",
+        "how": "Get an independent blind review of the RAG5 concurrency examples. Compare per-point evidence and resolve why the human order differed from the technical checklist. Repeat across roles, languages and valid alternative approaches.",
+        "check": "Record independent ratings before viewing model scores. Document the decision on each disagreement and measure false full marks, missed correct answers and manual review rates on held-out cases.",
+        "stage": "Pending",
+        "dependsOn": ["RAG5"]
       }
     ],
     "links": [
