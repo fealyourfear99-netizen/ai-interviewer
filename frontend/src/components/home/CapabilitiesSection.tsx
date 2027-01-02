@@ -28,6 +28,11 @@ export function CapabilitiesSection() {
           </Link>
         </div>
         <RoleTemplates
+          examples={{
+            'Data Analyst': 'How would you handle missing values in a new dataset?',
+            'UI/UX Designer': 'Which user problem did your last design solve?',
+            'Sales Executive': 'What would you say if a client pushed back on price?',
+          }}
           items={featured}
           columns={3}
           action={isAuthenticated ? 'View template' : 'Start with this role'}

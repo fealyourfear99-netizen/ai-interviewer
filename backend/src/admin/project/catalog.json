@@ -255,6 +255,13 @@
         "check": "Confirm the demo works without signup, payment or personal data.",
         "stage": "Verify",
         "dependsOn": ["1.7"]
+      },
+      {
+        "id": "WEB1",
+        "title": "First interview scroll story",
+        "how": "Follow the recruiter film, try the sample invitation and audio, explore the feature tree, compare responses and change quantity.",
+        "check": "On desktop and mobile widths verify the nine feature actions, demo, pricing and reachable signup and join routes. Check reduced motion and media fallbacks locally.",
+        "stage": "Pending"
       }
     ],
     "links": []

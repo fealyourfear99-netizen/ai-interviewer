@@ -63,7 +63,7 @@ export function SampleAudio({ clip }: { clip: Clip }) {
   const remaining = ended ? clip.duration : Math.max(0, clip.duration - time);
 
   return (
-    <div className="fh-sample-audio">
+    <div className="fh-sample-audio" data-speaker={playing ? label : undefined}>
       <audio
         ref={player}
         preload="none"

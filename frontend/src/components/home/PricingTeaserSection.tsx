@@ -20,7 +20,14 @@ export function PricingTeaserSection({
     >
       <div className="r1-container">
         <Heading id="pricing-heading" className="font-display text-4xl tracking-tight md:text-5xl">
-          {copy?.title ?? 'Interview pricing'}
+          {copy?.title ??
+            (standalone ? (
+              'Interview pricing'
+            ) : (
+              <>
+                How many <em>interviews</em> do you need?
+              </>
+            ))}
         </Heading>
         <p className="mt-3 text-[var(--muted)]">
           {copy?.summary ?? 'Enter a quantity or compare packs. All prices are in USD.'}

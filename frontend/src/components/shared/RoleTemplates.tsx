@@ -41,11 +41,13 @@ export function RoleTemplates({
   onChoose,
   columns = 2,
   action = 'Use template',
+  examples,
 }: {
   items: Template[];
   onChoose: (item: Template) => void;
   columns?: number;
   action?: string;
+  examples?: Record<string, string>;
 }) {
   if (!items.length)
     return (
@@ -77,7 +79,7 @@ export function RoleTemplates({
                 {category}
               </span>
               <h3>{title}</h3>
-              <p>{skills}</p>
+              <p>{examples?.[title] ? <>“{examples[title]}”</> : skills}</p>
               <button
                 type="button"
                 aria-label={action + ' for ' + title}

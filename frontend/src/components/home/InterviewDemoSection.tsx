@@ -71,8 +71,9 @@ export function InterviewDemoSection() {
   return (
     <section aria-labelledby="example-heading" className="fh-example r1-section">
       <div className="r1-container">
+        <span className="fh-kicker">02 / Interview</span>
         <h2 id="example-heading">
-          Hear a <em>sample interview.</em>
+          Hear the answer. <em>See the evidence.</em>
         </h2>
         <ul className="fh-feature-key" aria-label="Interview features">
           <li>
@@ -128,7 +129,7 @@ export function InterviewDemoSection() {
             <div className="fh-review-title">
               <h3 id="sample-scorecard-heading">Priya’s scorecard</h3>
               <span>
-                86<small> / 100</small>
+                <small>Overall </small>86<small> / 100</small>
               </span>
             </div>
             <div className="fh-ratings">
@@ -144,9 +145,9 @@ export function InterviewDemoSection() {
               ))}
             </div>
             <div className="fh-review-note" aria-live="polite">
-              <strong>AI feedback</strong>
+              <strong>{item.skill} · AI feedback</strong>
               <p>{item.observation}</p>
-              <strong>Ask next</strong>
+              <strong>Suggested follow-up</strong>
               <p>{item.followUp}</p>
             </div>
             <SectionLink className="fh-text-link fh-answer-link" section="sample-answer">

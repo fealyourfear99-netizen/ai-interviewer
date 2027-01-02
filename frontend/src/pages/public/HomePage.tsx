@@ -6,7 +6,7 @@ import { useDocumentHead } from '@/lib/seo';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { HeroSection } from '@/components/home/HeroSection';
-import { revealOnPage } from '@/components/home/pageTurn';
+import { FinalCtaSection } from '@/components/home/FinalCtaSection';
 import { InterviewStory } from '@/components/home/InterviewStory';
 import { PricingTeaserSection } from '@/components/home/PricingTeaserSection';
 import { FaqSection } from '@/components/home/FaqSection';
@@ -39,15 +39,13 @@ export function HomePage() {
       const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches
         ? 'instant'
         : 'smooth';
-      const page = target.closest<HTMLElement>('.fh-book[data-bound] .fh-page');
-      if (page && page !== target) revealOnPage(target, page, behavior);
-      else target.scrollIntoView({ block: 'start', behavior });
+      target.scrollIntoView({ block: 'start', behavior });
     });
     return () => cancelAnimationFrame(frame);
   }, [hash, key, navigate, state, search]);
   const { isAuthenticated } = useAuth();
 
-  const startTrial = () => navigate(isAuthenticated ? '/signin' : '/signup');
+  const startTrial = () => navigate(isAuthenticated ? '/app' : '/signup');
 
   return (
     <div className="fh-home min-h-screen bg-[var(--bg)] text-[var(--text)]">
@@ -58,9 +56,10 @@ export function HomePage() {
         {copy.content && (
           <div className="r1-container whitespace-pre-line break-words py-8">{copy.content}</div>
         )}
-        <InterviewStory onStartTrial={startTrial} />
+        <InterviewStory />
         <PricingTeaserSection />
         <FaqSection />
+        <FinalCtaSection onStartTrial={startTrial} />
       </main>
 
       <SiteFooter />

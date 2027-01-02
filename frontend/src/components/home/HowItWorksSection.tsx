@@ -1,40 +1,23 @@
-import { SectionLink } from '../layout/SectionLink';
 import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Check, Link2, PencilLine, RotateCcw, Headphones } from 'lucide-react';
+import { SectionLink } from '../layout/SectionLink';
 
-import { ArrowRight, ChevronRight, ClipboardList, FileCheck2, AudioLines } from 'lucide-react';
-
-const steps = [
-  {
-    title: 'Choose a role',
-    hint: 'Edit the questions in a template.',
-    preview: 'Customer support',
-    icon: ClipboardList,
-    action: 'Browse templates',
-    section: 'capabilities',
-  },
-  {
-    title: 'Invite a candidate',
-    hint: 'Send a link by email or WhatsApp.',
-    preview: 'Priya can speak or type',
-    icon: AudioLines,
-    action: 'Hear the interview',
-    section: 'sample-answer',
-  },
-  {
-    title: 'Review the answers',
-    hint: 'Check the AI scores against the transcript.',
-    preview: 'Priya scored 86/100',
-    icon: FileCheck2,
-    action: 'See the scorecard',
-    section: 'sample-scorecard',
-  },
-];
+const questions = {
+  'Customer support': 'Tell me about a time a delivery went wrong.',
+  'Sales executive': 'A customer says the price is too high. What would you ask them first?',
+  'Data analyst': 'Sales fell last week. Which numbers would you check first, and why?',
+};
 
 export function HowItWorksSection() {
+  const [role, setRole] = useState<keyof typeof questions>('Customer support');
+  const [prompt, setPrompt] = useState(questions[role]);
+  const [preview, setPreview] = useState(false);
+  const editor = useRef<HTMLTextAreaElement>(null);
   const figure = useRef<HTMLElement>(null);
   const [nearby, setNearby] = useState(false);
   useEffect(() => {
-    if (!figure.current || !('IntersectionObserver' in window)) {
+    const el = figure.current;
+    if (!el || !('IntersectionObserver' in window)) {
       setNearby(true);
       return;
     }
@@ -47,59 +30,136 @@ export function HowItWorksSection() {
       },
       { rootMargin: '160px 0px' },
     );
-    observer.observe(figure.current);
+    observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const [selected, setSelected] = useState(0);
-  const { preview, icon: Icon, action, section } = steps[selected];
   return (
-    <section className="fh-process" aria-labelledby="how-it-works-heading">
-      <div>
-        <h2 id="how-it-works-heading">
-          Your first AI interview <em>in three steps.</em>
-        </h2>
-        <ol>
-          {steps.map(({ title, hint }, index) => (
-            <li key={title}>
-              <button
-                type="button"
-                aria-pressed={selected === index}
-                aria-controls="interview-step-preview"
-                onClick={() => setSelected(index)}
+    <section id="how-it-works" className="fh-prepare" aria-labelledby="how-it-works-heading">
+      <div className="r1-container fh-process">
+        <div>
+          <span className="fh-kicker">01 / Prepare</span>
+          <h2 id="how-it-works-heading">
+            Set the questions once.
+            <br />
+            <em>Send one link.</em>
+          </h2>
+          <p className="fh-subtitle">
+            Choose a role and edit the sample question. See what a candidate would open.
+          </p>
+          <div className="fh-editor">
+            <label>
+              Sample role
+              <select
+                value={role}
+                onChange={(event) => {
+                  const choice = event.target.value as keyof typeof questions;
+                  setRole(choice);
+                  setPrompt(questions[choice]);
+                  setPreview(false);
+                }}
               >
-                <span aria-hidden="true">{index + 1}</span>
-                <span>
-                  <strong>{title}</strong>
-                  <small>{hint}</small>
-                </span>
-                <ChevronRight size={18} aria-hidden="true" />
+                {Object.keys(questions).map((title) => (
+                  <option key={title}>{title}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Interview question
+              <textarea
+                ref={editor}
+                value={prompt}
+                rows={3}
+                maxLength={260}
+                placeholder="Write a question…"
+                onChange={(event) => {
+                  setPreview(false);
+                  setPrompt(event.target.value);
+                }}
+              />
+            </label>
+            <div className="fh-editor-actions">
+              <button
+                className="r1-btn-primary"
+                type="button"
+                aria-expanded={preview}
+                aria-controls="interview-step-preview"
+                disabled={!prompt.trim()}
+                onClick={() => {
+                  if (!preview && matchMedia('(max-width:879px)').matches)
+                    figure.current?.scrollIntoView({ block: 'start' });
+                  if (preview) editor.current?.focus();
+                  setPreview(!preview);
+                }}
+              >
+                {preview ? (
+                  <>
+                    <PencilLine size={17} />
+                    Back to editing
+                  </>
+                ) : (
+                  <>
+                    <Link2 size={17} />
+                    Preview invite
+                  </>
+                )}
               </button>
-            </li>
-          ))}
-        </ol>
+              <button
+                className="fh-text-link"
+                type="button"
+                onClick={() => {
+                  setPrompt(questions[role]);
+                  setPreview(false);
+                }}
+              >
+                <RotateCcw size={15} /> Reset
+              </button>
+            </div>
+          </div>
+        </div>
+        <figure
+          className="fh-invite"
+          ref={figure}
+          data-preview={preview}
+          id="interview-step-preview"
+          aria-live="polite"
+        >
+          <img
+            src={
+              nearby
+                ? new URL('../../assets/priya-interview.webp', import.meta.url).href
+                : undefined
+            }
+            width="1402"
+            height="1122"
+            decoding="async"
+            loading="lazy"
+            alt="Priya taking an interview from home"
+          />
+          <figcaption key={String(preview)}>
+            {preview ? (
+              <>
+                <strong>
+                  <Check size={16} />
+                  Candidate preview · {role}
+                </strong>
+                <p>{prompt.trim()}</p>
+                <small>Demo only. No invitation was sent.</small>
+              </>
+            ) : (
+              <>
+                <strong>
+                  <Headphones size={18} />
+                  On the candidate’s side
+                </strong>
+                <p>Priya opens the link and answers from home.</p>
+              </>
+            )}
+            <SectionLink section="inside-interview" className="fh-text-link">
+              Hear Priya’s support interview <ArrowRight size={16} />
+            </SectionLink>
+          </figcaption>
+        </figure>
       </div>
-      <figure ref={figure} className="fh-invite">
-        <img
-          width="1402"
-          height="1122"
-          alt="Priya answering the first interview question at home"
-          style={{ visibility: nearby ? 'visible' : 'hidden' }}
-          decoding="async"
-          loading="lazy"
-          src={
-            nearby ? new URL('../../assets/priya-interview.webp', import.meta.url).href : undefined
-          }
-        />
-        <figcaption id="interview-step-preview" aria-live="polite" aria-atomic="true">
-          <SectionLink section={section}>
-            <Icon size={26} aria-hidden="true" />
-            <span key={preview}>
-              <small>{preview}</small>
-              {action} <ArrowRight size={16} aria-hidden="true" />
-            </span>
-          </SectionLink>
-        </figcaption>
-      </figure>
     </section>
   );
 }
