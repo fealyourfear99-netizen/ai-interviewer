@@ -367,5 +367,23 @@
     "commit": "efc3303a3e4b7af8c540ec157aa7ff8a6d9dc17d",
     "definition": "91d0bf94b5fb77c89e66f2950944b26c02a6aeec1510007557bde1e1b9dccab1",
     "evidence": "Production efc3303 FlexHire MERN closed role preview. Two completed synthetic runs. All 10 MCQ verdicts matched controls, JavaScript 8/8 then constant zero 3/8. Distinct trade-off and verification probes after fix. T7 and T8 evidence preserved. Q8 requires reviewer judgment. Public link showed hiring closed and real reports empty after initial run. No device or public candidate completion test. node tests/test_studio.mjs cross-org denied, 157 engine tests passed. Slow transitions observed."
+  },
+  {
+    "id": "1.1",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2027-01-02T13:38:03.343Z",
+    "commit": "6007b369f2e93b9b4ca17fcbab483dda3fefa603",
+    "definition": "b326d6a58186d256a0353b6469887fb1c9a96e5dd55ce031ab2450991470139b",
+    "evidence": "Local Chromium, built app with mocked APIs, tests/home-story.mjs at 360, 390, 768, 1366 and 1920 px. Start for free opened /signup, Join interview opened /interview, and 100 interviews preserved quantity through signup. No login or purchase."
+  },
+  {
+    "id": "WEB1",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2027-01-02T13:38:03.504Z",
+    "commit": "6007b369f2e93b9b4ca17fcbab483dda3fefa603",
+    "definition": "ad60276615fa0215ceca37429ec3324e687ddcbcbd7b52833ce3a3636adfc811",
+    "evidence": "Local Chromium at 360, 390, 768, 1366 and 1920 px using synthetic data. tests/home-story.mjs passed editable invite, 3 sample clips/score selection, all 9 tree actions, comparison, FAQ, pricing and blocked media fallbacks. tests/home-performance.mjs passed poster, autoplay cap, lazy image and reduced motion. npm test and typecheck passed. Separate admin UI assertion on Login history at tests/project-tree-ui.mjs:186 also fails on main 7742bec. No production or physical device test."
   }
 ]
